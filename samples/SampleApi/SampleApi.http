@@ -1,6 +1,106 @@
 @SampleApi_HostAddress = http://localhost:5253
+@LocationId = toronto
+@AlertId = toronto-heat
+@SubscriptionId = 1
 
+### OpenAPI document (Development)
+GET {{SampleApi_HostAddress}}/openapi/v1.json
+
+### Original five-day forecast
 GET {{SampleApi_HostAddress}}/weatherforecast/
 Accept: application/json
 
-###
+### Search locations
+GET {{SampleApi_HostAddress}}/api/locations?q=tor
+
+### Get a location
+GET {{SampleApi_HostAddress}}/api/locations/{{LocationId}}
+
+### List countries in the location catalog
+GET {{SampleApi_HostAddress}}/api/locations/countries
+
+### List locations in a country
+GET {{SampleApi_HostAddress}}/api/locations/countries/CA
+
+### Find locations near a point
+GET {{SampleApi_HostAddress}}/api/locations/nearby?latitude=43.6532&longitude=-79.3832&radiusKm=100
+
+### Get current conditions
+GET {{SampleApi_HostAddress}}/api/locations/{{LocationId}}/conditions
+
+### Get the daily forecast
+GET {{SampleApi_HostAddress}}/api/locations/{{LocationId}}/forecast/daily
+
+### Get the hourly forecast
+GET {{SampleApi_HostAddress}}/api/locations/{{LocationId}}/forecast/hourly
+
+### Get a forecast summary
+GET {{SampleApi_HostAddress}}/api/locations/{{LocationId}}/forecast/summary
+
+### Filter weather alerts
+GET {{SampleApi_HostAddress}}/api/alerts?locationId={{LocationId}}&severity=Warning
+
+### Get an alert
+GET {{SampleApi_HostAddress}}/api/alerts/{{AlertId}}
+
+### List active alerts
+GET {{SampleApi_HostAddress}}/api/alerts/active
+
+### List expired alerts
+GET {{SampleApi_HostAddress}}/api/alerts/history
+
+### List alert severity levels
+GET {{SampleApi_HostAddress}}/api/alerts/severities
+
+### Get alert counts
+GET {{SampleApi_HostAddress}}/api/alerts/summary
+
+### Get safety advice for an alert
+GET {{SampleApi_HostAddress}}/api/alerts/{{AlertId}}/advice
+
+### Get the timeline for an expired alert
+GET {{SampleApi_HostAddress}}/api/alerts/london-fog/timeline
+
+### List subscriptions
+GET {{SampleApi_HostAddress}}/api/subscriptions
+
+### Get a subscription
+GET {{SampleApi_HostAddress}}/api/subscriptions/{{SubscriptionId}}
+
+### Get subscription counts
+GET {{SampleApi_HostAddress}}/api/subscriptions/summary
+
+### Create a subscription
+# The store resets on restart. Set SubscriptionId above to the returned ID to exercise the new subscription.
+POST {{SampleApi_HostAddress}}/api/subscriptions
+Content-Type: application/json
+
+{
+  "name": "Weekend weather",
+  "locationId": "{{LocationId}}"
+}
+
+### Change the subscribed location
+PUT {{SampleApi_HostAddress}}/api/subscriptions/{{SubscriptionId}}/location
+Content-Type: application/json
+
+{
+  "locationId": "vancouver"
+}
+
+### Update one preference
+PATCH {{SampleApi_HostAddress}}/api/subscriptions/{{SubscriptionId}}/preferences
+Content-Type: application/json
+
+{
+  "dailyForecasts": false
+}
+
+### Pause a subscription
+POST {{SampleApi_HostAddress}}/api/subscriptions/{{SubscriptionId}}/pause
+
+### Resume a subscription
+POST {{SampleApi_HostAddress}}/api/subscriptions/{{SubscriptionId}}/resume
+
+### Delete a subscription
+DELETE {{SampleApi_HostAddress}}/api/subscriptions/{{SubscriptionId}}
