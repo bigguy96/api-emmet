@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\ApiEmmet.Cli\ApiEmmet.Cli.csproj" />
     <ProjectReference Include="..\..\src\ApiEmmet.Core\ApiEmmet.Core.csproj" />
   </ItemGroup>
 

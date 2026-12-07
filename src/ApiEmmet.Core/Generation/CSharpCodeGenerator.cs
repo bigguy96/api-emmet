@@ -19,6 +19,18 @@ public sealed partial class CSharpCodeGenerator
         _templateDirectory = templateDirectory is null ? BundledDirectory : Path.GetFullPath(templateDirectory);
     }
 
+    /// <summary>Lists selectable template names in the configured directory.</summary>
+    public IReadOnlyList<string> GetAvailableTemplates() =>
+        Directory.EnumerateFiles(_templateDirectory, "*.sbn")
+            .Where(path => Path.GetExtension(path) == ".sbn" &&
+                !Path.GetFileName(path).Equals(RequestTemplate, StringComparison.OrdinalIgnoreCase) &&
+                IsRegularTemplate(path))
+            .Select(Path.GetFileNameWithoutExtension)
+            .OfType<string>()
+            .Where(IsValidTemplateStem)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
     /// <summary>Generates code for an already resolved operation. A null name selects csharp-service.</summary>
     /// <remarks>
     /// Supply DTOs corresponding to named object schemas and an HttpClient with a base address ending in '/'.
@@ -34,7 +46,7 @@ public sealed partial class CSharpCodeGenerator
         cancellationToken.ThrowIfCancellationRequested();
         templateName ??= "csharp-service";
         var stem = templateName.EndsWith(".sbn", StringComparison.OrdinalIgnoreCase) ? templateName[..^4] : templateName;
-        if (!TemplateStem().IsMatch(stem) || DeviceName().IsMatch(stem))
+        if (!IsValidTemplateStem(stem))
         {
             return Failure(CodeGenerationErrorCode.InvalidTemplateName,
                 "Use a template name made of ASCII letters, digits, underscores, or hyphens, optionally ending in .sbn.");
@@ -68,7 +80,7 @@ public sealed partial class CSharpCodeGenerator
         try
         {
             var path = Path.Combine(directory, fileName);
-            if ((File.GetAttributes(path) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
+            if (!IsRegularTemplate(path))
             {
                 return Failure(CodeGenerationErrorCode.TemplateLoad, "The template must be a regular file.", fileName);
             }
@@ -115,6 +127,11 @@ public sealed partial class CSharpCodeGenerator
 
     private static CodeGenerationResult Failure(CodeGenerationErrorCode code, string message, string? template = null) =>
         new(null, [new(code, message, template)]);
+
+    private static bool IsValidTemplateStem(string stem) => TemplateStem().IsMatch(stem) && !DeviceName().IsMatch(stem);
+
+    private static bool IsRegularTemplate(string path) =>
+        (File.GetAttributes(path) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) == 0;
 
     [GeneratedRegex("\\A[A-Za-z0-9_-]+\\z", RegexOptions.CultureInvariant)]
     private static partial Regex TemplateStem();

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ApiEmmet.Core\ApiEmmet.Core.csproj" />
+    <InternalsVisibleTo Include="ApiEmmet.UnitTests" />
   </ItemGroup>
 
   <PropertyGroup>
