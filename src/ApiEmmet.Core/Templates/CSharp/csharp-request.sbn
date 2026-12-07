@@ -1,0 +1,99 @@
+{{ if model.has_path_parameters || model.query_parameters.size > 0 -}}
+static string EncodeApiParameter(object? value)
+{
+    var text = value switch
+    {
+        null => throw new global::System.ArgumentNullException(nameof(value)),
+        bool boolean => boolean ? "true" : "false",
+        global::System.DateOnly date => date.ToString("yyyy-MM-dd", global::System.Globalization.CultureInfo.InvariantCulture),
+        global::System.DateTimeOffset timestamp => timestamp.ToString("O", global::System.Globalization.CultureInfo.InvariantCulture),
+        global::System.TimeOnly time => time.ToString("O", global::System.Globalization.CultureInfo.InvariantCulture),
+        global::System.IFormattable formattable => formattable.ToString(null, global::System.Globalization.CultureInfo.InvariantCulture),
+        _ => value.ToString()
+    };
+    return global::System.Uri.EscapeDataString(text ?? string.Empty);
+}
+
+{{ end -}}
+var requestPath = {{ model.path_expression }};
+{{ if model.has_path_parameters -}}
+if (global::System.Linq.Enumerable.Any(requestPath.Split('/'),
+    segment => global::System.Uri.UnescapeDataString(segment) is "." or ".."))
+{
+    throw new global::System.ArgumentException("Path parameters must not produce dot segments.");
+}
+{{ end -}}
+{{ if model.query_parameters.size > 0 -}}
+var queryParameters = new global::System.Collections.Generic.List<string>();
+{{ for parameter in model.query_parameters -}}
+{{ if parameter.optional -}}
+if ({{ parameter.name }} is not null)
+{
+{{ end -}}
+{{ capture add -}}
+{{ if parameter.is_collection && parameter.explode -}}
+foreach (var queryValue in {{ parameter.name }})
+{
+    queryParameters.Add({{ parameter.wire_name_literal }} + "=" + EncodeApiParameter(queryValue));
+}
+{{ else if parameter.is_collection -}}
+queryParameters.Add({{ parameter.wire_name_literal }} + "=" +
+    string.Join(",", global::System.Linq.Enumerable.Select({{ parameter.name }}, queryValue => EncodeApiParameter(queryValue))));
+{{ else -}}
+queryParameters.Add({{ parameter.wire_name_literal }} + "=" + EncodeApiParameter({{ parameter.name }}));
+{{ end -}}
+{{ end -}}
+{{ if parameter.optional -}}
+    {{ add -}}
+}
+{{ else -}}
+{{ add -}}
+{{ end -}}
+{{ end -}}
+if (queryParameters.Count > 0)
+{
+    requestPath += "?" + string.Join("&", queryParameters);
+}
+{{ end -}}
+
+using var request = new global::System.Net.Http.HttpRequestMessage(
+    global::System.Net.Http.HttpMethod.{{ model.http_method }}, "./" + requestPath);
+{{ for media_type in model.response.media_type_literals -}}
+request.Headers.Accept.Add(new global::System.Net.Http.Headers.MediaTypeWithQualityHeaderValue({{ media_type }}));
+{{ end -}}
+{{ if model.body -}}
+{{ if model.body.optional -}}
+if (body is not null)
+{
+    request.Content = global::System.Net.Http.Json.JsonContent.Create(body,
+        mediaType: new global::System.Net.Http.Headers.MediaTypeHeaderValue({{ model.body.media_type_literal }}));
+}
+{{ else -}}
+request.Content = global::System.Net.Http.Json.JsonContent.Create(body,
+    mediaType: new global::System.Net.Http.Headers.MediaTypeHeaderValue({{ model.body.media_type_literal }}));
+{{ end -}}
+{{ end -}}
+{{ if model.authentication.use_callback -}}
+{{ if model.authentication.required -}}
+global::System.ArgumentNullException.ThrowIfNull(authenticate);
+await authenticate(request, cancellationToken).ConfigureAwait(false);
+{{ else -}}
+if (authenticate is not null)
+{
+    await authenticate(request, cancellationToken).ConfigureAwait(false);
+}
+{{ end -}}
+{{ end -}}
+
+using var response = await httpClient.SendAsync(request,
+    global::System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+response.EnsureSuccessStatusCode();
+{{ if model.response.has_body }}
+{{ model.response.type }} result =
+{{ if model.response.condition_for_empty_response -}}
+    {{ model.response.condition_for_empty_response }} ? null :
+{{ end -}}
+    (await global::System.Net.Http.Json.HttpContentJsonExtensions.ReadFromJsonAsync<{{ model.response.json_type }}>(
+        response.Content, cancellationToken: cancellationToken).ConfigureAwait(false)){{ if model.response.reject_null }}
+    ?? throw new global::System.Text.Json.JsonException("The response body was null."){{ end }};
+{{ end -}}

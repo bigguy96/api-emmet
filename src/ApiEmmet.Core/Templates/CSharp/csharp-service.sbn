@@ -1,0 +1,10 @@
+public static async {{ model.response.return_type }} {{ model.method_name }}(
+{{ for argument in model.method_arguments -}}
+    {{ argument.type }} {{ argument.name }}{{ if argument.default_value }} = {{ argument.default_value }}{{ end }}{{ if for.last }}){{ else }},{{ end }}
+{{ end -}}
+{
+    {{ model.request_code ~}}
+{{ if model.response.has_body }}
+    return result;
+{{ end -}}
+}

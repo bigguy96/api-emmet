@@ -1,0 +1,124 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using ApiEmmet.Core.Abbreviations;
+using Scriban;
+using Scriban.Runtime;
+using Scriban.Syntax;
+
+namespace ApiEmmet.Core.Generation;
+
+public sealed partial class CSharpCodeGenerator
+{
+    private const string RequestTemplate = "csharp-request.sbn";
+    private static readonly string BundledDirectory = Path.Combine(AppContext.BaseDirectory, "Templates", "CSharp");
+    private readonly string _templateDirectory;
+
+    /// <summary>Loads named templates from the supplied directory or the bundled C# directory.</summary>
+    public CSharpCodeGenerator(string? templateDirectory = null)
+    {
+        _templateDirectory = templateDirectory is null ? BundledDirectory : Path.GetFullPath(templateDirectory);
+    }
+
+    /// <summary>Generates code for an already resolved operation. A null name selects csharp-service.</summary>
+    /// <remarks>
+    /// Supply DTOs corresponding to named object schemas and an HttpClient with a base address ending in '/'.
+    /// Inline snippets use the method arguments as variables in scope and expose typed responses as result.
+    /// </remarks>
+    public async Task<CodeGenerationResult> GenerateAsync(
+        EndpointMatch endpoint,
+        string? templateName = null,
+        CSharpGenerationOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        cancellationToken.ThrowIfCancellationRequested();
+        templateName ??= "csharp-service";
+        var stem = templateName.EndsWith(".sbn", StringComparison.OrdinalIgnoreCase) ? templateName[..^4] : templateName;
+        if (!TemplateStem().IsMatch(stem) || DeviceName().IsMatch(stem))
+        {
+            return Failure(CodeGenerationErrorCode.InvalidTemplateName,
+                "Use a template name made of ASCII letters, digits, underscores, or hyphens, optionally ending in .sbn.");
+        }
+
+        CSharpTemplateContext model;
+        try
+        {
+            model = new CSharpProjection(endpoint.Api.Specification).Create(endpoint.Operation, options ?? new());
+        }
+        catch (NotSupportedException exception)
+        {
+            return Failure(CodeGenerationErrorCode.UnsupportedOperation,
+                $"{endpoint.Operation.Method} {endpoint.Operation.Path}: {exception.Message}");
+        }
+
+        var request = await RenderAsync(BundledDirectory, RequestTemplate, model, cancellationToken).ConfigureAwait(false);
+        if (!request.Success)
+        {
+            return request;
+        }
+
+        return await RenderAsync(_templateDirectory, $"{stem}.sbn", model with { RequestCode = request.Code },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<CodeGenerationResult> RenderAsync(
+        string directory, string fileName, CSharpTemplateContext model, CancellationToken cancellationToken)
+    {
+        string source;
+        try
+        {
+            var path = Path.Combine(directory, fileName);
+            if ((File.GetAttributes(path) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
+            {
+                return Failure(CodeGenerationErrorCode.TemplateLoad, "The template must be a regular file.", fileName);
+            }
+
+            source = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return Failure(CodeGenerationErrorCode.TemplateLoad, exception.Message, fileName);
+        }
+
+        var template = Template.Parse(source, fileName);
+        if (template.HasErrors)
+        {
+            return new(null, template.Messages.Select(message =>
+                new CodeGenerationDiagnostic(CodeGenerationErrorCode.TemplateParse, message.ToString(), fileName)).ToArray());
+        }
+
+        var context = new TemplateContext
+        {
+            CancellationToken = cancellationToken,
+            StrictVariables = true,
+            EnableRelaxedMemberAccess = false,
+            MemberFilter = member => member is PropertyInfo,
+            NewLine = "\n"
+        };
+        // Deliberately leave TemplateLoader unset so a template cannot read other files via include.
+        var globals = new ScriptObject { ["model"] = model };
+        context.PushGlobal(globals);
+        try
+        {
+            var code = await template.RenderAsync(context).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            return string.IsNullOrWhiteSpace(code)
+                ? Failure(CodeGenerationErrorCode.TemplateRender, "The template rendered no code.", fileName)
+                : new(code.TrimEnd() + "\n", []);
+        }
+        catch (ScriptRuntimeException exception)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Failure(CodeGenerationErrorCode.TemplateRender, exception.Message, fileName);
+        }
+    }
+
+    private static CodeGenerationResult Failure(CodeGenerationErrorCode code, string message, string? template = null) =>
+        new(null, [new(code, message, template)]);
+
+    [GeneratedRegex("\\A[A-Za-z0-9_-]+\\z", RegexOptions.CultureInvariant)]
+    private static partial Regex TemplateStem();
+
+    [GeneratedRegex("\\A(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])\\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DeviceName();
+}
