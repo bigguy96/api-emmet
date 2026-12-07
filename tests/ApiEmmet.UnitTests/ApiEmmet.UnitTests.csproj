@@ -22,4 +22,8 @@
     <ProjectReference Include="..\..\src\ApiEmmet.Core\ApiEmmet.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Fixtures\SampleApi.openapi.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
