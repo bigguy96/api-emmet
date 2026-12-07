@@ -7,11 +7,17 @@ internal sealed record CSharpType(string Name, bool IsReference = false, bool Is
     bool IsNullable = false, CSharpType? Item = null)
 {
     public string Declaration => IsNullable ? $"{Name}?" : Name;
+    public IReadOnlyList<ApiSchemaType> DeclaredTypes { get; init; } = [];
 }
 
 internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> schemas)
 {
     private static readonly CSharpType JsonValue = new("global::System.Text.Json.JsonElement", IsScalar: false);
+    private static readonly HashSet<string> ReferenceAnnotations = new(StringComparer.Ordinal)
+    {
+        "type", "$comment", "title", "description", "default", "example", "examples", "deprecated",
+        "readOnly", "writeOnly", "externalDocs", "xml"
+    };
     private readonly HashSet<string> _activeReferences = new(StringComparer.Ordinal);
 
     public CSharpType Map(ApiSchema? schema)
@@ -38,8 +44,35 @@ internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> sc
 
         try
         {
-            var type = MapShape(target, CSharpNames.Identifier(reference.Split('/')[^1], "Model"));
-            return type with { IsNullable = type.IsNullable || schema.Types.Contains(ApiSchemaType.Null) };
+            var modelName = DtoName(reference);
+            var type = MapShape(target, modelName);
+            if (target.Reference is null && type.Name == modelName)
+            {
+                CheckDtoName(reference, modelName);
+            }
+
+            var unsupported = schema.ReferenceSiblings.Keys.Where(key => !ReferenceAnnotations.Contains(key))
+                .Order(StringComparer.Ordinal).ToArray();
+            if (unsupported.Length != 0)
+            {
+                throw new NotSupportedException(
+                    $"Schema reference '{reference}' has unsupported sibling constraints: {string.Join(", ", unsupported)}.");
+            }
+
+            if (schema.Types.Count == 0 && !schema.ReferenceSiblings.ContainsKey("type"))
+            {
+                return type;
+            }
+
+            var intersection = type.DeclaredTypes.Intersect(schema.Types).ToArray();
+            if (type.DeclaredTypes.Count == 0 || intersection.Length == 0 ||
+                type.DeclaredTypes.Any(declared => declared != ApiSchemaType.Null && !intersection.Contains(declared)))
+            {
+                throw new NotSupportedException(
+                    $"Schema reference '{reference}' has a sibling type constraint beyond supported nullability narrowing.");
+            }
+
+            return type with { IsNullable = intersection.Contains(ApiSchemaType.Null), DeclaredTypes = intersection };
         }
         finally
         {
@@ -54,9 +87,8 @@ internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> sc
             return Map(schema);
         }
 
-        var types = schema.Types.Where(type => type != ApiSchemaType.Null).Distinct().ToArray();
+        var type = GetShapeType(schema);
         var nullable = schema.Types.Contains(ApiSchemaType.Null);
-        var type = types is [var single] ? single : InferType(schema, types);
         CSharpType result = type switch
         {
             ApiSchemaType.Boolean => new("bool"),
@@ -67,8 +99,31 @@ internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> sc
             ApiSchemaType.Object => MapObject(schema, modelName),
             _ => JsonValue
         };
-        return result with { IsNullable = nullable };
+        return result with { IsNullable = nullable, DeclaredTypes = schema.Types };
     }
+
+    private static ApiSchemaType? GetShapeType(ApiSchema schema)
+    {
+        var types = schema.Types.Where(type => type != ApiSchemaType.Null).Distinct().ToArray();
+        return types is [var single] ? single : InferType(schema, types);
+    }
+
+    private void CheckDtoName(string reference, string modelName)
+    {
+        var otherReferences = schemas.Where(pair => pair.Key != reference && pair.Value.Reference is null &&
+                GetShapeType(pair.Value) == ApiSchemaType.Object &&
+                (pair.Value.Properties.Count != 0 || pair.Value.AdditionalProperties is null) &&
+                DtoName(pair.Key) == modelName)
+            .Select(pair => pair.Key).Order(StringComparer.Ordinal).ToArray();
+        if (otherReferences.Length > 0)
+        {
+            throw new NotSupportedException(
+                $"Schemas '{reference}' and '{string.Join("', '", otherReferences)}' share the C# DTO name '{modelName}'. " +
+                "Rename the schema components to distinct C# names.");
+        }
+    }
+
+    private static string DtoName(string reference) => CSharpNames.Identifier(reference.Split('/')[^1], "Model");
 
     private static ApiSchemaType? InferType(ApiSchema schema, ApiSchemaType[] types)
     {

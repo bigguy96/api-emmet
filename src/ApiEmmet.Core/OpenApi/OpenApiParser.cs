@@ -84,7 +84,16 @@ public sealed class OpenApiParser(HttpClient? httpClient = null) : IOpenApiParse
             return Failure(source, "The OpenAPI stream is unreadable.");
         }
 
-        var settings = new OpenApiReaderSettings { LeaveStreamOpen = true, LoadExternalRefs = false };
+        var rules = ValidationRuleSet.GetDefaultRuleSet();
+        // Effective path parameters are checked after operation-level overrides are applied.
+        rules.Remove(OpenApiParameterRules.RequiredMustBeTrueWhenInIsPath.Name);
+        rules.Remove(OpenApiParameterRules.PathParameterShouldBeInThePath.Name);
+        var settings = new OpenApiReaderSettings
+        {
+            LeaveStreamOpen = true,
+            LoadExternalRefs = false,
+            RuleSet = rules
+        };
         settings.AddYamlReader();
 
         try
@@ -117,7 +126,7 @@ public sealed class OpenApiParser(HttpClient? httpClient = null) : IOpenApiParse
                 }
             }
 
-            return new(source, specification, diagnostics.AsReadOnly());
+            return CreateResult(source, specification, diagnostics);
         }
         catch (Exception exception) when (exception is OpenApiException or OpenApiUnsupportedSpecVersionException
             or JsonException or IOException)
@@ -134,5 +143,10 @@ public sealed class OpenApiParser(HttpClient? httpClient = null) : IOpenApiParse
     };
 
     private static OpenApiParseResult Failure(string source, string message) =>
-        new(source, null, [new(OpenApiDiagnosticSeverity.Error, message)]);
+        CreateResult(source, null, [new(OpenApiDiagnosticSeverity.Error, message)]);
+
+    private static OpenApiParseResult CreateResult(
+        string source, OpenApiSpecification? specification, IEnumerable<OpenApiParseDiagnostic> diagnostics) =>
+        new(OpenApiDiagnosticRedactor.Redact(source), specification,
+            diagnostics.Select(OpenApiDiagnosticRedactor.Redact).ToArray());
 }

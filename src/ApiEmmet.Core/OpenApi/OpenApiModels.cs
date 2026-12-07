@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace ApiEmmet.Core.OpenApi;
 
 public sealed record OpenApiSpecification(
@@ -45,6 +47,9 @@ public sealed record ApiSchema
 {
     /// <summary>A reference key in <see cref="OpenApiSpecification.Schemas"/>.</summary>
     public string? Reference { get; init; }
+    /// <summary>Keywords declared alongside a Schema Object reference, separate from its target.</summary>
+    public IReadOnlyDictionary<string, JsonElement> ReferenceSiblings { get; init; } =
+        new Dictionary<string, JsonElement>().AsReadOnly();
     public IReadOnlyList<ApiSchemaType> Types { get; init; } = [];
     public string? Format { get; init; }
     public string? Description { get; init; }

@@ -155,7 +155,7 @@ public sealed class OpenApiParserTests
         var patch = Find(document, "UpdateSubscriptionPreferences");
         Assert.Equal(HttpMethod.Patch, patch.Method);
         var preferences = document.Schemas["#/components/schemas/UpdateSubscriptionPreferencesRequest"];
-        Assert.Contains("dailyForecasts", preferences.RequiredProperties);
+        Assert.Empty(preferences.RequiredProperties);
         Assert.Contains(ApiSchemaType.Null, preferences.Properties["dailyForecasts"].Types);
         Assert.Contains(ApiSchemaType.Boolean, preferences.Properties["dailyForecasts"].Types);
 
@@ -312,6 +312,86 @@ public sealed class OpenApiParserTests
             diagnostic.Message.Contains("unknown", StringComparison.Ordinal) &&
             diagnostic.Pointer?.Contains("security", StringComparison.OrdinalIgnoreCase) == true);
     }
+
+    [Theory]
+    [InlineData("https://synthetic-user:synthetic-pass@example.invalid/contracts.yml?signature=synthetic-query#/components/schemas/Subscription", "https://example.invalid/contracts.yml")]
+    [InlineData("//synthetic-user:synthetic-pass@example.invalid/contracts.yml#/components/schemas/Subscription", "example.invalid/contracts.yml")]
+    [InlineData("contracts.yml?flag&unrecognized=synthetic-query#/components/schemas/Subscription", "contracts.yml")]
+    public async Task RedactsExternalReferenceCredentialsAndKeepsTheDiagnosticPointer(string reference, string safeTarget)
+    {
+        using var stream = StreamFrom(ExtendedSample.Replace("#/components/schemas/Subscription", reference, StringComparison.Ordinal));
+        var result = await new OpenApiParser().ParseAsync(stream);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Diagnostics, diagnostic =>
+            diagnostic.Message.Contains(safeTarget, StringComparison.Ordinal) &&
+            diagnostic.Pointer?.Contains("/content/", StringComparison.Ordinal) == true);
+        Assert.All(result.Diagnostics, diagnostic => Assert.DoesNotContain("synthetic-", diagnostic.ToString()));
+    }
+
+    [Theory]
+    [InlineData("https://synthetic-user:synthetic-pass@example.invalid/version?key=synthetic-query")]
+    [InlineData("Authorization: Bearer synthetic-query")]
+    public async Task RedactsCredentialsFromReaderExceptionMessages(string value)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new { openapi = value });
+        using var stream = StreamFrom(json);
+        var result = await new OpenApiParser().ParseAsync(stream);
+
+        Assert.False(result.Success);
+        Assert.NotEmpty(result.Diagnostics);
+        Assert.All(result.Diagnostics, diagnostic => Assert.DoesNotContain("synthetic-", diagnostic.ToString()));
+    }
+
+    [Theory]
+    [InlineData("", "", OpenApiDiagnosticCode.MissingPathParameter, "#/paths/~1items~1{id}/get")]
+    [InlineData("""{"name":"id","in":"query","schema":{"type":"string"}}""", "",
+        OpenApiDiagnosticCode.MissingPathParameter, "#/paths/~1items~1{id}/get")]
+    [InlineData("""{"name":"extra","in":"path","required":true,"schema":{"type":"string"}}""", "",
+        OpenApiDiagnosticCode.ExtraPathParameter, "#/paths/~1items~1{id}/parameters/0")]
+    [InlineData("""{"name":"id","in":"path","required":true,"schema":{"type":"string"}}""",
+        """{"name":"id","in":"path","required":false,"schema":{"type":"string"}}""",
+        OpenApiDiagnosticCode.NonrequiredPathParameter, "#/paths/~1items~1{id}/get/parameters/0/required")]
+    public async Task ReportsInvalidEffectivePathParameters(
+        string pathParameter, string overrideParameter, OpenApiDiagnosticCode code, string pointer)
+    {
+        using var stream = StreamFrom(PathParameterSpec(pathParameter, overrideParameter));
+        var result = await new OpenApiParser().ParseAsync(stream);
+
+        Assert.False(result.Success);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.Pointer == pointer);
+    }
+
+    [Fact]
+    public async Task UsesEffectivePathParameterOverrides()
+    {
+        using var stream = StreamFrom(PathParameterSpec(
+            """{"name":"id","in":"path","required":false,"schema":{"type":"string"}}""",
+            """{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int32"}}"""));
+        var document = RequireSpecification(await new OpenApiParser().ParseAsync(stream));
+
+        var parameter = Assert.Single(Assert.Single(document.Operations).Parameters);
+        Assert.True(parameter.Required);
+        Assert.Equal(ApiSchemaType.Integer, Assert.Single(parameter.Schema!.Types));
+    }
+
+    private static string PathParameterSpec(string pathParameter, string overrideParameter) =>
+        $$"""
+        {
+          "openapi":"3.1.0","info":{"title":"Parameters","version":"1"},
+          "paths": {
+            "/items/{id}": {
+              "parameters":[{{pathParameter}}],
+              "get": {
+                "parameters":[{{overrideParameter}}],
+                "responses": {
+                  "204":{"description":"Done"}
+                }
+              }
+            }
+          }
+        }
+        """;
 
     [Fact]
     public async Task PropagatesCancellationDuringAnHttpRequest()

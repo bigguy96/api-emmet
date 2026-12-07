@@ -12,7 +12,7 @@ namespace ApiEmmet.UnitTests;
 
 public sealed class CSharpCodeGeneratorTests
 {
-    private const string SampleDtos = """
+    internal const string SampleDtos = """
         public record Alert(string Id, string LocationId, string Severity, string Title, DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt);
         public record AlertAdvice(string AlertId, string[] Instructions);
         public record AlertSeverityCount(string Severity, int Count);
@@ -258,6 +258,137 @@ public sealed class CSharpCodeGeneratorTests
             generator.GenerateAsync(endpoint, cancellationToken: new CancellationToken(canceled: true)));
     }
 
+    [Theory]
+    [InlineData("""["string","null"]""", "\"string\"")]
+    [InlineData("\"string\"", """["string","null"]""")]
+    public async Task ReferenceTypeSiblingsCanNarrowNullabilityWithoutWideningIt(string targetType, string siblingType)
+    {
+        var endpoint = await ParseReferenceFixture(targetType, $"\"type\":{siblingType}");
+        var schema = endpoint.Operation.Responses[0].Content[0].Schema!;
+        Assert.Equal("#/components/schemas/Text", schema.Reference);
+        Assert.True(schema.ReferenceSiblings.ContainsKey("type"));
+
+        var code = RequireCode(await new CSharpCodeGenerator().GenerateAsync(endpoint));
+        Assert.Contains("Task<string> FetchAsync", code);
+        Assert.DoesNotContain("Task<string?>", code);
+        using var assembly = Compile(code);
+    }
+
+    [Theory]
+    [InlineData("\"minLength\":3", "minLength")]
+    [InlineData("\"not\":{\"type\":\"integer\"}", "not")]
+    [InlineData("\"prefixItems\":[{\"type\":\"string\"}]", "prefixItems")]
+    [InlineData("\"const\":null", "const")]
+    [InlineData("\"type\":\"integer\"", "beyond supported nullability")]
+    public async Task PreservesAndDiagnosesReferenceSiblingsOutsideTheSupportedProjection(
+        string sibling, string diagnosticText)
+    {
+        var endpoint = await ParseReferenceFixture("\"string\"", sibling);
+        var schema = endpoint.Operation.Responses[0].Content[0].Schema!;
+        using var source = System.Text.Json.JsonDocument.Parse("{" + sibling + "}");
+        Assert.True(schema.ReferenceSiblings.ContainsKey(Assert.Single(source.RootElement.EnumerateObject()).Name));
+
+        var result = await new CSharpCodeGenerator().GenerateAsync(endpoint);
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Null(result.Code);
+        Assert.Equal(CodeGenerationErrorCode.UnsupportedOperation, diagnostic.Code);
+        Assert.Contains(diagnosticText, diagnostic.Message);
+    }
+
+    [Fact]
+    public async Task DisambiguatesGeneratedMethodNamesStablyAndCompilesThemTogether()
+    {
+        var first = Endpoint("get-item", HttpMethod.Get, "/first", [], [Response("200", StringSchema)]).Operation;
+        var second = Endpoint("get_item", HttpMethod.Get, "/second", [], [Response("200", StringSchema)]).Operation;
+        var reservedName = Endpoint("get-item2", HttpMethod.Get, "/third", [], [Response("200", StringSchema)]).Operation;
+        var firstOrder = await Generate([first, second, reservedName]);
+        var secondOrder = await Generate([reservedName, second, first]);
+
+        Assert.Equal(firstOrder[first], secondOrder[first]);
+        Assert.Equal(firstOrder[second], secondOrder[second]);
+        Assert.Equal(firstOrder[reservedName], secondOrder[reservedName]);
+        Assert.Contains("GetItemAsync(", firstOrder[first]);
+        Assert.Contains("GetItem3Async(", firstOrder[second]);
+        Assert.Contains("GetItem2Async(", firstOrder[reservedName]);
+        using var compiled = Compile(string.Join("\n", firstOrder.Values));
+
+        async Task<Dictionary<ApiOperation, string>> Generate(ApiOperation[] operations)
+        {
+            var specification = new OpenApiSpecification("Collision", "1", operations,
+                new Dictionary<string, ApiSchema>(), new Dictionary<string, ApiSecurityScheme>());
+            var api = new NamedApiSpecification("collision", specification);
+            var generator = new CSharpCodeGenerator();
+            var generated = new Dictionary<ApiOperation, string>();
+            foreach (var operation in operations)
+            {
+                generated.Add(operation, RequireCode(await generator.GenerateAsync(new(api, operation))));
+            }
+
+            return generated;
+        }
+    }
+
+    [Fact]
+    public async Task ReportsAmbiguousDtoNamesBeforeEmittingCode()
+    {
+        const string first = "#/components/schemas/pet-item";
+        const string second = "#/components/schemas/pet_item";
+        var endpoint = Endpoint("Fetch", HttpMethod.Get, "/pets", [], [Response("200", new() { Reference = first })]);
+        var specification = endpoint.Api.Specification with
+        {
+            Schemas = new Dictionary<string, ApiSchema>
+            {
+                [first] = new() { Types = [ApiSchemaType.Object] },
+                [second] = new() { Types = [ApiSchemaType.Object] }
+            }
+        };
+
+        var result = await new CSharpCodeGenerator().GenerateAsync(endpoint with
+        {
+            Api = endpoint.Api with { Specification = specification }
+        });
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Null(result.Code);
+        Assert.Contains("PetItem", diagnostic.Message);
+        Assert.Contains(first, diagnostic.Message);
+        Assert.Contains(second, diagnostic.Message);
+    }
+
+    private static async Task<EndpointMatch> ParseReferenceFixture(string targetType, string sibling)
+    {
+        var json = $$"""
+            {
+              "openapi":"3.1.0","info":{"title":"Schema references","version":"1"},
+              "paths": {
+                "/text": {
+                  "get": {
+                    "operationId": "Fetch",
+                    "responses": {
+                      "200": {
+                        "description": "OK",
+                        "content": {
+                          "application/json": {
+                            "schema": { "$ref": "#/components/schemas/Text", {{sibling}} }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "components": {
+                "schemas": {
+                  "Text": { "type": {{targetType}} }
+                }
+              }
+            }
+            """;
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
+        var parsed = await new OpenApiParser().ParseAsync(stream);
+        Assert.True(parsed.Success, string.Join("\n", parsed.Diagnostics));
+        return new(new NamedApiSpecification("reference", parsed.Specification!), Assert.Single(parsed.Specification!.Operations));
+    }
+
     private static EndpointMatch Endpoint(string id, HttpMethod method, string path, ApiParameter[] parameters,
         ApiResponse[] responses, ApiRequestBody? body = null, ApiSecurityAlternative[]? security = null)
     {
@@ -274,7 +405,7 @@ public sealed class CSharpCodeGeneratorTests
     private static ApiResponse Response(string status, ApiSchema? schema = null) =>
         new(status, null, schema is null ? [] : [new("application/json", schema)]);
 
-    private static string RequireCode(CodeGenerationResult result)
+    internal static string RequireCode(CodeGenerationResult result)
     {
         Assert.True(result.Success, string.Join("\n", result.Diagnostics.Select(diagnostic => diagnostic.Message)));
         return result.Code!;
@@ -283,7 +414,7 @@ public sealed class CSharpCodeGeneratorTests
     private static HttpClient Client(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) =>
         new(new StubHandler(send)) { BaseAddress = new Uri("https://example.invalid/base/") };
 
-    private static CompiledCode Compile(string methods, string dtos = "")
+    internal static CompiledCode Compile(string methods, string dtos = "")
     {
         var source = $$"""
             using System;
@@ -307,7 +438,7 @@ public sealed class CSharpCodeGeneratorTests
         return new CompiledCode(image);
     }
 
-    private sealed class CompiledCode : IDisposable
+    internal sealed class CompiledCode : IDisposable
     {
         private readonly AssemblyLoadContext _context = new(null, isCollectible: true);
         private readonly Type _type;

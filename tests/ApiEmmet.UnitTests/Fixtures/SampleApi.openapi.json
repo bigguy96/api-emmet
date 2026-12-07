@@ -1053,6 +1053,16 @@
         "responses": {
           "201": {
             "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URI of the created subscription.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
             "content": {
               "text/plain": {
                 "schema": {
@@ -2054,10 +2064,6 @@
         }
       },
       "UpdateSubscriptionPreferencesRequest": {
-        "required": [
-          "dailyForecasts",
-          "severeWeatherAlerts"
-        ],
         "type": "object",
         "properties": {
           "dailyForecasts": {

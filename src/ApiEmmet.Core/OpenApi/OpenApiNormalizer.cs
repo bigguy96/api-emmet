@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.OpenApi;
 
 namespace ApiEmmet.Core.OpenApi;
@@ -14,6 +16,16 @@ internal sealed class OpenApiNormalizer(
         foreach (var (name, schema) in document.Components?.Schemas?.AsEnumerable() ?? [])
         {
             RegisterSchema($"#/components/schemas/{EscapePointerSegment(name)}", schema);
+        }
+
+        foreach (var (name, parameter) in document.Components?.Parameters?.AsEnumerable() ?? [])
+        {
+            if (parameter.In == ParameterLocation.Path && !parameter.Required)
+            {
+                AddError($"Path parameter '{name}' must be required.",
+                    $"#/components/parameters/{EscapePointerSegment(name)}/required",
+                    OpenApiDiagnosticCode.NonrequiredPathParameter);
+            }
         }
 
         var securitySchemes = new Dictionary<string, ApiSecurityScheme>(StringComparer.Ordinal);
@@ -44,18 +56,21 @@ internal sealed class OpenApiNormalizer(
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var pointer = $"{pathPointer}/{method.Method.ToLowerInvariant()}";
-                var parameters = new Dictionary<(ApiParameterLocation, string), ApiParameter>(pathParameters);
+                var parameters = new Dictionary<(ApiParameterLocation, string), (ApiParameter Model, string Pointer)>(
+                    pathParameters);
                 foreach (var (key, parameter) in MapParameters(operation.Parameters, $"{pointer}/parameters"))
                 {
                     parameters[key] = parameter;
                 }
 
+                ValidatePathParameters(path, pointer, parameters.Values);
                 var tags = operation.Tags?.Select(tag => tag.Reference.Id ?? tag.Name).OfType<string>().ToArray() ?? [];
                 var security = operation.Security is null
                     ? documentSecurity
                     : MapSecurity(operation.Security, securitySchemes, $"{pointer}/security");
                 operations.Add(new(operation.OperationId, method, path, operation.Summary, operation.Description,
-                    tags, parameters.Values.ToArray(), MapRequestBody(operation.RequestBody, $"{pointer}/requestBody"),
+                    tags, parameters.Values.Select(parameter => parameter.Model).ToArray(),
+                    MapRequestBody(operation.RequestBody, $"{pointer}/requestBody"),
                     MapResponses(operation.Responses, $"{pointer}/responses"), security));
             }
         }
@@ -64,10 +79,42 @@ internal sealed class OpenApiNormalizer(
             operations.AsReadOnly(), _schemas.AsReadOnly(), securitySchemes.AsReadOnly());
     }
 
-    private Dictionary<(ApiParameterLocation, string), ApiParameter> MapParameters(
+    private void ValidatePathParameters(string path, string operationPointer,
+        IEnumerable<(ApiParameter Model, string Pointer)> parameters)
+    {
+        var placeholders = ApiPathTemplate.Placeholder().Matches(path).Cast<Match>()
+            .Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+        foreach (var (parameter, pointer) in parameters)
+        {
+            if (parameter.Location != ApiParameterLocation.Path)
+            {
+                continue;
+            }
+
+            if (!placeholders.Remove(parameter.Name))
+            {
+                AddError($"Path parameter '{parameter.Name}' has no corresponding placeholder in '{path}'.", pointer,
+                    OpenApiDiagnosticCode.ExtraPathParameter);
+            }
+
+            if (!parameter.Required)
+            {
+                AddError($"Path parameter '{parameter.Name}' must be required.", $"{pointer}/required",
+                    OpenApiDiagnosticCode.NonrequiredPathParameter);
+            }
+        }
+
+        foreach (var missing in placeholders.Order(StringComparer.Ordinal))
+        {
+            AddError($"Path placeholder '{{{missing}}}' has no matching path parameter.", operationPointer,
+                OpenApiDiagnosticCode.MissingPathParameter);
+        }
+    }
+
+    private Dictionary<(ApiParameterLocation, string), (ApiParameter Model, string Pointer)> MapParameters(
         IList<IOpenApiParameter>? source, string pointer)
     {
-        var parameters = new Dictionary<(ApiParameterLocation, string), ApiParameter>();
+        var parameters = new Dictionary<(ApiParameterLocation, string), (ApiParameter Model, string Pointer)>();
         if (source is null)
         {
             return parameters;
@@ -89,11 +136,12 @@ internal sealed class OpenApiNormalizer(
             }
 
             var name = location == ApiParameterLocation.Header ? parameter.Name.ToUpperInvariant() : parameter.Name;
-            if (!parameters.TryAdd((location, name), new(parameter.Name, location,
+            var model = new ApiParameter(parameter.Name, location,
                     (parameter as IOpenApiDescribedElement)?.Description, parameter.Required,
                     parameter.Style?.ToString(), parameter.Explode, parameter.AllowReserved,
                     MapSchema(parameter.Schema, $"{parameterPointer}/schema"),
-                    MapContent(parameter.Content, $"{parameterPointer}/content"))))
+                    MapContent(parameter.Content, $"{parameterPointer}/content"));
+            if (!parameters.TryAdd((location, name), (model, parameterPointer)))
             {
                 AddError($"Duplicate {location} parameter '{parameter.Name}'.", parameterPointer);
             }
@@ -175,7 +223,13 @@ internal sealed class OpenApiNormalizer(
                 }
             }
 
-            return new() { Reference = key, Description = reference.Reference.Description };
+            return new()
+            {
+                Reference = key,
+                Description = reference.Reference.Description,
+                Types = MapTypes(reference.Reference.SchemaType),
+                ReferenceSiblings = ReadReferenceSiblings(reference.Reference)
+            };
         }
 
         return new()
@@ -206,6 +260,23 @@ internal sealed class OpenApiNormalizer(
     private ApiSchema[] MapComposition(IList<IOpenApiSchema>? schemas, string pointer) =>
         schemas?.Select((schema, index) => MapSchema(schema, $"{pointer}/{index}")!).ToArray() ?? [];
 
+    private static IReadOnlyDictionary<string, JsonElement> ReadReferenceSiblings(JsonSchemaReference reference)
+    {
+        // Serialize the reference object itself. Its properties describe the siblings, without reading the target.
+        using var text = new StringWriter(CultureInfo.InvariantCulture);
+        reference.SerializeAsV31(new OpenApiJsonWriter(text));
+        using var json = JsonDocument.Parse(text.ToString());
+        var siblings = json.RootElement.EnumerateObject().Where(property => property.Name != "$ref")
+            .ToDictionary(property => property.Name, property => property.Value.Clone(), StringComparer.Ordinal);
+        // OpenAPI.NET retains unrecognized JSON Schema keywords but does not serialize them on a 3.1 reference.
+        foreach (var (key, value) in reference.UnrecognizedKeywords?.AsEnumerable() ?? [])
+        {
+            siblings.TryAdd(key, JsonSerializer.SerializeToElement(value));
+        }
+
+        return siblings.AsReadOnly();
+    }
+
     private static ApiSchemaType[] MapTypes(JsonSchemaType? type)
     {
         if (type is not { } flags)
@@ -228,8 +299,8 @@ internal sealed class OpenApiNormalizer(
         return true;
     }
 
-    private void AddError(string message, string pointer) =>
-        diagnostics.Add(new(OpenApiDiagnosticSeverity.Error, message, pointer));
+    private void AddError(string message, string pointer, OpenApiDiagnosticCode? code = null) =>
+        diagnostics.Add(new(OpenApiDiagnosticSeverity.Error, message, pointer) { Code = code });
 
     private static ApiParameterLocation? MapLocation(ParameterLocation? location) => location switch
     {

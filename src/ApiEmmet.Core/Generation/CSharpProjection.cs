@@ -4,7 +4,7 @@ using ApiEmmet.Core.OpenApi;
 
 namespace ApiEmmet.Core.Generation;
 
-internal sealed partial class CSharpProjection(OpenApiSpecification specification)
+internal sealed class CSharpProjection(OpenApiSpecification specification)
 {
     private static readonly HashSet<string> Keywords = new(StringComparer.Ordinal)
     {
@@ -32,11 +32,7 @@ internal sealed partial class CSharpProjection(OpenApiSpecification specificatio
             _ => throw new NotSupportedException($"HTTP method '{operation.Method}' is unsupported by the C# templates.")
         };
 
-        var methodName = CSharpNames.Identifier(operation.OperationId ?? $"{method} {operation.Path}", "SendRequest");
-        if (!methodName.EndsWith("Async", StringComparison.Ordinal))
-        {
-            methodName += "Async";
-        }
+        var methodName = GetMethodName(operation);
 
         var names = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -131,6 +127,57 @@ internal sealed partial class CSharpProjection(OpenApiSpecification specificatio
             body, CreateResponse(operation.Responses), authentication);
     }
 
+    private string GetMethodName(ApiOperation operation)
+    {
+        var requested = Identity(operation);
+        var groups = specification.Operations.Select(Identity).Append(requested).Distinct()
+            .OrderBy(item => item.Method, StringComparer.Ordinal)
+            .ThenBy(item => item.Path, StringComparer.Ordinal)
+            .ThenBy(item => item.Id, StringComparer.Ordinal)
+            .ToLookup(BaseName, StringComparer.Ordinal);
+        var original = BaseName(requested);
+        if (groups[original].Count() == 1)
+        {
+            return original;
+        }
+
+        // Reserve every natural name first. A generated suffix must not take another operation's name.
+        var reserved = groups.Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        foreach (var group in groups.OrderBy(group => group.Key, StringComparer.Ordinal))
+        {
+            var suffix = 2;
+            foreach (var (identity, index) in group.Select((value, index) => (value, index)))
+            {
+                var name = group.Key;
+                if (index > 0)
+                {
+                    do
+                    {
+                        name = FormattableString.Invariant($"{group.Key[..^5]}{suffix++}Async");
+                    } while (!reserved.Add(name));
+                }
+
+                if (identity == requested)
+                {
+                    return name;
+                }
+            }
+        }
+
+        return original;
+
+        static (string Method, string Path, string? Id) Identity(ApiOperation item) =>
+            (item.Method.Method.ToUpperInvariant(), item.Path, item.OperationId);
+
+        static string BaseName((string Method, string Path, string? Id) item)
+        {
+            // Keep the original casing of fallback names for operations without an ID.
+            var method = char.ToUpperInvariant(item.Method[0]) + item.Method[1..].ToLowerInvariant();
+            var name = CSharpNames.Identifier(item.Id ?? $"{method} {item.Path}", "SendRequest");
+            return name.EndsWith("Async", StringComparison.Ordinal) ? name : $"{name}Async";
+        }
+    }
+
     private CSharpResponse CreateResponse(IReadOnlyList<ApiResponse> responses)
     {
         var success = responses.Where(response => IsSuccess(response.StatusCode)).ToArray();
@@ -205,7 +252,7 @@ internal sealed partial class CSharpProjection(OpenApiSpecification specificatio
         List<string> parts = [];
         var used = new HashSet<string>(StringComparer.Ordinal);
         var start = 1;
-        foreach (Match match in PathPlaceholder().Matches(path))
+        foreach (Match match in ApiPathTemplate.Placeholder().Matches(path))
         {
             AppendLiteral(path[start..match.Index]);
             var name = match.Groups[1].Value;
@@ -269,6 +316,4 @@ internal sealed partial class CSharpProjection(OpenApiSpecification specificatio
 
     private static string Literal(string value) => JsonSerializer.Serialize(value);
 
-    [GeneratedRegex("{([^{}]+)}", RegexOptions.CultureInvariant)]
-    private static partial Regex PathPlaceholder();
 }

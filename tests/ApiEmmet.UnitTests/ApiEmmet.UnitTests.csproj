@@ -23,10 +23,25 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ApiEmmet.Cli\ApiEmmet.Cli.csproj" />
     <ProjectReference Include="..\..\src\ApiEmmet.Core\ApiEmmet.Core.csproj" />
+    <ProjectReference Include="..\..\samples\SampleApi\SampleApi.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="SampleApiOutput" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="Fixtures\SampleApi.openapi.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- Keep SampleApi and its OpenAPI.NET 2.x dependency in a child process. -->
+  <Target Name="CopySampleApiForIntegrationTests" AfterTargets="CopyFilesToOutputDirectory"
+          Condition="'@(SampleApiOutput)' != ''">
+    <PropertyGroup>
+      <SampleApiOutputDirectory>@(SampleApiOutput->'%(RootDir)%(Directory)')</SampleApiOutputDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <SampleApiRuntimeFiles Include="$(SampleApiOutputDirectory)*.dll;$(SampleApiOutputDirectory)*.json" />
+      <FileWrites Include="@(SampleApiRuntimeFiles->'$(TargetDir)SampleApi/%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SampleApiRuntimeFiles)" DestinationFolder="$(TargetDir)SampleApi" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>
