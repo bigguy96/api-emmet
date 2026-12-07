@@ -1,0 +1,94 @@
+
+# API Emmet for Visual Studio Code
+
+The extension provides C# completions, endpoint browsing, and code expansion in desktop VS Code. It runs a single API Emmet Server child process per extension host. The editor client owns workspace configuration, prompts, and text edits. The .NET backend owns OpenAPI parsing, endpoint resolution, and code generation. Microsoft’s `vscode-jsonrpc` library uses the server’s Content-Length framing over stdin and stdout. The client negotiates protocol version 1 and forwards completion and progress cancellation. [JSON-RPC protocol](json-rpc-protocol.md) · [Server architecture](server-architecture.md)
+
+## Install and debug from source
+
+Use desktop VS Code 1.96 or later, the .NET 10 SDK, and Node.js 22.13 or later with npm. Open the repository root in VS Code and run the following from its terminal.
+
+~~~sh
+npm --prefix extensions/vscode ci
+~~~
+
+Select **API Emmet Extension** in Run and Debug and press **F5**. The launch tasks build the backend and TypeScript client, then open an Extension Development Host. The host locates the Debug build at `src/ApiEmmet.Server/bin/Debug/net10.0/ApiEmmet.Server.dll`. Trust the repository when prompted. The backend starts on the first operation that needs it.
+
+For a separately built backend, set `apiEmmet.backendPath` in VS Code **User Settings** to the absolute path of the executable or DLL on the extension host machine. DLL startup requires `dotnet` on the extension host's PATH. Keep the backend's adjacent runtime files and templates with it. The extension is currently distributed as source.
+
+## Load SampleApi and expand code
+
+1. Run **API Emmet: Load Specification** and select **Local file**. Open `tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json` and enter `weather` as the alias.
+2. Open a C# file and type `api:we`. Press **Ctrl+Space** to request suggestions when the widget is closed. Pick the alias, a method, and then an operation. To see template completions, type a colon after an exact operation ID. Tab accepts the selected API Emmet suggestion using VS Code’s normal suggestion binding. Selecting a supported operation or template expands it.
+3. To expand a typed abbreviation, place the cursor within it and run **API Emmet: Expand Abbreviation**. The default shortcut is **Ctrl+Alt+E** on Windows and Linux, and **Cmd+Alt+E** on macOS. Change the binding by searching for the command in **Preferences: Open Keyboard Shortcuts**. VS Code controls Tab outside the suggestions widget.
+4. Run **API Emmet: Browse Endpoints** and search for `severities`. Select **Preview Generated Code** and choose a template. Inspect the read-only preview. When browsing from a C# editor, you can choose **Insert Code** to insert at the original cursor. A single Undo reverses the generated edit.
+
+~~~text
+api:GET:GetAlertSeverities
+api:weather:GET:GetAlertSeverities:csharp-inline
+api:weather:GET:GetLocationCountries:csharp-service
+api:weather:GET:/api/alerts/severities:csharp-inline
+~~~
+
+Use `csharp-service` inside a class and `csharp-inline` inside an async method. Generated code may need DTOs, imports, an `HttpClient`, or authentication configured by the caller. [Generation coverage and limitations](validation-report.md)
+
+## Settings
+
+| Setting | Scope | Behavior |
+| --- | --- | --- |
+| `apiEmmet.backendPath` | User, machine-specific | Absolute path to a trusted backend executable or DLL. Development mode falls back to the repository Debug build. |
+| `apiEmmet.specifications` | Workspace or workspace folder | An array of entries with an `alias` and either `path` or `url`. Local entries load on first backend use. Configured remote entries appear in **Load Specification** and require approval for each download. |
+| `apiEmmet.requestTimeoutMs` | Window | Client deadline in milliseconds, default 20,000. The backend applies its own HTTP timeout and size limits. |
+
+For a workspace rooted at the repository, add this to `.vscode/settings.json`.
+
+~~~json
+{
+  "apiEmmet.specifications": [
+    {
+      "alias": "weather",
+      "path": "tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json"
+    }
+  ]
+}
+~~~
+
+In a multi-root workspace, folder settings resolve relative to their respective folders. Workspace-wide values resolve relative to the saved `.code-workspace` file in a multi-root workspace and the folder root in a single-folder workspace. Configured local files must resolve within their base directory, including after following links. Folder entries precede workspace-wide entries with the same alias. Use unique aliases across folders. **Reload Specifications** rereads loaded files and adds newly configured local aliases. Restart the backend after changing or removing a configured source. An unloaded configured alias remains suppressed until you load it explicitly or reopen the editor window.
+
+## Commands
+
+| Command | Use |
+| --- | --- |
+| **API Emmet: Load Specification** | Pick a local JSON or YAML file, or approve a remote HTTPS download. |
+| **API Emmet: Reload Specifications** | Refresh loaded specifications and approve or skip each remote reload. |
+| **API Emmet: Unload Specification** | Choose the alias to remove. The picker shows operation counts. |
+| **API Emmet: Browse Endpoints** | Choose an API or search across all APIs, then inspect details, preview generated code, or see unsupported-generation diagnostics. |
+| **API Emmet: Inspect Endpoint** | Open a read-only view of parameters, request and response content, and authentication metadata. |
+| **API Emmet: Expand Abbreviation** | Replace the abbreviation at the cursor using the selected or explicit template. |
+| **API Emmet: Select Template** | Set the default template for this workspace. An explicit template in an abbreviation takes precedence. |
+| **API Emmet: Restart Backend** | Restart the child process and restore local specifications. |
+| **API Emmet: Show Output** | Open the API Emmet diagnostics channel. |
+
+## Security and troubleshooting
+
+- In Restricted Mode, **Show Output** is available. Trust the workspace before using the backend, autocomplete, or configured specifications.
+- Approve each HTTPS download or reload only if you trust the displayed origin. The backend rejects redirects, user information, queries, and fragments. A restart or process failure requires explicit approval to restore remote specifications. Use local captures for plain HTTP SampleApi servers.
+- Workspace settings can select specifications. Only machine User Settings can override the backend path. The client uses the backend’s installed templates and never executes generated code. Output logs contain lifecycle messages and diagnostic counts and omit free-form backend text, specification contents, URLs, and generated code.
+- If startup fails, use **Show Output**, verify the .NET installation from the extension host environment, and check the configured DLL or executable. After building or fixing the path, use **Restart Backend** or retry the command. On an unexpected exit, the next request reconnects and restores local specifications.
+- If an operation appears with generation diagnostics, inspect its OpenAPI metadata. The .NET generator determines which schemas, authentication schemes, and media types it can project. Endpoint search shows up to 100 results per query. Narrow the query when needed.
+- The initial editor integration targets C# files and one insertion at a time. Inline route abbreviations are limited to characters the editor can distinguish from surrounding C# punctuation. Use the operation ID or the endpoint browser for routes that contain delimiters. There is no web-extension build or bundled backend distribution.
+
+## Run the tests
+
+From the repository root, run the following after installing npm dependencies.
+
+~~~sh
+dotnet build ApiEmmet.sln
+dotnet test ApiEmmet.sln
+npm --prefix extensions/vscode run build
+npm --prefix extensions/vscode run lint
+npm --prefix extensions/vscode test
+~~~
+
+The Node suite starts the real .NET server with the SampleApi capture and covers framing, local loading, search, inspection, suggestions, expansion, cancellation, timeouts, and process recovery. It also tests cursor scanning, indentation, source safety, and trust gating.
+
+To run the VS Code smoke test, set the `VS_CODE_EXECUTABLE` environment variable to the desktop application binary and run `npm --prefix extensions/vscode run test:host`. The runner starts a temporary Development Host and exercises command registration, real C# completions, editor insertion, and Undo. For a manual UI check, follow the SampleApi workflow above and try Tab acceptance, the shortcut, preview confirmation, the status bar, and the Restricted Mode message. Remote approval can be checked with an HTTPS specification you control.

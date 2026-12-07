@@ -1,0 +1,174 @@
+
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { isAbsolute } from 'node:path';
+import {
+  CancellationTokenSource, createMessageConnection, type MessageConnection, ParameterStructures,
+  ResponseError, StreamMessageReader, StreamMessageWriter
+} from 'vscode-jsonrpc/node';
+import type { Call, Diagnostic } from './protocol';
+
+export class ClientError extends Error {
+  constructor(message: string, readonly diagnostics: readonly Diagnostic[] = []) {
+    super(message);
+  }
+}
+
+export class RequestCanceled extends Error {}
+export type Log = (message: string) => void;
+const protocolVersion = 1;
+
+export function launchArguments(path: string, allowRemote: boolean): { command: string; args: string[] } {
+  if (!isAbsolute(path) || /^(?:\\\\|\/\/)/u.test(path)) {
+    throw new ClientError('Set apiEmmet.backendPath in User Settings to an absolute local path.');
+  }
+  const dll = path.toLowerCase().endsWith('.dll');
+  if (process.platform === 'win32' && !dll && !path.toLowerCase().endsWith('.exe')) {
+    throw new ClientError('Choose a backend .dll or .exe file.');
+  }
+  const args = dll ? [path] : [];
+  if (allowRemote) {
+    args.push('--allow-remote');
+  }
+  return { command: dll ? 'dotnet' : path, args };
+}
+
+export class Backend {
+  private readonly connection: MessageConnection;
+  private readonly exited: Promise<void>;
+  private stopping = false;
+  private closed = false;
+
+  private constructor(
+    private readonly child: ChildProcessWithoutNullStreams, private readonly timeoutMs: number,
+    log: Log, onLost: () => void
+  ) {
+    this.exited = new Promise(resolve => child.once('close', () => resolve()));
+    this.connection = createMessageConnection(
+      new StreamMessageReader(child.stdout), new StreamMessageWriter(child.stdin)
+    );
+
+    // A configured executable controls its own stderr. Keep its free-form text out of logs.
+    let reportedStderr = false;
+    child.stderr.on('data', () => {
+      if (!reportedStderr) {
+        reportedStderr = true;
+        log('The backend wrote to stderr. Backend text was omitted from this log.');
+      }
+    });
+    const disconnected = () => {
+      if (this.closed) {
+        return;
+      }
+      this.closed = true;
+      this.connection.dispose();
+      if (!this.stopping) {
+        child.kill();
+        log('The backend connection closed unexpectedly.');
+        onLost();
+      }
+    };
+    child.once('error', disconnected);
+    child.once('close', disconnected);
+    this.connection.onClose(disconnected);
+    this.connection.onError(() => log('A backend protocol transport error occurred.'));
+    this.connection.listen();
+  }
+
+  static async start(options: {
+    path: string; cwd: string; allowRemote: boolean; timeoutMs: number;
+    log: Log; onLost: () => void; signal?: AbortSignal;
+  }): Promise<Backend> {
+    const { path, cwd, allowRemote, timeoutMs, log, onLost, signal } = options;
+    const { command, args } = launchArguments(path, allowRemote);
+    const child = spawn(command, args, { cwd, shell: false, windowsHide: true, stdio: 'pipe' });
+    const backend = new Backend(child, timeoutMs, log, onLost);
+    try {
+      const result = await backend.request('initialize', { protocolVersion }, signal);
+      if (result.protocolVersion !== protocolVersion || result.capabilities?.remoteLoading !== allowRemote) {
+        throw new ClientError('The backend is incompatible with API Emmet protocol version 1 or its loading policy.');
+      }
+      log('Backend initialized with API Emmet protocol version 1.');
+      return backend;
+    } catch (error) {
+      await backend.stop();
+      throw error;
+    }
+  }
+
+  get alive(): boolean {
+    return !this.closed && !this.stopping;
+  }
+
+  readonly request: Call = (method, params, signal) => {
+    if (!this.alive) {
+      return Promise.reject(new ClientError('The backend stopped. Retry the command to reconnect.'));
+    }
+    return this.send(method, params, this.timeoutMs, signal);
+  };
+
+  private async send<R>(
+    method: string, params: object | undefined, timeoutMs: number, signal?: AbortSignal
+  ): Promise<R> {
+    if (signal?.aborted) {
+      throw new RequestCanceled();
+    }
+    const token = new CancellationTokenSource();
+    let rejectWait: (reason: Error) => void = () => {};
+    const interrupted = new Promise<never>((_, reject) => { rejectWait = reject; });
+    const abort = () => {
+      rejectWait(new RequestCanceled());
+      token.cancel();
+    };
+    signal?.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(() => {
+      rejectWait(new ClientError('The API Emmet request timed out.'));
+      token.cancel();
+    }, timeoutMs);
+    try {
+      const response = params === undefined
+        ? this.connection.sendRequest<R>(method, token.token)
+        : this.connection.sendRequest<R>(method, ParameterStructures.byName, params, token.token);
+      return await Promise.race([response, interrupted]);
+    } catch (error) {
+      if (error instanceof ClientError || error instanceof RequestCanceled) {
+        throw error;
+      }
+      if (error instanceof ResponseError && error.code === -32800) {
+        throw new RequestCanceled();
+      }
+      if (error instanceof ResponseError && error.code === -32000) {
+        const data = error.data as { diagnostics?: Diagnostic[] } | undefined;
+        throw new ClientError(error.message, Array.isArray(data?.diagnostics) ? data.diagnostics : []);
+      }
+      throw new ClientError(this.closed || error instanceof ResponseError && error.code < -32000 && error.code > -32100
+        ? 'Could not reach the API Emmet backend. Check the installation or retry the command.'
+        : 'The backend could not process the request. Check the backend version and request input.');
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      token.dispose();
+    }
+  }
+
+  async stop(): Promise<void> {
+    if (this.stopping) {
+      return this.exited;
+    }
+    this.stopping = true;
+    if (!this.closed) {
+      try {
+        await this.send('shutdown', undefined, 1500);
+      } catch {
+        // A process that cannot acknowledge shutdown is closed below.
+      }
+    }
+    this.child.stdin.end();
+    const timer = setTimeout(() => this.child.kill(), 750);
+    try {
+      await this.exited;
+    } finally {
+      clearTimeout(timer);
+      this.connection.dispose();
+    }
+  }
+}

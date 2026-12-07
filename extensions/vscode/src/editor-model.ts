@@ -1,0 +1,93 @@
+
+import type { Call, Endpoint, TemplateList } from './protocol';
+
+export interface AbbreviationSpan {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export function abbreviationAt(line: string, column: number): AbbreviationSpan | undefined {
+  const tokens = line.matchAll(/(?<![\w.:/-])api:[^\s;,"'\x60()[\]=<>]*/giu);
+  for (const match of tokens) {
+    const start = match.index;
+    let text = match[0];
+    // A closing brace outside an OpenAPI route can belong to the surrounding C#.
+    while (text.endsWith('}') && text.split('}').length > text.split('{').length) {
+      text = text.slice(0, -1);
+    }
+    const end = start + text.length;
+    if (start + 4 <= column && column <= end) {
+      return { start, end, text };
+    }
+  }
+  return undefined;
+}
+
+export function indentCode(code: string, line: string, eol: string): string {
+  const indent = /^\s*/u.exec(line)?.[0] ?? '';
+  return code.replace(/\r?\n$/u, '').split(/\r?\n/u)
+    .map((text, index) => index > 0 && text.length > 0 ? indent + text : text).join(eol);
+}
+
+export interface Completion {
+  text: string;
+  endpoint?: Endpoint;
+  finish?: boolean;
+}
+
+// These labels guide input before the backend can resolve a selector.
+const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'TRACE', 'CONNECT', 'QUERY'];
+const begins = (value: string, prefix: string) => value.toLowerCase().startsWith(prefix.toLowerCase());
+
+export async function completions(
+  typed: string, aliases: readonly string[], catalog: TemplateList, selectedTemplate: string | undefined,
+  call: Call, signal?: AbortSignal
+): Promise<Completion[]> {
+  const [, first = '', ...rest] = typed.split(':');
+  if (rest.length === 0) {
+    return [...aliases, ...methods].filter(value => begins(value, first))
+      .map(value => ({ text: 'api:' + value + ':' }));
+  }
+  const alias = aliases.find(value => value.toLowerCase() === first.toLowerCase());
+  const method = methods.find(value => value === first.toUpperCase());
+  const results = new Map<string, Completion>();
+  if (alias && rest.length === 1) {
+    for (const candidate of methods.filter(value => begins(value, rest[0]!))) {
+      const text = 'api:' + alias + ':' + candidate + ':';
+      results.set(text, { text });
+    }
+  }
+  const preferred = selectedTemplate && catalog.templates.includes(selectedTemplate)
+    ? selectedTemplate : catalog.defaultTemplate;
+  const branches: { alias?: string; method: string; query: string; templatePrefix?: string }[] = [];
+  if (method && rest.length <= 2) {
+    branches.push({ method, query: rest[0]!, templatePrefix: rest[1] });
+  }
+  if (alias && rest.length >= 2 && rest.length <= 3 && methods.includes(rest[0]!.toUpperCase())) {
+    branches.push({ alias, method: rest[0]!.toUpperCase(), query: rest[1]!, templatePrefix: rest[2] });
+  }
+  for (const branch of branches) {
+    const { templatePrefix, ...filter } = branch;
+    const templates = templatePrefix === undefined ? [preferred]
+      : catalog.templates.filter(template => begins(template, templatePrefix));
+    for (const template of templates) {
+      const { suggestions } = await call('abbreviation/suggest', { ...filter, template, limit: 20 }, signal);
+      for (const suggestion of suggestions) {
+        const { abbreviation: text, endpoint } = suggestion;
+        if (templatePrefix !== undefined &&
+            ![endpoint.identity.operationId, endpoint.identity.path]
+              .some(selector => selector?.toLowerCase() === filter.query.toLowerCase())) {
+          continue;
+        }
+        results.set(text, { text, endpoint, finish: endpoint.generation.supported });
+      }
+    }
+  }
+  return [...results.values()];
+}
+
+export function endpointAbbreviation(endpoint: Endpoint, template: string): string {
+  const { alias, method, path, operationId } = endpoint.identity;
+  return ['api', alias, method, path.includes(':') ? operationId ?? path : path, template].join(':');
+}

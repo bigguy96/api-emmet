@@ -1,0 +1,133 @@
+
+import { strict as assert } from 'node:assert';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { Backend, ClientError, RequestCanceled } from '../src/backend';
+import { completions } from '../src/editor-model';
+import { ApiSession } from '../src/session';
+
+const root = resolve(__dirname, '../../../..');
+const backendPath = join(root, 'src', 'ApiEmmet.Server', 'bin', 'Debug', 'net10.0', 'ApiEmmet.Server.dll');
+const fixture = join(root, 'tests', 'ApiEmmet.UnitTests', 'Fixtures', 'SampleApi.openapi.json');
+const settings = { path: backendPath, cwd: root, allowRemote: false, timeoutMs: 20_000, log: () => {}, onLost: () => {} };
+
+// These tests exercise the real transport and use the SampleApi capture without requiring a network listener.
+test('initializes, loads JSON, browses and inspects, expands, and shuts down over stdio', async t => {
+  const backend = await Backend.start(settings);
+  t.after(() => backend.stop());
+  const load = await backend.request('api/load', { alias: 'weather', path: fixture });
+  assert.equal(load.api.endpointCount, 27);
+  const page = await backend.request('endpoint/list', { alias: 'weather', limit: 3 });
+  assert.equal(page.total, 27);
+  assert.equal(page.nextOffset, 3);
+  assert.equal(page.endpoints.length, 3);
+  const { endpoints } = await backend.request('endpoint/search', { query: 'GetAlertSever', alias: 'weather' });
+  assert.equal(endpoints[0]?.identity.operationId, 'GetAlertSeverities');
+  const exact = await backend.request('endpoint/search', { query: '/api/alerts/severities' });
+  const endpoint = exact.endpoints[0]!.identity;
+  assert.equal(endpoint.operationId, 'GetAlertSeverities');
+  const details = await backend.request('endpoint/inspect', { alias: 'weather', method: 'GET', path: endpoint.path });
+  assert.ok(details.responses.some(response => response.statusCode === '200'));
+
+  const catalog = await backend.request('template/list', undefined);
+  const suggestions = await completions('api:weather:GET:GetAlertSever', ['weather'], catalog, 'csharp-inline', backend.request);
+  assert.equal(suggestions[0]?.text, 'api:weather:GET:GetAlertSeverities:csharp-inline');
+  assert.equal(suggestions[0]?.endpoint?.identity.path, '/api/alerts/severities');
+  assert.equal(suggestions[0]?.finish, true);
+  const templates = await completions('api:GET:GetAlertSeverities:csharp-', ['weather'], catalog, undefined, backend.request);
+  assert.deepEqual(templates.map(item => item.text).sort(), [
+    'api:weather:GET:GetAlertSeverities:csharp-inline',
+    'api:weather:GET:GetAlertSeverities:csharp-service'
+  ]);
+
+  for (const item of templates) {
+    const generation = await backend.request('abbreviation/expand', { abbreviation: item.text });
+    assert.match(generation.code, /"api\/alerts\/severities"/u);
+    assert.ok(Array.isArray(generation.diagnostics));
+  }
+  const invalid = await backend.request('abbreviation/validate', { abbreviation: 'api:BOGUS:test' });
+  assert.equal(invalid.valid, false);
+  await assert.rejects(backend.request('abbreviation/expand', { abbreviation: 'api:BOGUS:test' }),
+    (error: unknown) => error instanceof ClientError && error.diagnostics.length > 0);
+  await backend.stop();
+  assert.equal(backend.alive, false);
+});
+
+test('cancels outstanding requests and keeps the framed connection usable', async t => {
+  const backend = await Backend.start(settings);
+  t.after(() => backend.stop());
+  const controller = new AbortController();
+  const request = backend.request('api/load', { alias: 'cancelable', path: fixture }, controller.signal);
+  controller.abort();
+  await assert.rejects(request, RequestCanceled);
+  const { apis } = await backend.request('api/list', undefined);
+  // A cancellation may overlap a backend commit, as specified by the wire protocol.
+  assert.ok(apis.length <= 1);
+  await assert.rejects(backend.request('api/list', undefined, controller.signal), RequestCanceled);
+});
+
+test('stops waiting when backend initialization times out', async () => {
+  await assert.rejects(Backend.start({ ...settings, timeoutMs: 1 }), /timed out/u);
+});
+
+test('blocks Restricted Mode and remote requests without approval, reloads YAML, and recovers the local catalog', async t => {
+  let trusted = false;
+  let configuredReads = 0;
+  let observeStop: () => void = () => {};
+  const stopped = new Promise<void>(done => { observeStop = done; });
+  const directory = await mkdtemp(join(tmpdir(), 'api-emmet-extension-'));
+  const yaml = join(directory, 'tiny.yaml');
+  const spec = (operationId: string) => [
+    'openapi: 3.0.3',
+    'info: { title: Tiny, version: v1 }',
+    'paths:',
+    '  /items:',
+    '    get:',
+    '      operationId: ' + operationId,
+    '      responses: { "204": { description: Success } }'
+  ].join('\n');
+  await writeFile(yaml, spec('Original'));
+  const session = new ApiSession({
+    cwd: root, log: () => {}, trusted: () => trusted,
+    localSpecs: () => { configuredReads++; return [{ alias: 'sample', path: fixture, folder: root }]; },
+    backendPath: () => backendPath, timeoutMs: () => 20_000,
+    changed: status => { if (status === 'stopped') { observeStop(); } }
+  });
+  t.after(async () => {
+    await session.dispose();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await assert.rejects(session.ready(), /Trust this workspace/u);
+  assert.equal(configuredReads, 0);
+  trusted = true;
+
+  let decisions = 0;
+  await assert.rejects(session.load({ alias: 'remote', url: 'https://example.invalid/spec' }, async () => {
+    decisions++;
+    return false;
+  }), RequestCanceled);
+  assert.equal(decisions, 1);
+  assert.equal(configuredReads, 0);
+
+  await session.load({ alias: 'yaml', path: yaml }, async () => false);
+  const before = await session.request('api/list', undefined);
+  assert.deepEqual(before.apis.map(api => api.alias), ['sample', 'yaml']);
+  await writeFile(yaml, spec('Updated'));
+  const reload = await session.refresh(async () => false);
+  assert.equal(reload.reloaded, 2);
+  const search = await session.request('endpoint/search', { query: 'Updated', alias: 'yaml' });
+  assert.equal(search.endpoints[0]?.identity.operationId, 'Updated');
+
+  const readsBeforeRecovery = configuredReads;
+  await session.request('shutdown', undefined);
+  await stopped;
+  const recovered = await session.request('api/list', undefined);
+  assert.deepEqual(recovered.apis.map(api => api.alias), ['sample', 'yaml']);
+  assert.equal(configuredReads, readsBeforeRecovery + 1);
+  await session.unload('sample');
+  await session.restart();
+  assert.deepEqual(session.apis.map(api => api.alias), ['yaml']);
+});

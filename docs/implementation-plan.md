@@ -19,6 +19,8 @@ All six projects target .NET 10 and enable nullable reference types and implicit
 | [SampleConsumer](../samples/SampleConsumer/SampleConsumer.csproj) | Standalone console app for demonstrating generated C# in a real caller. Currently prints “Hello, World!”. | None | None. |
 | [ApiEmmet.UnitTests](../tests/ApiEmmet.UnitTests/ApiEmmet.UnitTests.csproj) | Core, CLI, and server tests, Roslyn compilation, and an isolated live SampleApi contract test. | `ApiEmmet.Core`, `ApiEmmet.Cli`, `ApiEmmet.Server`. SampleApi is built as a child-process fixture. | Direct `Microsoft.NET.Test.Sdk` 17.14.1, `Microsoft.CodeAnalysis.CSharp` 5.12.0, `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.4, and `coverlet.collector` 6.0.4. |
 
+The [VS Code extension](../extensions/vscode/package.json) is a separate TypeScript project. It uses the official VS Code API and `vscode-jsonrpc` to call the shared server. Its npm lockfile pins dependencies independently of the .NET solution.
+
 ## SampleApi operation inventory
 
 Every operation has an `operationId`. Paths below use the spelling emitted by OpenAPI. Path parameters are always required. Response codes and schema names come from the generated document. Most schema-bearing responses list `application/json`, `text/json`, and `text/plain` under MVC's response metadata. The three operations with bodies list `application/json`, `text/json`, and `application/*+json`. JSON is the first media type to support in request generation.
@@ -99,7 +101,8 @@ Implement one phase at a time. Each phase adds unit tests for the components it 
 | 5. Remote loading and authentication metadata | Add HTTP(S) spec input with cancellation, limits, redirect policy, and safe diagnostics. Generate bearer and API-key placeholders and consume security overrides. Verify remote loading with a local sample host and auth handling with authored specs. |
 | 6. Template customization and release readiness | Support selecting and overriding external templates, demonstrate the generated code in SampleConsumer, and document supported inputs and diagnostics. Use custom-template compilation and end-to-end CLI tests as release checks. Revisit advanced formats and IDE integrations after the CLI workflow is stable. |
 | 7. Shared server | Implement versioned JSON-RPC over stdio, a bounded in-memory API catalog, and endpoint and abbreviation methods. Verify framing, cancellation, reload, remote loading policy, and graceful shutdown. [Protocol](json-rpc-protocol.md) · [Architecture](server-architecture.md) |
-| 8. IDE clients | Prototype clients against the shared server after defining their trust, packaging, and insertion behavior. Keep editor dependencies out of Core and the server. |
+| 8. VS Code extension | The initial client implements trusted-workspace specification management, endpoint browsing, C# completions, and preview and expansion commands over stdio. Verify the editor experience and develop a distribution strategy for the backend. [VS Code extension guide](vscode-extension.md) |
+| 9. Visual Studio extension | Build a Visual Studio client against protocol v1 after validating the IDE-specific trust, installation, and insertion workflows. |
 
 ## Architectural risks
 

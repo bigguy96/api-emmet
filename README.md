@@ -59,3 +59,11 @@ dotnet src/ApiEmmet.Server/bin/Debug/net10.0/ApiEmmet.Server.dll
 ~~~
 
 Reserve stdout for framed messages and capture logs from stderr. The startup default allows local specifications. See the [JSON-RPC protocol](docs/json-rpc-protocol.md) for request examples and the [server architecture](docs/server-architecture.md) for HTTPS opt-in, limits, and workspace trust.
+
+## VS Code extension
+
+Open this repository in VS Code, run `npm --prefix extensions/vscode ci`, and press **F5** with **API Emmet Extension** selected. The launch tasks build both the TypeScript client and the .NET 10 backend.
+
+In the Extension Development Host, run **API Emmet: Load Specification** and select `tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json`. Use the alias `weather`. In a C# file, type `api:weather:GET:GetAlertSeverities:csharp-inline` and run **API Emmet: Expand Abbreviation**, or accept an API Emmet suggestion with Tab. **API Emmet: Browse Endpoints** lists all 27 operations and previews generated code.
+
+See the [VS Code extension guide](docs/vscode-extension.md) for prerequisites, commands, configuration, and development tests.

@@ -1,0 +1,24 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "API Emmet: build backend",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "src/ApiEmmet.Server/ApiEmmet.Server.csproj"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "API Emmet: build extension",
+      "type": "npm",
+      "script": "build",
+      "path": "extensions/vscode",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "API Emmet: prepare extension",
+      "dependsOn": ["API Emmet: build backend", "API Emmet: build extension"],
+      "problemMatcher": []
+    }
+  ]
+}
