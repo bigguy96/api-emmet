@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace ApiEmmet.Core.Abbreviations;
 
 public enum AbbreviationErrorCode
@@ -79,7 +81,7 @@ public sealed class AbbreviationParser
         var named = segments.Length == 5;
         var methodIndex = named ? 2 : 1;
         var method = segments[methodIndex];
-        if (!_methods.TryGetValue(method, out var parsedMethod))
+        if (!TryParseMethod(method, out var parsedMethod))
         {
             return Fail(AbbreviationErrorCode.UnsupportedMethod, $"HTTP method '{method}' is unsupported.", methodIndex);
         }
@@ -91,6 +93,9 @@ public sealed class AbbreviationParser
         return new(new GenerationRequest(parsedMethod, selector,
             named ? segments[1] : null, segments.Length >= 4 ? segments[^1] : null), null);
     }
+
+    public bool TryParseMethod(string method, [NotNullWhen(true)] out HttpMethod? parsedMethod) =>
+        _methods.TryGetValue(method, out parsedMethod);
 
     private static AbbreviationParseResult Fail(AbbreviationErrorCode code, string message, int? segmentIndex = null)
         => new(null, new AbbreviationError(code, message, segmentIndex));

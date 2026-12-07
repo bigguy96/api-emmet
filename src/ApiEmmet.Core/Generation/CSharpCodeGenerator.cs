@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using ApiEmmet.Core.Abbreviations;
+using ApiEmmet.Core.OpenApi;
 using Scriban;
 using Scriban.Runtime;
 using Scriban.Syntax;
@@ -9,6 +10,8 @@ namespace ApiEmmet.Core.Generation;
 
 public sealed partial class CSharpCodeGenerator
 {
+    public const string DefaultTemplateName = "csharp-service";
+
     private const string RequestTemplate = "csharp-request.sbn";
     private static readonly string BundledDirectory = Path.Combine(AppContext.BaseDirectory, "Templates", "CSharp");
     private readonly string _templateDirectory;
@@ -31,6 +34,13 @@ public sealed partial class CSharpCodeGenerator
             .Order(StringComparer.Ordinal)
             .ToArray();
 
+    /// <summary>Checks the operation's C# projection without loading or executing a template.</summary>
+    public CodeGenerationDiagnostic? CheckSupport(EndpointMatch endpoint, CSharpGenerationOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        return Project(endpoint, options).Diagnostic;
+    }
+
     /// <summary>Generates code for an already resolved operation. A null name selects csharp-service.</summary>
     /// <remarks>
     /// Supply DTOs corresponding to named object schemas and an HttpClient with a base address ending in '/'.
@@ -44,7 +54,7 @@ public sealed partial class CSharpCodeGenerator
     {
         ArgumentNullException.ThrowIfNull(endpoint);
         cancellationToken.ThrowIfCancellationRequested();
-        templateName ??= "csharp-service";
+        templateName ??= DefaultTemplateName;
         var stem = templateName.EndsWith(".sbn", StringComparison.OrdinalIgnoreCase) ? templateName[..^4] : templateName;
         if (!IsValidTemplateStem(stem))
         {
@@ -52,15 +62,10 @@ public sealed partial class CSharpCodeGenerator
                 "Use a template name made of ASCII letters, digits, underscores, or hyphens, optionally ending in .sbn.");
         }
 
-        CSharpTemplateContext model;
-        try
+        var (model, diagnostic) = Project(endpoint, options);
+        if (model is null)
         {
-            model = new CSharpProjection(endpoint.Api.Specification).Create(endpoint.Operation, options ?? new());
-        }
-        catch (NotSupportedException exception)
-        {
-            return Failure(CodeGenerationErrorCode.UnsupportedOperation,
-                $"{endpoint.Operation.Method} {endpoint.Operation.Path}: {exception.Message}");
+            return new(null, [diagnostic!]);
         }
 
         var request = await RenderAsync(BundledDirectory, RequestTemplate, model, cancellationToken).ConfigureAwait(false);
@@ -71,6 +76,20 @@ public sealed partial class CSharpCodeGenerator
 
         return await RenderAsync(_templateDirectory, $"{stem}.sbn", model with { RequestCode = request.Code },
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private static (CSharpTemplateContext? Model, CodeGenerationDiagnostic? Diagnostic) Project(
+        EndpointMatch endpoint, CSharpGenerationOptions? options)
+    {
+        try
+        {
+            return (new CSharpProjection(endpoint.Api.Specification).Create(endpoint.Operation, options ?? new()), null);
+        }
+        catch (NotSupportedException exception)
+        {
+            return (null, new(CodeGenerationErrorCode.UnsupportedOperation, OpenApiDiagnosticRedactor.Redact(
+                $"{endpoint.Operation.Method} {endpoint.Operation.Path}: {exception.Message}")));
+        }
     }
 
     private static async Task<CodeGenerationResult> RenderAsync(

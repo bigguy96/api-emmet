@@ -4,19 +4,20 @@
 
 Reviewed the five projects in [ApiEmmet.sln](../ApiEmmet.sln), their project files and restored NuGet graph, all four [SampleApi controllers](../samples/SampleApi/Controllers), the request and response models, and [the sample HTTP requests](../samples/SampleApi/SampleApi.http). Compared the controller routes and annotations with the running sample's `/openapi/v1.json` document, which reports OpenAPI 3.1.1. The document contains 25 unique paths and 27 operations. The collection path supports GET and POST, and the subscription item path supports GET and DELETE. The OpenAPI and Swagger UI routes are development tooling and sit outside the operation inventory.
 
-The repository and its parent directories had no `AGENTS.md` or `AGENTS.override.md` in the checked workspace. This plan uses the **API Emmet — Development Instructions** supplied in the conversation. This phase changes documentation only.
+The initial inventory is preserved here as a baseline. The repository now has [development instructions](../AGENTS.md), and the [validation report](validation-report.md) records the V-01 through V-05 remediation and live SampleApi verification.
 
 ## Solution and dependencies
 
-All five projects target .NET 10 and enable nullable reference types and implicit usings.
+All six projects target .NET 10 and enable nullable reference types and implicit usings.
 
 | Project | Current responsibility | Project references | NuGet dependencies |
 | --- | --- | --- | --- |
-| [ApiEmmet.Core](../src/ApiEmmet.Core/ApiEmmet.Core.csproj) | Intended home for the IDE-independent engine. Currently contains an empty placeholder class. | None | Direct `Microsoft.OpenApi` 3.11.1 and `Scriban` 7.6.1. |
-| [ApiEmmet.Cli](../src/ApiEmmet.Cli/ApiEmmet.Cli.csproj) | Console entry point for future end-to-end generation. Currently prints “Hello, World!”. | `ApiEmmet.Core` | Core's two packages transitively. |
+| [ApiEmmet.Core](../src/ApiEmmet.Core/ApiEmmet.Core.csproj) | IDE-independent OpenAPI parsing, abbreviation resolution, and C# template generation. | None | Direct `Microsoft.OpenApi` and `Microsoft.OpenApi.YamlReader` 3.11.1 and `Scriban` 7.6.1. |
+| [ApiEmmet.Cli](../src/ApiEmmet.Cli/ApiEmmet.Cli.csproj) | Human-oriented commands for specification inspection and code generation. | `ApiEmmet.Core` | Core packages transitively. |
+| [ApiEmmet.Server](../src/ApiEmmet.Server/ApiEmmet.Server.csproj) | Versioned stdio JSON-RPC, session catalog, endpoint metadata, and abbreviation operations for future clients. | `ApiEmmet.Core` | Direct `StreamJsonRpc` 2.26.150 and Core packages transitively. |
 | [SampleApi](../samples/SampleApi/SampleApi.csproj) | ASP.NET Core controller API with deterministic seed data, time-dependent forecasts and alerts, and an in-memory subscription store. Development exposes OpenAPI JSON and Swagger UI. | None | Direct `Microsoft.AspNetCore.OpenApi` 10.0.15 and `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1. Transitive `Microsoft.OpenApi` 2.13.0. |
 | [SampleConsumer](../samples/SampleConsumer/SampleConsumer.csproj) | Standalone console app for demonstrating generated C# in a real caller. Currently prints “Hello, World!”. | None | None. |
-| [ApiEmmet.UnitTests](../tests/ApiEmmet.UnitTests/ApiEmmet.UnitTests.csproj) | xUnit test project. Its single empty `Fact` exercises test discovery. | `ApiEmmet.Core` | Direct `Microsoft.NET.Test.Sdk` 17.14.1, `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.4, and `coverlet.collector` 6.0.4. The resolved graph includes Core's dependencies, test platform and coverage packages, the xUnit support packages, and Newtonsoft.Json 13.0.3. |
+| [ApiEmmet.UnitTests](../tests/ApiEmmet.UnitTests/ApiEmmet.UnitTests.csproj) | Core, CLI, and server tests, Roslyn compilation, and an isolated live SampleApi contract test. | `ApiEmmet.Core`, `ApiEmmet.Cli`, `ApiEmmet.Server`. SampleApi is built as a child-process fixture. | Direct `Microsoft.NET.Test.Sdk` 17.14.1, `Microsoft.CodeAnalysis.CSharp` 5.12.0, `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.4, and `coverlet.collector` 6.0.4. |
 
 ## SampleApi operation inventory
 
@@ -97,6 +98,8 @@ Implement one phase at a time. Each phase adds unit tests for the components it 
 | 4. Additional HTTP contracts | Add JSON bodies, the remaining sample methods, headers, multiple statuses, validation errors, and 204 handling. Validate compilation for every sample operation supported by the generator and test representative successes and failures against SampleApi. |
 | 5. Remote loading and authentication metadata | Add HTTP(S) spec input with cancellation, limits, redirect policy, and safe diagnostics. Generate bearer and API-key placeholders and consume security overrides. Verify remote loading with a local sample host and auth handling with authored specs. |
 | 6. Template customization and release readiness | Support selecting and overriding external templates, demonstrate the generated code in SampleConsumer, and document supported inputs and diagnostics. Use custom-template compilation and end-to-end CLI tests as release checks. Revisit advanced formats and IDE integrations after the CLI workflow is stable. |
+| 7. Shared server | Implement versioned JSON-RPC over stdio, a bounded in-memory API catalog, and endpoint and abbreviation methods. Verify framing, cancellation, reload, remote loading policy, and graceful shutdown. [Protocol](json-rpc-protocol.md) · [Architecture](server-architecture.md) |
+| 8. IDE clients | Prototype clients against the shared server after defining their trust, packaging, and insertion behavior. Keep editor dependencies out of Core and the server. |
 
 ## Architectural risks
 
@@ -110,12 +113,13 @@ Implement one phase at a time. Each phase adds unit tests for the components it 
 | Template trust and non-deterministic output | Treat templates as trusted local inputs, expose only the generation model, and bound includes to the selected template directory. Use deterministic naming, collision handling, and file output rules. |
 | Tests that depend on time, server addresses, or shared state | Use isolated SampleApi instances or reset state, build addresses from the test host, and assert schema and behavior independently of random values and timestamps. Compile snippets against .NET 10 reference assemblies to catch missing APIs and type errors. |
 
-## Missing NuGet dependencies
+## Dependency decisions
 
 | Package | Proposed placement | Need |
 | --- | --- | --- |
-| `Microsoft.OpenApi.YamlReader` | `ApiEmmet.Core` | Required for YAML ingestion. Align with Core's OpenAPI.NET line. Version 3.11.1 is published. [NuGet package](https://www.nuget.org/packages/Microsoft.OpenApi.YamlReader/3.11.1) |
-| `Microsoft.CodeAnalysis.CSharp` | Test project that compiles generated snippets | Required for Roslyn C# compilation. Keep it in tests unless runtime validation becomes a feature. Resolve .NET 10 reference assemblies for the compilation harness. [NuGet package](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) |
+| `Microsoft.OpenApi.YamlReader` | `ApiEmmet.Core` | Installed for YAML ingestion and aligned with Core's OpenAPI.NET version. [NuGet package](https://www.nuget.org/packages/Microsoft.OpenApi.YamlReader/3.11.1) |
+| `Microsoft.CodeAnalysis.CSharp` | `ApiEmmet.UnitTests` | Installed for Roslyn compilation against .NET 10 reference assemblies. [NuGet package](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) |
+| `StreamJsonRpc` | `ApiEmmet.Server` | Owns JSON-RPC dispatch, serialization, and cancellation. The server adds bounded Content-Length framing and process lifecycle handling. [NuGet package](https://www.nuget.org/packages/StreamJsonRpc/2.26.150) |
 | `Microsoft.AspNetCore.Mvc.Testing` | Future integration test project if using `WebApplicationFactory` | Optional. Use a compatible 10.x version for an in-process SampleApi host, and keep it out of Core. A separately launched SampleApi tested over HTTP can use the existing framework libraries and avoid the 2.x/3.x dependency overlap. [ASP.NET Core integration testing](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0) |
 
 The current .NET libraries cover HTTP, file access, cancellation, and JSON serialization. Use existing Scriban and xUnit references. Defer CLI parsing, dependency injection packages, and IDE SDK dependencies until a concrete consumer needs them.

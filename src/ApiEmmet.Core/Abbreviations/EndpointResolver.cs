@@ -36,7 +36,7 @@ public sealed class EndpointResolver
             ArgumentNullException.ThrowIfNull(api);
             ArgumentException.ThrowIfNullOrWhiteSpace(api.Name);
             ArgumentNullException.ThrowIfNull(api.Specification);
-            if (api.Name.Any(character => character == ':' || char.IsWhiteSpace(character) || char.IsControl(character)))
+            if (!IsValidAlias(api.Name))
             {
                 throw new ArgumentException($"API alias '{api.Name}' cannot contain colons, whitespace, or control characters.", nameof(apis));
             }
@@ -59,6 +59,9 @@ public sealed class EndpointResolver
             .ToLookup(endpoint => endpoint.Operation.OperationId!, IgnoreCase);
         _byPath = _endpoints.ToLookup(endpoint => endpoint.Operation.Path, IgnoreCase);
     }
+
+    public static bool IsValidAlias(string? alias) => !string.IsNullOrEmpty(alias) &&
+        !alias.Any(character => character == ':' || char.IsWhiteSpace(character) || char.IsControl(character));
 
     public EndpointResolutionResult Resolve(GenerationRequest request)
     {

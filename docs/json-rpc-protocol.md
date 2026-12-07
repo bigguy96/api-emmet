@@ -1,0 +1,116 @@
+# API Emmet JSON-RPC protocol
+
+API Emmet Server exposes protocol version **1** through JSON-RPC 2.0 over standard input and output. The same protocol is intended for VS Code, Visual Studio, and other clients. [JSON-RPC 2.0 specification](https://www.jsonrpc.org/specification)
+
+## Start the server
+
+From the repository root, build first, then launch the built assembly as a child process with stdin, stdout, and stderr redirected separately. A client can use an absolute path to the DLL from any working directory.
+
+~~~sh
+dotnet build ApiEmmet.sln
+dotnet src/ApiEmmet.Server/bin/Debug/net10.0/ApiEmmet.Server.dll
+~~~
+
+Run the same DLL with `--help` to see startup options on stderr. By default only local paths are accepted. Pass `--allow-remote` at process startup to allow unauthenticated HTTPS specification downloads.
+
+## Framing and serialization
+
+Each message starts with ASCII `Content-Length: N\r\n\r\n` followed by exactly `N` bytes of UTF-8 JSON without a BOM. The length counts bytes in the body alone. Header names are case-insensitive. An optional `Content-Type` header may specify UTF-8. The server writes a `Content-Length` header on every response. There is no newline delimiter after a body.
+
+For example, the following frame uses CRLF for the two header line breaks. Its body is `77` bytes.
+
+~~~text
+Content-Length: 77
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1}}
+~~~
+
+- Use `"jsonrpc":"2.0"` and a unique request ID. IDs are strings or signed 64-bit integers. Responses can arrive out of order, so clients must correlate by ID.
+- All parameters are named JSON objects. Use `{}` when calling an operation with only optional object fields. Omit `params` for `api/list`, `template/list`, and `shutdown`. Property names use camelCase, and optional values may be omitted. The server omits null result fields. Arrays such as `diagnostics` are present even when empty.
+- Send `initialize` as a request with `protocolVersion: 1` and wait for its response before using other methods. Send `shutdown` as a request and wait for the acknowledgment. The server flushes it before exiting. EOF on stdin also ends the session.
+- Cancel outstanding work with the `$/cancelRequest` notification and `{"id":<request-id>}` in `params`. Cancellation can race with successful completion. When cancellation is acknowledged, the original request receives error `-32800`.
+- Malformed JSON in a correctly framed body returns `-32700`, and an invalid envelope returns `-32600`. The server can read the next frame. Invalid, incomplete, or oversized framing ends the connection and reports the transport failure on stderr. Protocol v1 uses one request or notification per frame. Batch arrays return `-32600`.
+
+## Methods
+
+Aliases, operation IDs, and route matching follow Core's case-insensitive lookup. Filters named `query` search operation IDs and paths, with exact matches before prefix and substring matches. Endpoint listing is ordered by alias, path, then method. An endpoint identity contains `alias`, `method`, `path`, and an optional `operationId`.
+
+| Method | Parameters | Result |
+| --- | --- | --- |
+| `initialize` | `protocolVersion` | `protocolVersion`, `serverName`, and `capabilities`, including load policy and limits |
+| `api/load` | `alias` and exactly one of `path` or `url` | `api` summary and parse `diagnostics` |
+| `api/list` | Omit | `apis` summaries |
+| `api/reload` | `alias` | Refreshed `api` and parse `diagnostics`. Failure preserves the previous revision. |
+| `api/unload` | `alias` | Removed `alias` |
+| `endpoint/list` | Optional `alias`, `offset`, `limit` | `endpoints`, `total`, and `nextOffset` when another page exists |
+| `endpoint/search` | Optional `query`, `alias`, `method`, `limit` | Ranked `endpoints` |
+| `endpoint/inspect` | `method`, one of `operationId` or `path`, optional `alias` | `endpoint` summary, description, parameters, request-body metadata, responses, and authentication alternatives |
+| `abbreviation/validate` | `abbreviation`, optional `alias` and `template` | `valid`, optional `endpoint` and `template`, `diagnostics`, and ambiguous `candidates` |
+| `abbreviation/suggest` | Optional `query`, `alias`, `method`, `template`, `limit` | `suggestions` with complete replacement `abbreviation` strings and endpoint summaries |
+| `abbreviation/expand` | `abbreviation`, optional `alias` and `template` | `code`, `template`, `endpoint` identity, and separate `diagnostics` |
+| `template/list` | Omit | `templates` and `defaultTemplate` |
+| `shutdown` | Omit | `shuttingDown: true`, then process exit |
+
+The API summary contains `alias`, `title`, `version`, `sourceKind` (`file` or `url`), `endpointCount`, and `revision`. Revisions increase on each successful load or reload in a session. Relative `path` values resolve from the server's working directory. Alias names cannot contain colons, whitespace, or control characters.
+
+The default list limit is 50, and the default search and suggestion limit is 25. Limits range from 1 to 200, and offset defaults to 0. Keep an offset only while the API inventory is unchanged. For autocomplete, send the operation ID or route fragment as `query` along with any method or alias already selected. Suggestions may be fewer than the requested limit if a selector cannot be encoded or would be ambiguous.
+
+Endpoint summaries include `generation.supported` and `generation.diagnostics`. These describe the bundled C# projection for the operation, independent of which template is chosen. A successful `abbreviation/validate` means syntax, template selection, and endpoint resolution passed. Check `endpoint.generation.supported` before offering an expansion. Schema metadata reports declared types, format, and reference pointers when present.
+
+The `template` parameter overrides a template embedded in the abbreviation. If both are omitted, the server uses `csharp-service`. Select names from `template/list`. A separate `alias` may scope an unqualified abbreviation and must agree with an alias already in the abbreviation.
+
+## Examples
+
+The examples below show JSON bodies. Clients must frame each body before writing it to stdin.
+
+**Initialize response**
+
+~~~json
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"serverName":"ApiEmmet.Server","capabilities":{"remoteLoading":false,"maxSpecificationBytes":16777216,"maxMessageBytes":1048576,"httpTimeoutSeconds":15,"maxApis":32}}}
+~~~
+
+**Load the captured SampleApi specification**
+
+~~~json
+{"jsonrpc":"2.0","id":2,"method":"api/load","params":{"alias":"weather","path":"tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json"}}
+{"jsonrpc":"2.0","id":2,"result":{"api":{"alias":"weather","title":"SampleApi | v1","version":"1.0.0","sourceKind":"file","endpointCount":27,"revision":1},"diagnostics":[]}}
+~~~
+
+**Autocomplete**
+
+~~~json
+{"jsonrpc":"2.0","id":3,"method":"abbreviation/suggest","params":{"alias":"weather","method":"GET","query":"GetAlertSever","template":"csharp-inline"}}
+{"jsonrpc":"2.0","id":3,"result":{"suggestions":[{"abbreviation":"api:weather:GET:GetAlertSeverities:csharp-inline","endpoint":{"identity":{"alias":"weather","method":"GET","path":"/api/alerts/severities","operationId":"GetAlertSeverities"},"tags":["Alerts"],"generation":{"supported":true,"diagnostics":[]}}}]}}
+~~~
+
+**Expand an abbreviation**
+
+~~~json
+{"jsonrpc":"2.0","id":4,"method":"abbreviation/expand","params":{"abbreviation":"api:weather:GET:GetAlertSeverities:csharp-inline"}}
+~~~
+
+The response below abbreviates the generated C#. The client can preview `result.code` independently of `result.diagnostics`.
+
+~~~json
+{"jsonrpc":"2.0","id":4,"result":{"code":"// Generated C# omitted here\n","template":"csharp-inline","endpoint":{"alias":"weather","method":"GET","path":"/api/alerts/severities","operationId":"GetAlertSeverities"},"diagnostics":[]}}
+~~~
+
+**Application error**
+
+~~~json
+{"jsonrpc":"2.0","id":5,"method":"api/reload","params":{"alias":"missing"}}
+{"jsonrpc":"2.0","id":5,"error":{"code":-32000,"message":"That API alias is not loaded.","data":{"code":"apiNotFound","diagnostics":[]}}}
+~~~
+
+**Shutdown**
+
+~~~json
+{"jsonrpc":"2.0","id":6,"method":"shutdown"}
+{"jsonrpc":"2.0","id":6,"result":{"shuttingDown":true}}
+~~~
+
+## Errors and diagnostics
+
+Use the numeric JSON-RPC code to classify protocol errors and `error.data.code` where present to classify operation errors. `-32601` is an unknown method and `-32602` indicates invalid arguments. Application errors use `-32000` with a symbolic code such as `notInitialized`, `invalidSpecification`, `apiNotFound`, `remoteDisabled`, `specificationTooLarge`, or `generationFailed`. Ambiguous lookup errors may contain `data.candidates`. Diagnostics contain `code`, `severity`, `message`, and an optional `pointer`. Core redacts diagnostic URI credentials and query values.
+
+The client should present structured diagnostic messages to the user. Treat diagnostic text and OpenAPI metadata as untrusted text. Keep stderr logging separate from the protocol decoder. For process policy and editor safeguards, see [server architecture](server-architecture.md).

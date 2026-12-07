@@ -48,3 +48,14 @@ dotnet run --project src/ApiEmmet.Cli -- expand --spec tests/ApiEmmet.UnitTests/
 - `expand` writes code to stdout by default. `--output <file>` writes a new file in an existing directory. Diagnostics go to stderr.
 
 Use `dotnet run --project src/ApiEmmet.Cli -- <command> --help` for command options.
+
+## Shared JSON-RPC server
+
+Editor clients and other tools can launch the .NET 10 server as a child process. It loads and caches OpenAPI specifications under aliases, searches endpoints, suggests abbreviations, and returns generated C# over stdio.
+
+~~~sh
+dotnet build ApiEmmet.sln
+dotnet src/ApiEmmet.Server/bin/Debug/net10.0/ApiEmmet.Server.dll
+~~~
+
+Reserve stdout for framed messages and capture logs from stderr. The startup default allows local specifications. See the [JSON-RPC protocol](docs/json-rpc-protocol.md) for request examples and the [server architecture](docs/server-architecture.md) for HTTPS opt-in, limits, and workspace trust.

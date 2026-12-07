@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ApiEmmet.Cli\ApiEmmet.Cli.csproj" />
     <ProjectReference Include="..\..\src\ApiEmmet.Core\ApiEmmet.Core.csproj" />
+    <ProjectReference Include="..\..\src\ApiEmmet.Server\ApiEmmet.Server.csproj" />
     <ProjectReference Include="..\..\samples\SampleApi\SampleApi.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="SampleApiOutput" />
   </ItemGroup>
