@@ -1,0 +1,121 @@
+# API Emmet implementation plan
+
+## Assessment basis
+
+Reviewed the five projects in [ApiEmmet.sln](../ApiEmmet.sln), their project files and restored NuGet graph, all four [SampleApi controllers](../samples/SampleApi/Controllers), the request and response models, and [the sample HTTP requests](../samples/SampleApi/SampleApi.http). Compared the controller routes and annotations with the running sample's `/openapi/v1.json` document, which reports OpenAPI 3.1.1. The document contains 25 unique paths and 27 operations. The collection path supports GET and POST, and the subscription item path supports GET and DELETE. The OpenAPI and Swagger UI routes are development tooling and sit outside the operation inventory.
+
+The repository and its parent directories had no `AGENTS.md` or `AGENTS.override.md` in the checked workspace. This plan uses the **API Emmet — Development Instructions** supplied in the conversation. This phase changes documentation only.
+
+## Solution and dependencies
+
+All five projects target .NET 10 and enable nullable reference types and implicit usings.
+
+| Project | Current responsibility | Project references | NuGet dependencies |
+| --- | --- | --- | --- |
+| [ApiEmmet.Core](../src/ApiEmmet.Core/ApiEmmet.Core.csproj) | Intended home for the IDE-independent engine. Currently contains an empty placeholder class. | None | Direct `Microsoft.OpenApi` 3.11.1 and `Scriban` 7.6.1. |
+| [ApiEmmet.Cli](../src/ApiEmmet.Cli/ApiEmmet.Cli.csproj) | Console entry point for future end-to-end generation. Currently prints “Hello, World!”. | `ApiEmmet.Core` | Core's two packages transitively. |
+| [SampleApi](../samples/SampleApi/SampleApi.csproj) | ASP.NET Core controller API with deterministic seed data, time-dependent forecasts and alerts, and an in-memory subscription store. Development exposes OpenAPI JSON and Swagger UI. | None | Direct `Microsoft.AspNetCore.OpenApi` 10.0.15 and `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1. Transitive `Microsoft.OpenApi` 2.13.0. |
+| [SampleConsumer](../samples/SampleConsumer/SampleConsumer.csproj) | Standalone console app for demonstrating generated C# in a real caller. Currently prints “Hello, World!”. | None | None. |
+| [ApiEmmet.UnitTests](../tests/ApiEmmet.UnitTests/ApiEmmet.UnitTests.csproj) | xUnit test project. Its single empty `Fact` exercises test discovery. | `ApiEmmet.Core` | Direct `Microsoft.NET.Test.Sdk` 17.14.1, `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.4, and `coverlet.collector` 6.0.4. The resolved graph includes Core's dependencies, test platform and coverage packages, the xUnit support packages, and Newtonsoft.Json 13.0.3. |
+
+## SampleApi operation inventory
+
+Every operation has an `operationId`. Paths below use the spelling emitted by OpenAPI. Path parameters are always required. Response codes and schema names come from the generated document. Most schema-bearing responses list `application/json`, `text/json`, and `text/plain` under MVC's response metadata. The three operations with bodies list `application/json`, `text/json`, and `application/*+json`. JSON is the first media type to support in request generation.
+
+| Method and path | Operation ID | OpenAPI coverage |
+| --- | --- | --- |
+| `GET /WeatherForecast` | `GetWeatherForecast` | 200 array of `WeatherForecast` with a date, temperatures, and a nullable summary. |
+| `GET /api/locations` | `GetLocations` | Optional string query `q`. 200 `Location[]` with nested `Country`. |
+| `GET /api/locations/{id}` | `GetLocation` | String path `id`. 200 `Location`, 404 `ProblemDetails`. |
+| `GET /api/locations/countries` | `GetLocationCountries` | Static route adjacent to `{id}`. 200 `Country[]`. |
+| `GET /api/locations/countries/{countryCode}` | `GetLocationsByCountry` | Nested route with string path `countryCode`. 200 `Location[]`, 404 `ProblemDetails`. |
+| `GET /api/locations/nearby` | `GetNearbyLocations` | Required double queries `latitude` (−90 to 90) and `longitude` (−180 to 180). Optional `radiusKm` (1 to 20,100, default 500). The 3.1 schema allows numbers or strings. 200 `NearbyLocation[]`, 400 `ValidationProblemDetails`. |
+| `GET /api/locations/{id}/conditions` | `GetLocationConditions` | String path `id`. 200 `LocationConditions`, 404 `ProblemDetails`. |
+| `GET /api/locations/{id}/forecast/daily` | `GetLocationDailyForecast` | String path `id`. 200 `LocationForecastDay[]` with `date` format, 404 `ProblemDetails`. |
+| `GET /api/locations/{id}/forecast/hourly` | `GetLocationHourlyForecast` | String path `id`. 200 `LocationForecastHour[]` with `date-time` format, 404 `ProblemDetails`. |
+| `GET /api/locations/{id}/forecast/summary` | `GetLocationForecastSummary` | String path `id`. 200 `LocationForecastSummary` with start and end dates, 404 `ProblemDetails`. |
+| `GET /api/alerts` | `GetAlerts` | Optional string `locationId` and optional string-enum `severity` queries. 200 `Alert[]`, 400 `ValidationProblemDetails`. |
+| `GET /api/alerts/{id}` | `GetAlertById` | String path `id`. 200 `Alert` with enum severity and timestamps, 404 `ProblemDetails`. |
+| `GET /api/alerts/active` | `GetActiveAlerts` | 200 `Alert[]`. Reuses the alert schema. |
+| `GET /api/alerts/history` | `GetAlertHistory` | 200 `Alert[]`. Shares its response shape with the active alerts operation. |
+| `GET /api/alerts/severities` | `GetAlertSeverities` | 200 array of string-enum values `Advisory`, `Watch`, and `Warning`. |
+| `GET /api/alerts/summary` | `GetAlertSummary` | 200 `AlertSummary` with nested severity-count records. |
+| `GET /api/alerts/{id}/advice` | `GetAlertAdvice` | String path `id`. 200 `AlertAdvice` with a string array, 404 `ProblemDetails`. |
+| `GET /api/alerts/{id}/timeline` | `GetAlertTimeline` | String path `id`. 200 `AlertTimeline` with timestamped items, 404 `ProblemDetails`. |
+| `GET /api/subscriptions` | `ListSubscriptions` | 200 `WeatherSubscription[]` with nested boolean preferences. Shares its path with POST. |
+| `GET /api/subscriptions/{id}` | `GetSubscription` | `int32` path `id`, from the controller's `{id:int}` route. 200 `WeatherSubscription`, 404 `ProblemDetails`. Shares its path with DELETE. |
+| `GET /api/subscriptions/summary` | `GetSubscriptionSummary` | Static route adjacent to `{id}`. 200 `SubscriptionSummary` with integer counts. |
+| `POST /api/subscriptions` | `CreateSubscription` | `CreateSubscriptionRequest` with required `name` (maximum 80 characters) and `locationId`. 201 `WeatherSubscription`, 400 `ValidationProblemDetails`. |
+| `PUT /api/subscriptions/{id}/location` | `ChangeSubscriptionLocation` | `int32` path `id` and `ChangeSubscriptionLocationRequest` with required `locationId`. 200 `WeatherSubscription`, 400 `ValidationProblemDetails`, 404 `ProblemDetails`. |
+| `PATCH /api/subscriptions/{id}/preferences` | `UpdateSubscriptionPreferences` | `int32` path `id` and `UpdateSubscriptionPreferencesRequest` with two nullable booleans. The schema lists both properties as required. 200 `WeatherSubscription`, 400 `ValidationProblemDetails`, 404 `ProblemDetails`. |
+| `POST /api/subscriptions/{id}/pause` | `PauseSubscription` | `int32` path `id`. Bodyless POST. 200 `WeatherSubscription`, 404 `ProblemDetails`. |
+| `POST /api/subscriptions/{id}/resume` | `ResumeSubscription` | `int32` path `id`. A second bodyless POST with the same response types. |
+| `DELETE /api/subscriptions/{id}` | `DeleteSubscription` | `int32` path `id`. Bodyless 204 success, 404 `ProblemDetails`. |
+
+Three contract details affect generation and integration tests:
+
+- Creation uses `CreatedAtAction` and returns a runtime `Location` header. The 201 response in the document declares no headers. Header generation must follow declared metadata.
+- The PATCH controller accepts either preference by itself and rejects a request where both values are null or omitted. The emitted schema marks both nullable properties as required. Track property presence and nullability separately, and record this sample contract mismatch as a fixture issue.
+- Some numeric response fields allow an integer or number encoded as a string in OpenAPI 3.1. Preserve those representations in normalization and test the C# mapping explicitly. Assert stable contract facts and response shapes during integration tests because forecast values and alert status are time-dependent.
+
+## Missing endpoint and document scenarios
+
+| Priority | Scenario | Proposed coverage |
+| --- | --- | --- |
+| Initial | Required and optional header parameters, plus declared response headers | A fixture with a correlation or conditional-request header. Document and test `Location` on creation in a later SampleApi change if useful. |
+| Initial | Authentication declarations and overrides | Fixtures for bearer and API keys in a header or query, operation-level override of document security, and anonymous operations. Assert credential placeholders and validate that generated text contains no secrets. Add OAuth scope metadata and alternative versus combined schemes after the first pass. |
+| Initial | Parameter and endpoint selection edge cases | Repeated and exploded query arrays, two path parameters on one route, path-level parameters with operation overrides, absent or duplicate operation IDs, and ambiguity across methods and similarly named operations. |
+| Initial | Additional request and response shapes | Optional body, primitive response, dictionary, multiple success responses, `default` or patterned responses, and nullable versus optional properties. Add focused cases for `application/problem+json` and an empty response. |
+| Initial | Source formats and reference diagnostics | Equivalent local JSON and YAML, a remote spec served by the integration harness, OpenAPI 3.0 and 3.1 differences, malformed documents, unresolved references, and unsupported versions. Cover external references explicitly under the loading policy. |
+| Later | Non-JSON HTTP payloads and less common methods | Multipart upload, form URL encoding, binary download, true plain text, alternate response media, and HEAD or OPTIONS. MVC's advertised `text/plain` on typed responses alone does not establish a plain-text fixture. |
+| Later | Advanced schema and API structure | `oneOf`, `anyOf`, `allOf`, discriminators, recursive models, server variables and overrides, cookie parameters, pagination conventions, callbacks, and webhooks. Prioritize based on real client-generation requirements. |
+
+Prefer small authored specs for independent parser and generator cases. Add SampleApi routes only where exercising actual HTTP behavior adds coverage unavailable from the existing 27 operations.
+
+## Required components
+
+| Component | Responsibility |
+| --- | --- |
+| Specification source loader | Accept a local path or HTTP(S) URL. Load asynchronously, propagate cancellation, and preserve source identity for diagnostics and relative references. Keep filesystem and HTTP access injectable at the I/O boundary. |
+| OpenAPI parser and normalizer | Read JSON and YAML with OpenAPI.NET, collect diagnostics, and project supported documents into an engine-owned operation model. Preserve method, path, parameters and serialization hints, body media types, responses, schemas, and security requirements. Keep OpenAPI.NET types within this boundary. |
+| Abbreviation parser | Convert an abbreviation to a typed operation selector and optional template selection. Start with a small, documented grammar. Report invalid tokens and missing selectors with actionable diagnostics. |
+| Endpoint index and resolver | Select an exact operation ID or method plus route and report unknown or ambiguous matches. Apply path-level parameter inheritance and operation overrides. Keep abbreviation parsing independent of lookup. |
+| Generation model and C# projection | Map normalized metadata into names, types, parameter serialization, request and response handling, and credential placeholders. Define how snippets handle dependency types and `HttpClient` base addresses. Use deterministic ordering and culture-invariant formatting. |
+| Template loading and rendering | Load external Scriban files from an explicit template location. Provide a versioned template model and bundled default C# templates. Report template failures with file and location details. Keep language-specific projection and templates behind the generation boundary. |
+| Generation orchestration and consumers | Compose parsing, lookup, projection, and rendering into a generation entry point. Keep CLI arguments, output, exit codes, and dependency wiring in the CLI. Use SampleConsumer to demonstrate generated code. Future VS Code and Visual Studio extensions can call the same engine through an adapter. |
+| Validation and integration harness | Compile generated C# with Roslyn using explicit .NET 10 reference assemblies and a defined snippet wrapper. Use xUnit for component and negative tests. Run end-to-end generation against the SampleApi OpenAPI document and verify representative generated requests against the sample. |
+
+## Proposed implementation order
+
+Implement one phase at a time. Each phase adds unit tests for the components it introduces and ends with `dotnet build ApiEmmet.sln` and `dotnet test ApiEmmet.sln`. Keep application changes within the projects needed for that phase.
+
+| Phase | Deliverable and acceptance check |
+| --- | --- |
+| 1. Specification ingestion | Implement asynchronous local JSON and YAML loading and the initial normalized operation model. Cover supported version selection, malformed inputs, cancellation, and local references. Confirm the sample document yields 27 operations. |
+| 2. Operation selection | Implement abbreviation grammar and exact operation ID or method-plus-path lookup. Test shared paths, static versus parameterized paths, invalid abbreviations, missing and duplicate IDs, and deterministic ambiguity diagnostics. |
+| 3. First generated C# request | Bundle an external Scriban template and generate one JSON GET using `HttpClient`, path and scalar query parameters, and a typed response. Compile representative output with Roslyn and exercise generation through the CLI. |
+| 4. Additional HTTP contracts | Add JSON bodies, the remaining sample methods, headers, multiple statuses, validation errors, and 204 handling. Validate compilation for every sample operation supported by the generator and test representative successes and failures against SampleApi. |
+| 5. Remote loading and authentication metadata | Add HTTP(S) spec input with cancellation, limits, redirect policy, and safe diagnostics. Generate bearer and API-key placeholders and consume security overrides. Verify remote loading with a local sample host and auth handling with authored specs. |
+| 6. Template customization and release readiness | Support selecting and overriding external templates, demonstrate the generated code in SampleConsumer, and document supported inputs and diagnostics. Use custom-template compilation and end-to-end CLI tests as release checks. Revisit advanced formats and IDE integrations after the CLI workflow is stable. |
+
+## Architectural risks
+
+| Risk | Proposed mitigation |
+| --- | --- |
+| OpenAPI.NET major-version coupling | Core consumes 3.11.1 and SampleApi's ASP.NET Core package uses the 2.x line. Share the serialized contract across a hosted boundary. Prefer a separate SampleApi process for integration or verify the assembly graph before choosing an in-process host that also loads Core. |
+| Schema fidelity and generated C# compatibility | Distinguish missing values from explicit null, retain wire names and schema format, and handle type unions deliberately. For unsupported schema shapes, return a targeted diagnostic instead of emitting code that silently changes the contract. |
+| Specification and route ambiguity | Key operations by HTTP method and normalized path, retain operation ID as a separate index, and return explicit ambiguity diagnostics. Avoid inferring undocumented ASP.NET route constraints or relying on enumeration order. |
+| Unsafe remote sources and resource exhaustion | Limit size and time, honor cancellation, revalidate redirects, and control external references under an explicit policy. Keep private-network access under caller control when hosted. Avoid forwarding credentials between hosts or including sensitive values in diagnostics. |
+| Incorrect serialization or response handling | Encode path segments and query values according to their location, use declared media types, and branch on response status before reading a payload. Test bodyless successes and document/runtime mismatches independently. |
+| Template trust and non-deterministic output | Treat templates as trusted local inputs, expose only the generation model, and bound includes to the selected template directory. Use deterministic naming, collision handling, and file output rules. |
+| Tests that depend on time, server addresses, or shared state | Use isolated SampleApi instances or reset state, build addresses from the test host, and assert schema and behavior independently of random values and timestamps. Compile snippets against .NET 10 reference assemblies to catch missing APIs and type errors. |
+
+## Missing NuGet dependencies
+
+| Package | Proposed placement | Need |
+| --- | --- | --- |
+| `Microsoft.OpenApi.YamlReader` | `ApiEmmet.Core` | Required for YAML ingestion. Align with Core's OpenAPI.NET line. Version 3.11.1 is published. [NuGet package](https://www.nuget.org/packages/Microsoft.OpenApi.YamlReader/3.11.1) |
+| `Microsoft.CodeAnalysis.CSharp` | Test project that compiles generated snippets | Required for Roslyn C# compilation. Keep it in tests unless runtime validation becomes a feature. Resolve .NET 10 reference assemblies for the compilation harness. [NuGet package](https://www.nuget.org/packages/Microsoft.CodeAnalysis.CSharp) |
+| `Microsoft.AspNetCore.Mvc.Testing` | Future integration test project if using `WebApplicationFactory` | Optional. Use a compatible 10.x version for an in-process SampleApi host, and keep it out of Core. A separately launched SampleApi tested over HTTP can use the existing framework libraries and avoid the 2.x/3.x dependency overlap. [ASP.NET Core integration testing](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0) |
+
+The current .NET libraries cover HTTP, file access, cancellation, and JSON serialization. Use existing Scriban and xUnit references. Defer CLI parsing, dependency injection packages, and IDE SDK dependencies until a concrete consumer needs them.
