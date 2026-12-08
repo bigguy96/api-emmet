@@ -5,15 +5,17 @@ The extension provides C# completions, endpoint browsing, and code expansion in 
 
 ## Install and debug from source
 
+For the packaged release, use the [VSIX installation guide](installation.md). The installed extension defaults to the backend bundled for its platform.
+
 Use desktop VS Code 1.96 or later, the .NET 10 SDK, and Node.js 22.13 or later with npm. Open the repository root in VS Code and run the following from its terminal.
 
 ~~~sh
-npm --prefix extensions/vscode ci
+npm --prefix extensions/vscode ci --ignore-scripts
 ~~~
 
 Select **API Emmet Extension** in Run and Debug and press **F5**. The launch tasks build the backend and TypeScript client, then open an Extension Development Host. The host locates the Debug build at `src/ApiEmmet.Server/bin/Debug/net10.0/ApiEmmet.Server.dll`. Trust the repository when prompted. The backend starts on the first operation that needs it.
 
-For a separately built backend, set `apiEmmet.backendPath` in VS Code **User Settings** to the absolute path of the executable or DLL on the extension host machine. DLL startup requires `dotnet` on the extension host's PATH. Keep the backend's adjacent runtime files and templates with it. The extension is currently distributed as source.
+For a separately built backend, set `apiEmmet.backendPath` in VS Code **User Settings** to the absolute path of the executable or DLL on the extension host machine. DLL startup requires `dotnet` on the extension host's PATH. Keep the backend's adjacent runtime files and templates with it.
 
 ## Load SampleApi and expand code
 

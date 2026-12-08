@@ -1,0 +1,70 @@
+
+name: Build VS Code packages
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: extensions/vscode/package-lock.json
+      - run: dotnet restore ApiEmmet.sln
+      - run: dotnet build ApiEmmet.sln --no-restore
+      - run: dotnet test ApiEmmet.sln --no-build --no-restore
+      - run: npm ci --ignore-scripts
+        working-directory: extensions/vscode
+      - run: npm run build
+        working-directory: extensions/vscode
+      - run: npm run lint
+        working-directory: extensions/vscode
+      - run: npm test
+        working-directory: extensions/vscode
+
+  package:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: win32-x64, runner: windows-2025 }
+          - { target: win32-arm64, runner: windows-2025 }
+          - { target: linux-x64, runner: ubuntu-24.04 }
+          - { target: linux-arm64, runner: ubuntu-24.04 }
+          - { target: darwin-x64, runner: macos-15-intel }
+          - { target: darwin-arm64, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: extensions/vscode/package-lock.json
+      - run: npm run package -- --target ${{ matrix.target }} --skip-tests
+        working-directory: extensions/vscode
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-emmet-${{ matrix.target }}
+          path: artifacts/vsix/*-${{ matrix.target }}.vsix
+          if-no-files-found: error
+          compression-level: 0

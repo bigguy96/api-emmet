@@ -1,10 +1,15 @@
 {
   "name": "api-emmet",
   "displayName": "API Emmet",
-  "description": "Expand OpenAPI operations into generated C#.",
+  "description": "Browse OpenAPI specifications and expand API Emmet abbreviations into C# with a bundled local backend.",
   "version": "0.1.0",
   "private": true,
   "publisher": "api-emmet",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bigguy96/api-emmet"
+  },
+  "keywords": ["openapi", "swagger", "csharp", "httpclient", "code-generation", "emmet"],
   "engines": {
     "vscode": "^1.96.0",
     "node": ">=22.13.0"
@@ -34,7 +39,10 @@
     "build": "tsc -p .",
     "lint": "eslint src test",
     "test": "npm run build && node --test out/test/*.test.js",
-    "test:host": "npm run build && node out/test/run-host.js"
+    "test:host": "npm run build && node out/test/run-host.js",
+    "package": "node scripts/pack.mjs",
+    "verify:vsix": "node scripts/verify-vsix.mjs",
+    "test:installed": "node scripts/test-installed.mjs"
   },
   "contributes": {
     "commands": [
@@ -99,7 +107,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Absolute path to a trusted ApiEmmet.Server executable or DLL. Development mode can use the repository Debug build."
+          "description": "Optional absolute path to a trusted ApiEmmet.Server executable or DLL. Packaged installations use their bundled backend by default."
         },
         "apiEmmet.requestTimeoutMs": {
           "type": "integer",
@@ -151,12 +159,19 @@
   "dependencies": {
     "vscode-jsonrpc": "^8.2.1"
   },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.10"
+    }
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.15.3",
     "@types/vscode": "1.96.0",
+    "@vscode/vsce": "4.1.1",
     "eslint": "^10.0.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "yauzl": "3.4.0"
   }
 }

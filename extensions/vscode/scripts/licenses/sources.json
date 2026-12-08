@@ -1,0 +1,13 @@
+{
+  "messagepack.txt": "https://raw.githubusercontent.com/MessagePack-CSharp/MessagePack-CSharp/6afd51b6cfe2f97806d2cf467dc264f398fb4330/LICENSE",
+  "stringtools.txt": "https://raw.githubusercontent.com/dotnet/msbuild/07e2947214f1a9f28a3517762c939d5bebb5f525/LICENSE",
+  "openapi.txt": "https://raw.githubusercontent.com/Microsoft/OpenAPI.NET/197aeb967e4a742a70a906f1d7edda043394e2dd/LICENSE",
+  "threading.txt": "https://raw.githubusercontent.com/microsoft/vs-threading/adf10d816ce09a6abec7b6c3156b0b8597d0bc99/LICENSE",
+  "validation.txt": "https://raw.githubusercontent.com/microsoft/vs-validation/fd7027e236db97b472614237b1453022e24ef146/LICENSE",
+  "nerdbank-messagepack.txt": "https://raw.githubusercontent.com/AArnott/Nerdbank.MessagePack/44df38ec2411574f07c78837cc582478c334a549/LICENSE",
+  "nerdbank-streams.txt": "https://raw.githubusercontent.com/AArnott/Nerdbank.Streams/c51a94a1ef129c965728b76be202edafe3f3893f/LICENSE",
+  "polytype.txt": "https://raw.githubusercontent.com/eiriktsarpalis/PolyType/d5aa19cbd1b18b2e98230b0055b736024c874773/LICENSE",
+  "scriban.txt": "https://raw.githubusercontent.com/scriban/scriban/6e278bc7f0058e12da0265b3eff69109b2ffaede/license.txt",
+  "sharpyaml.txt": "https://raw.githubusercontent.com/xoofx/SharpYaml/4b90ba701ca291426e22b115962fccb771decdb2/LICENSE.txt",
+  "streamjsonrpc.txt": "https://raw.githubusercontent.com/microsoft/vs-streamjsonrpc/aac34050e547328910f33faeeec9eab909f3785e/LICENSE"
+}

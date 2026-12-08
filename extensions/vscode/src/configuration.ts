@@ -1,7 +1,6 @@
 
 import { dirname, join } from 'node:path';
 import * as vscode from 'vscode';
-import { ClientError } from './backend';
 import { validAlias, type Spec } from './sources';
 
 export function backendPath(context: vscode.ExtensionContext): string {
@@ -12,7 +11,7 @@ export function backendPath(context: vscode.ExtensionContext): string {
   if (context.extensionMode !== vscode.ExtensionMode.Production) {
     return join(context.extensionPath, '..', '..', 'src', 'ApiEmmet.Server', 'bin', 'Debug', 'net10.0', 'ApiEmmet.Server.dll');
   }
-  throw new ClientError('Set apiEmmet.backendPath in User Settings to a trusted API Emmet server installation.');
+  return join(context.extensionPath, 'backend', process.platform === 'win32' ? 'ApiEmmet.Server.exe' : 'ApiEmmet.Server');
 }
 
 export function timeoutMs(): number {

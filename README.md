@@ -1,6 +1,20 @@
 # API Emmet
 
-API Emmet is a .NET 10 command-line tool that turns OpenAPI specifications into C# HTTP client code using abbreviations and Scriban templates.
+API Emmet turns OpenAPI specifications into C# HTTP client code through a VS Code extension and a .NET 10 CLI.
+
+## Install in VS Code
+
+API Emmet 0.1.0 was validated on **Windows x64** with desktop VS Code. Download the matching workflow artifact or [build the VSIX](docs/packaging.md). In the Extensions view, choose **Install from VSIX…**, or install the local file from the command line.
+
+~~~sh
+code --install-extension artifacts/vsix/api-emmet-0.1.0-win32-x64.vsix
+~~~
+
+The extension bundles its .NET backend. Local JSON and YAML processing works offline and requires only VS Code on the installation machine. Windows ARM64, Linux x64 and ARM64, and macOS x64 and ARM64 have packaging targets with installation validation pending.
+
+In a trusted workspace, use **API Emmet: Load Specification** to load `tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json` under the alias `weather`. In a C# file, expand `api:weather:GET:GetAlertSeverities:csharp-inline` or `api:weather:GET:GetLocationCountries:csharp-service`. **API Emmet: Browse Endpoints** exposes inspection, template preview, and generation diagnostics.
+
+HTTPS specification loading requires approval. Supply the base address and any required DTO types in your C# project. Generation has limited support for advanced OpenAPI features such as multipart bodies and binary responses. The installation guide covers uninstalling in VS Code and with `code --uninstall-extension api-emmet.api-emmet`. [Installation](docs/installation.md) · [Compatibility](docs/api-compatibility-report.md)
 
 ## Run the CLI
 
@@ -60,9 +74,9 @@ dotnet src/ApiEmmet.Server/bin/Debug/net10.0/ApiEmmet.Server.dll
 
 Reserve stdout for framed messages and capture logs from stderr. The startup default allows local specifications. See the [JSON-RPC protocol](docs/json-rpc-protocol.md) for request examples and the [server architecture](docs/server-architecture.md) for HTTPS opt-in, limits, and workspace trust.
 
-## VS Code extension
+## Develop the VS Code extension
 
-Open this repository in VS Code, run `npm --prefix extensions/vscode ci`, and press **F5** with **API Emmet Extension** selected. The launch tasks build both the TypeScript client and the .NET 10 backend.
+With Node.js 24, npm, and the .NET 10 SDK installed, open this repository in VS Code, run `npm --prefix extensions/vscode ci --ignore-scripts`, and press **F5** with **API Emmet Extension** selected. The launch tasks build both the TypeScript client and the .NET 10 backend.
 
 In the Extension Development Host, run **API Emmet: Load Specification** and select `tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json`. Use the alias `weather`. In a C# file, type `api:weather:GET:GetAlertSeverities:csharp-inline` and run **API Emmet: Expand Abbreviation**, or accept an API Emmet suggestion with Tab. **API Emmet: Browse Endpoints** lists all 27 operations and previews generated code.
 

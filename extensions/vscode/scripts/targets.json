@@ -1,0 +1,9 @@
+
+{
+  "win32-x64": { "rid": "win-x64", "platform": "win32", "executable": "ApiEmmet.Server.exe", "runtime": "coreclr.dll" },
+  "win32-arm64": { "rid": "win-arm64", "platform": "win32", "executable": "ApiEmmet.Server.exe", "runtime": "coreclr.dll" },
+  "linux-x64": { "rid": "linux-x64", "platform": "linux", "executable": "ApiEmmet.Server", "runtime": "libcoreclr.so" },
+  "linux-arm64": { "rid": "linux-arm64", "platform": "linux", "executable": "ApiEmmet.Server", "runtime": "libcoreclr.so" },
+  "darwin-x64": { "rid": "osx-x64", "platform": "darwin", "executable": "ApiEmmet.Server", "runtime": "libcoreclr.dylib" },
+  "darwin-arm64": { "rid": "osx-arm64", "platform": "darwin", "executable": "ApiEmmet.Server", "runtime": "libcoreclr.dylib" }
+}

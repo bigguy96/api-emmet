@@ -1,0 +1,16 @@
+
+**/*.map
+**/*.pdb
+**/*.ts
+**/*.test.js
+**/*.cmd
+**/.github/**
+**/test/**
+**/tests/**
+**/.env
+**/.env.*
+**/*.log
+**/.npmrc
+package-lock.json
+node_modules/**/README.md
+node_modules/**/CHANGELOG.md

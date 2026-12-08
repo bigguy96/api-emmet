@@ -1,10 +1,12 @@
 
 # API Emmet for VS Code
 
-Browse OpenAPI operations, inspect their contracts, and generate C# with API Emmet abbreviations. Endpoint discovery and generation run through the shared .NET 10 backend.
+Browse OpenAPI operations, inspect their contracts, and generate C# with API Emmet abbreviations. The VSIX includes a self-contained .NET 10 backend and its templates.
 
-Open the repository root in desktop VS Code. Install the extension dependencies with `npm --prefix extensions/vscode ci`, then press **F5** with **API Emmet Extension** selected.
+## Use API Emmet
 
-In the development host, run **API Emmet: Load Specification**, select `tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json`, and set the alias to `weather`. In a C# file type `api:weather:GET:GetAlertSeverities:csharp-inline` and run **API Emmet: Expand Abbreviation**. Use **API Emmet: Browse Endpoints** to search, inspect, and preview generated C#.
+Install the VSIX for your platform in desktop VS Code. In a trusted workspace, run **API Emmet: Load Specification** and select a JSON or YAML file. If you load the SampleApi capture under the alias `weather`, you can try `api:weather:GET:GetAlertSeverities:csharp-inline` in a C# file. Run **API Emmet: Expand Abbreviation** or select a completion. Use **API Emmet: Browse Endpoints** to inspect an operation or preview generated C#.
 
-See the [extension guide](../../docs/vscode-extension.md) for prerequisites, configuration, shortcuts, testing, and troubleshooting.
+Local specifications work offline. Each HTTPS download requires approval. The extension displays diagnostics for operations its templates cannot generate.
+
+See the [installation guide](https://github.com/bigguy96/api-emmet/blob/main/docs/installation.md) for prerequisites, installation, and uninstall steps.
