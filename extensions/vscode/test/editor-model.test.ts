@@ -14,6 +14,9 @@ test('finds the whole abbreviation at the cursor and leaves surrounding C# alone
   assert.equal(abbreviationAt('Call(foo.api:GET:test)', 19), undefined);
   assert.equal(abbreviationAt('{api:GET:/items/{id}}', 13)?.text, 'api:GET:/items/{id}');
   assert.equal(abbreviationAt('api:', 4)?.text, 'api:');
+  assert.equal(abbreviationAt('αapi:GET:Other', 10), undefined);
+  assert.equal(abbreviationAt('var x = api:GET:Op??fallback;', 17)?.text, 'api:GET:Op');
+  assert.equal(abbreviationAt('var x = api:GET:Op+other;', 17)?.text, 'api:GET:Op');
 });
 
 test('indents continuation lines with the existing indentation and preserves CRLF', () => {

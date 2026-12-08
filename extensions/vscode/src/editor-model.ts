@@ -8,7 +8,7 @@ export interface AbbreviationSpan {
 }
 
 export function abbreviationAt(line: string, column: number): AbbreviationSpan | undefined {
-  const tokens = line.matchAll(/(?<![\w.:/-])api:[^\s;,"'\x60()[\]=<>]*/giu);
+  const tokens = line.matchAll(/(?<![\p{ID_Continue}.:/-])api:[^\s;,"'\x60()[\]=<>+*%&|!?~^]*/giu);
   for (const match of tokens) {
     const start = match.index;
     let text = match[0];
@@ -46,7 +46,7 @@ export async function completions(
 ): Promise<Completion[]> {
   const [, first = '', ...rest] = typed.split(':');
   if (rest.length === 0) {
-    return [...aliases, ...methods].filter(value => begins(value, first))
+    return [...new Set([...aliases, ...methods])].filter(value => begins(value, first))
       .map(value => ({ text: 'api:' + value + ':' }));
   }
   const alias = aliases.find(value => value.toLowerCase() === first.toLowerCase());
@@ -71,15 +71,19 @@ export async function completions(
     const { templatePrefix, ...filter } = branch;
     const templates = templatePrefix === undefined ? [preferred]
       : catalog.templates.filter(template => begins(template, templatePrefix));
-    for (const template of templates) {
-      const { suggestions } = await call('abbreviation/suggest', { ...filter, template, limit: 20 }, signal);
-      for (const suggestion of suggestions) {
-        const { abbreviation: text, endpoint } = suggestion;
-        if (templatePrefix !== undefined &&
-            ![endpoint.identity.operationId, endpoint.identity.path]
-              .some(selector => selector?.toLowerCase() === filter.query.toLowerCase())) {
-          continue;
-        }
+    if (!templates.length) {
+      continue;
+    }
+    const { suggestions } = await call('abbreviation/suggest', { ...filter, template: templates[0], limit: 20 }, signal);
+    for (const { abbreviation, endpoint } of suggestions) {
+      if (templatePrefix !== undefined &&
+          ![endpoint.identity.operationId, endpoint.identity.path]
+            .some(selector => selector?.toLowerCase() === filter.query.toLowerCase())) {
+        continue;
+      }
+      const prefix = abbreviation.slice(0, abbreviation.lastIndexOf(':') + 1);
+      for (const template of templates) {
+        const text = prefix + template;
         results.set(text, { text, endpoint, finish: endpoint.generation.supported });
       }
     }

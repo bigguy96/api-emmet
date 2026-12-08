@@ -1,5 +1,6 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import {
   CancellationTokenSource, createMessageConnection, type MessageConnection, ParameterStructures,
@@ -16,9 +17,18 @@ export class ClientError extends Error {
 export class RequestCanceled extends Error {}
 export type Log = (message: string) => void;
 const protocolVersion = 1;
+const catalogMutations = new Set(['api/load', 'api/reload', 'api/unload']);
+
+interface ConnectionOptions {
+  allowRemote: boolean;
+  timeoutMs: number;
+  log: Log;
+  onLost: () => void;
+  signal?: AbortSignal;
+}
 
 export function launchArguments(path: string, allowRemote: boolean): { command: string; args: string[] } {
-  if (!isAbsolute(path) || /^(?:\\\\|\/\/)/u.test(path)) {
+  if (!isAbsolute(path) || /^[\\/]{2}/u.test(path)) {
     throw new ClientError('Set apiEmmet.backendPath in User Settings to an absolute local path.');
   }
   const dll = path.toLowerCase().endsWith('.dll');
@@ -35,6 +45,7 @@ export function launchArguments(path: string, allowRemote: boolean): { command: 
 export class Backend {
   private readonly connection: MessageConnection;
   private readonly exited: Promise<void>;
+  private readonly disconnect: () => void;
   private stopping = false;
   private closed = false;
 
@@ -55,7 +66,7 @@ export class Backend {
         log('The backend wrote to stderr. Backend text was omitted from this log.');
       }
     });
-    const disconnected = () => {
+    this.disconnect = () => {
       if (this.closed) {
         return;
       }
@@ -67,20 +78,32 @@ export class Backend {
         onLost();
       }
     };
-    child.once('error', disconnected);
-    child.once('close', disconnected);
-    this.connection.onClose(disconnected);
-    this.connection.onError(() => log('A backend protocol transport error occurred.'));
+    child.once('error', this.disconnect);
+    child.once('close', this.disconnect);
+    this.connection.onClose(this.disconnect);
+    this.connection.onError(() => {
+      log('A backend protocol transport error occurred.');
+      this.disconnect();
+    });
     this.connection.listen();
   }
 
-  static async start(options: {
-    path: string; cwd: string; allowRemote: boolean; timeoutMs: number;
-    log: Log; onLost: () => void; signal?: AbortSignal;
-  }): Promise<Backend> {
-    const { path, cwd, allowRemote, timeoutMs, log, onLost, signal } = options;
-    const { command, args } = launchArguments(path, allowRemote);
+  static async start(options: ConnectionOptions & { path: string; cwd: string }): Promise<Backend> {
+    const { path, cwd } = options;
+    const { command, args } = launchArguments(path, options.allowRemote);
+    const file = await stat(path).catch(() => undefined);
+    if (!file?.isFile()) {
+      throw new ClientError('The API Emmet backend file was not found. Build the backend or check apiEmmet.backendPath.');
+    }
+    if (options.signal?.aborted) {
+      throw new RequestCanceled();
+    }
     const child = spawn(command, args, { cwd, shell: false, windowsHide: true, stdio: 'pipe' });
+    return Backend.initialize(child, options);
+  }
+
+  static async initialize(child: ChildProcessWithoutNullStreams, options: ConnectionOptions): Promise<Backend> {
+    const { allowRemote, timeoutMs, log, onLost, signal } = options;
     const backend = new Backend(child, timeoutMs, log, onLost);
     try {
       const result = await backend.request('initialize', { protocolVersion }, signal);
@@ -99,6 +122,10 @@ export class Backend {
     return !this.closed && !this.stopping;
   }
 
+  get pid(): number | undefined {
+    return this.child.pid;
+  }
+
   readonly request: Call = (method, params, signal) => {
     if (!this.alive) {
       return Promise.reject(new ClientError('The backend stopped. Retry the command to reconnect.'));
@@ -113,16 +140,23 @@ export class Backend {
       throw new RequestCanceled();
     }
     const token = new CancellationTokenSource();
+    const mutation = catalogMutations.has(method);
     let rejectWait: (reason: Error) => void = () => {};
     const interrupted = new Promise<never>((_, reject) => { rejectWait = reject; });
     const abort = () => {
-      rejectWait(new RequestCanceled());
       token.cancel();
+      // A successful catalog commit may race cancellation. Record the server's outcome.
+      if (!mutation) {
+        rejectWait(new RequestCanceled());
+      }
     };
     signal?.addEventListener('abort', abort, { once: true });
     const timer = setTimeout(() => {
       rejectWait(new ClientError('The API Emmet request timed out.'));
       token.cancel();
+      if (mutation) {
+        this.disconnect();
+      }
     }, timeoutMs);
     try {
       const response = params === undefined

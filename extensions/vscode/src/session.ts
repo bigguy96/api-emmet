@@ -18,7 +18,6 @@ interface Loaded {
   api: ApiSummary;
   source: Spec;
   canonical: string;
-  configured: boolean;
 }
 
 export class ApiSession {
@@ -29,9 +28,10 @@ export class ApiSession {
   private allowRemote = false;
   private readonly lifetime = new AbortController();
   private readonly records = new Map<string, Loaded>();
+  private readonly manualLocals = new Map<string, LocalSpec>();
   private readonly suppressed = new Set<string>();
   private mutations: Promise<unknown> = Promise.resolve();
-  private templateCache?: { backend: Backend; result: TemplateList };
+  private templateCache?: { backend: Backend; result: Promise<TemplateList> };
 
   constructor(private readonly options: Options) {}
 
@@ -75,24 +75,12 @@ export class ApiSession {
         allowRemote: this.allowRemote, signal: this.lifetime.signal, log: this.options.log,
         onLost: () => this.options.changed('stopped', 0)
       });
-      const sources = new Map<string, { source: LocalSpec; configured: boolean }>();
-      for (const source of this.options.localSpecs()) {
-        const key = aliasKey(source.alias);
-        if (!this.suppressed.has(key) && !sources.has(key)) {
-          sources.set(key, { source, configured: true });
-        }
-      }
-      for (const [key, record] of this.records) {
-        if (!record.configured && 'path' in record.source) {
-          sources.set(key, { source: record.source, configured: false });
-        }
-      }
       const restored = new Map<string, Loaded>();
       const failures: ClientError[] = [];
-      for (const [key, { source, configured }] of sources) {
+      for (const [key, source] of this.localSources()) {
         try {
           this.requireTrust();
-          const record = await this.loadInto(backend, source, configured, this.lifetime.signal);
+          const record = await this.loadInto(backend, source, this.lifetime.signal);
           restored.set(key, record.record);
           this.logDiagnostics(record.diagnostics);
         } catch (error) {
@@ -130,18 +118,25 @@ export class ApiSession {
   async templates(signal?: AbortSignal): Promise<TemplateList> {
     const backend = await this.ready(signal);
     this.requireTrust();
-    if (this.templateCache?.backend === backend) {
-      return this.templateCache.result;
+    if (this.templateCache?.backend !== backend) {
+      const result = backend.request('template/list', undefined, this.lifetime.signal).catch(error => {
+        if (this.templateCache?.result === result) {
+          this.templateCache = undefined;
+        }
+        throw error;
+      });
+      this.templateCache = { backend, result };
     }
-    const result = await backend.request('template/list', undefined, signal);
-    this.templateCache = { backend, result };
-    return result;
+    return waitFor(this.templateCache.result, signal);
   }
 
   load(source: Spec, authorize: (url: URL) => Promise<boolean>, signal?: AbortSignal):
     Promise<{ api: ApiSummary; diagnostics: Diagnostic[] }> {
     return this.exclusive(async () => {
       this.requireTrust();
+      if (!validAlias(source.alias)) {
+        throw new ClientError('Choose an alias without spaces, control characters, or colons.');
+      }
       const key = aliasKey(source.alias);
       const url = 'url' in source ? remoteUrl(source.url) : undefined;
       if (url && !await authorize(url)) {
@@ -162,8 +157,13 @@ export class ApiSession {
       if (this.records.has(key)) {
         throw new ClientError('That alias is already loaded. Unload it or choose a different alias.');
       }
-      const loaded = await this.loadInto(backend, source, false, signal);
+      const loaded = await this.loadInto(backend, source, signal);
       this.records.set(key, loaded.record);
+      if ('path' in source) {
+        this.manualLocals.set(key, source);
+      } else {
+        this.manualLocals.delete(key);
+      }
       this.suppressed.delete(key);
       this.options.changed('ready', this.records.size);
       this.logDiagnostics(loaded.diagnostics);
@@ -212,13 +212,12 @@ export class ApiSession {
           result.reloaded++;
         });
       }
-      for (const source of this.options.localSpecs()) {
-        const key = aliasKey(source.alias);
-        if (this.records.has(key) || this.suppressed.has(key)) {
+      for (const [key, source] of this.localSources()) {
+        if (this.records.has(key)) {
           continue;
         }
         await attempt(async () => {
-          const loaded = await this.loadInto(backend, source, true, signal);
+          const loaded = await this.loadInto(backend, source, signal);
           this.records.set(key, loaded.record);
           this.logDiagnostics(loaded.diagnostics);
           result.added++;
@@ -234,6 +233,7 @@ export class ApiSession {
       await this.request('api/unload', { alias });
       const key = aliasKey(alias);
       this.records.delete(key);
+      this.manualLocals.delete(key);
       this.suppressed.add(key);
       this.options.changed('ready', this.records.size);
     });
@@ -267,7 +267,18 @@ export class ApiSession {
     this.options.changed('idle', 0);
   }
 
-  private async loadInto(backend: Backend, source: Spec, configured: boolean, signal?: AbortSignal):
+  private localSources(): Map<string, LocalSpec> {
+    const sources = new Map(this.manualLocals);
+    for (const source of this.options.localSpecs()) {
+      const key = aliasKey(source.alias);
+      if (!this.suppressed.has(key) && !sources.has(key)) {
+        sources.set(key, source);
+      }
+    }
+    return sources;
+  }
+
+  private async loadInto(backend: Backend, source: Spec, signal?: AbortSignal):
     Promise<{ record: Loaded; diagnostics: Diagnostic[] }> {
     if (!validAlias(source.alias)) {
       throw new ClientError('Choose an alias without spaces, control characters, or colons.');
@@ -276,7 +287,7 @@ export class ApiSession {
     this.requireTrust();
     const { api, diagnostics } = await backend.request('api/load',
       'path' in source ? { alias: source.alias, path: canonical } : { alias: source.alias, url: canonical }, signal);
-    return { record: { api, source, configured, canonical }, diagnostics };
+    return { record: { api, source, canonical }, diagnostics };
   }
 
   private exclusive<T>(operation: () => Promise<T>): Promise<T> {

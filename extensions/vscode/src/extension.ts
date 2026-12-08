@@ -4,7 +4,8 @@ import * as vscode from 'vscode';
 import { ClientError, RequestCanceled } from './backend';
 import { apiItem, inspect, pickEndpoint } from './browser';
 import { backendPath, configuredSpecs, timeoutMs } from './configuration';
-import { abbreviationAt, completions, endpointAbbreviation, indentCode } from './editor-model';
+import { expandAt, insert } from './editor-edit';
+import { abbreviationAt, completions, endpointAbbreviation } from './editor-model';
 import type { Diagnostic, Endpoint } from './protocol';
 import { ApiSession } from './session';
 import { remoteUrl, validAlias, type LocalSpec, type Spec } from './sources';
@@ -241,8 +242,8 @@ export function activate(context: vscode.ExtensionContext): void {
       showDiagnostics(result.diagnostics);
       if (target && await vscode.window.showInformationMessage(
         'Insert the previewed code at the original C# cursor?', { modal: true }, 'Insert Code') === 'Insert Code') {
-        if (target.editor.document.isClosed) {
-          throw new ClientError('The original editor was closed. Preview the code again from an open C# file.');
+        if (target.editor.document.isClosed || target.editor.document.version !== target.version) {
+          throw new ClientError('The original document changed. Preview the code again from that editor.');
         }
         const destination = await vscode.window.showTextDocument(target.editor.document, target.editor.viewColumn);
         const range = new vscode.Range(target.position, target.position);
@@ -266,15 +267,10 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   const expand = async (editor: vscode.TextEditor, range: vscode.Range, abbreviation: string) => {
-    const version = editor.document.version;
-    const result = await progress('Expanding abbreviation', signal => {
+    const result = await expandAt(editor, range, abbreviation, editorSignal => progress('Expanding abbreviation', signal => {
       const template = abbreviation.split(':').length === 3 ? selectedTemplate(context) : undefined;
-      return client.request('abbreviation/expand', { abbreviation, template }, signal);
-    });
-    if (vscode.window.activeTextEditor !== editor) {
-      throw new ClientError('The active editor changed. Expand the abbreviation again.');
-    }
-    await insert(editor, range, version, result.code);
+      return client.request('abbreviation/expand', { abbreviation, template }, AbortSignal.any([signal, editorSignal]));
+    }));
     showDiagnostics(result.diagnostics);
   };
 
@@ -344,12 +340,13 @@ function registerCompletions(context: vscode.ExtensionContext, client: ApiSessio
         return undefined;
       }
       const typed = span.text.slice(0, position.character - span.start);
+      const version = document.version;
       return withAbort(token, async signal => {
         try {
           const templates = await client.templates(signal);
           const matches = await completions(typed, client.apis.map(api => api.alias), templates, selectedTemplate(context),
             client.request, signal);
-          if (signal.aborted) {
+          if (signal.aborted || document.version !== version || document.isClosed) {
             return undefined;
           }
           return new vscode.CompletionList(matches.map((match, index): Item => {
@@ -415,17 +412,6 @@ async function authorize(url: URL): Promise<boolean> {
     { modal: true, detail: 'Confirm that you trust this destination. The server will fetch the exact URL without following redirects.' },
     'Allow Download'
   ) === 'Allow Download';
-}
-
-async function insert(editor: vscode.TextEditor, range: vscode.Range, version: number, code: string): Promise<void> {
-  if (!vscode.workspace.isTrusted || editor.document.version !== version || editor.document.isClosed) {
-    throw new ClientError('The destination changed. Run the command again.');
-  }
-  const eol = editor.document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
-  const text = indentCode(code, editor.document.lineAt(range.start.line).text, eol);
-  if (!await editor.edit(edit => edit.replace(range, text), { undoStopBefore: true, undoStopAfter: true })) {
-    throw new ClientError('Could not insert the generated code in this editor.');
-  }
 }
 
 function progress<T>(title: string, task: (signal: AbortSignal) => Promise<T>): Thenable<T> {

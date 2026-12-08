@@ -11,6 +11,7 @@ test('launches a backend DLL with separate process arguments', () => {
   const path = join(tmpdir(), 'api emmet & backend.dll');
   assert.deepEqual(launchArguments(path, true), { command: 'dotnet', args: [path, '--allow-remote'] });
   assert.throws(() => launchArguments('workspace-supplied.dll', false), /absolute local path/u);
+  assert.throws(() => launchArguments('/\\server\\share\\backend.dll', false), /absolute local path/u);
 });
 
 test('accepts HTTPS destinations and refuses URL credentials, insecure protocols, queries, and fragments', () => {

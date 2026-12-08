@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { Backend, ClientError, RequestCanceled } from '../src/backend';
 import { completions } from '../src/editor-model';
+import type { Call } from '../src/protocol';
 import { ApiSession } from '../src/session';
 
 const root = resolve(__dirname, '../../../..');
@@ -36,7 +37,13 @@ test('initializes, loads JSON, browses and inspects, expands, and shuts down ove
   assert.equal(suggestions[0]?.text, 'api:weather:GET:GetAlertSeverities:csharp-inline');
   assert.equal(suggestions[0]?.endpoint?.identity.path, '/api/alerts/severities');
   assert.equal(suggestions[0]?.finish, true);
-  const templates = await completions('api:GET:GetAlertSeverities:csharp-', ['weather'], catalog, undefined, backend.request);
+  let suggestionCalls = 0;
+  const countSuggestions: Call = (method, params, signal) => {
+    suggestionCalls++;
+    return backend.request(method, params, signal);
+  };
+  const templates = await completions('api:GET:GetAlertSeverities:csharp-', ['weather'], catalog, undefined, countSuggestions);
+  assert.equal(suggestionCalls, 1);
   assert.deepEqual(templates.map(item => item.text).sort(), [
     'api:weather:GET:GetAlertSeverities:csharp-inline',
     'api:weather:GET:GetAlertSeverities:csharp-service'
@@ -61,10 +68,12 @@ test('cancels outstanding requests and keeps the framed connection usable', asyn
   const controller = new AbortController();
   const request = backend.request('api/load', { alias: 'cancelable', path: fixture }, controller.signal);
   controller.abort();
-  await assert.rejects(request, RequestCanceled);
+  const committed = await request.then(() => true, (error: unknown) => {
+    assert.ok(error instanceof RequestCanceled);
+    return false;
+  });
   const { apis } = await backend.request('api/list', undefined);
-  // A cancellation may overlap a backend commit, as specified by the wire protocol.
-  assert.ok(apis.length <= 1);
+  assert.equal(apis.length, committed ? 1 : 0);
   await assert.rejects(backend.request('api/list', undefined, controller.signal), RequestCanceled);
 });
 
@@ -122,12 +131,20 @@ test('blocks Restricted Mode and remote requests without approval, reloads YAML,
   assert.equal(search.endpoints[0]?.identity.operationId, 'Updated');
 
   const readsBeforeRecovery = configuredReads;
-  await session.request('shutdown', undefined);
+  const previousPid = (await session.ready()).pid;
+  assert.ok(previousPid);
+  process.kill(previousPid);
   await stopped;
   const recovered = await session.request('api/list', undefined);
+  assert.notEqual((await session.ready()).pid, previousPid);
   assert.deepEqual(recovered.apis.map(api => api.alias), ['sample', 'yaml']);
   assert.equal(configuredReads, readsBeforeRecovery + 1);
   await session.unload('sample');
+  await rm(yaml);
+  await session.restart();
+  assert.equal(session.apis.length, 0);
+  await writeFile(yaml, spec('Restored'));
+  assert.equal((await session.refresh(async () => false)).added, 1);
   await session.restart();
   assert.deepEqual(session.apis.map(api => api.alias), ['yaml']);
 });

@@ -1,12 +1,17 @@
 
 import { strict as assert } from 'node:assert';
 import { writeFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import * as vscode from 'vscode';
+import { RequestCanceled } from '../src/backend';
+import { expandAt } from '../src/editor-edit';
+import type { Expansion } from '../src/protocol';
 
 export async function run(): Promise<void> {
   const extension = vscode.extensions.getExtension('api-emmet.api-emmet');
   assert.ok(extension, 'API Emmet is installed in the Extension Development Host');
-  assert.equal(vscode.workspace.isTrusted, true);
+  const restricted = process.env.API_EMMET_TEST_RESTRICTED === '1';
+  assert.equal(vscode.workspace.isTrusted, !restricted);
   await extension.activate();
 
   const commands = await vscode.commands.getCommands();
@@ -21,6 +26,15 @@ export async function run(): Promise<void> {
   const cursor = document.lineAt(0).range.end;
   const beforeExpansion = document.getText();
   editor.selection = new vscode.Selection(cursor, cursor);
+  if (restricted) {
+    const result = await vscode.commands.executeCommand<vscode.CompletionList>(
+      'vscode.executeCompletionItemProvider', document.uri, cursor, ':');
+    assert.ok(!result?.items.some(item => item.command?.command === 'apiEmmet.acceptCompletion'));
+    await vscode.commands.executeCommand('apiEmmet.expandAbbreviation');
+    assert.equal(document.getText(), beforeExpansion);
+    await markPassed();
+    return;
+  }
 
   const suggestions = await vscode.commands.executeCommand<vscode.CompletionList>(
     'vscode.executeCompletionItemProvider', document.uri, cursor, ':', 5
@@ -40,9 +54,87 @@ export async function run(): Promise<void> {
     assert.match(document.getText(), /^ {4}var requestPath/u);
     assert.match(document.getText(), /"api\/alerts\/severities"/u);
     assert.equal(document.lineAt(document.lineCount - 1).text, '    // Keep this line');
+    await vscode.window.showTextDocument(document);
     await vscode.commands.executeCommand('undo');
+    for (let retry = 0; retry < 20 && document.getText() !== beforeExpansion; retry++) {
+      await delay(50);
+    }
     assert.equal(document.getText(), beforeExpansion);
   }
+  assert.match((await completeAt('    api:we')).join('\n'), /api:weather:/u);
+  assert.match((await completeAt('    api:weather:ge')).join('\n'), /api:weather:GET:/u);
+  assert.match((await completeAt('    api:weather:GET:GetAlertSever')).join('\n'), /GetAlertSeverities/u);
+  assert.deepEqual((await completeAt('    api:weather:GET:GetAlertSeverities:csharp-'))
+    .filter(item => item.startsWith('api:')).sort(), [
+    'api:weather:GET:GetAlertSeverities:csharp-inline', 'api:weather:GET:GetAlertSeverities:csharp-service'
+  ]);
+  const otherProvider = vscode.languages.registerCompletionItemProvider({ language: 'csharp' },
+    { provideCompletionItems: () => [new vscode.CompletionItem('IndependentSymbol')] }, ':');
+  try {
+    const both = await completeAt('    api:weather:GET:GetAlertSever');
+    assert.ok(both.includes('IndependentSymbol'));
+    assert.ok(both.some(item => item.includes('GetAlertSeverities')));
+    const outside = await completeAt('    ordinary');
+    assert.ok(outside.includes('IndependentSymbol'));
+    assert.ok(!outside.some(item => item.startsWith('api:')));
+  } finally {
+    otherProvider.dispose();
+  }
+
+  const tabDocument = await vscode.workspace.openTextDocument({ language: 'csharp', content: '    api:weather:GET:GetAlertSeverities:csharp-service' });
+  const tabEditor = await vscode.window.showTextDocument(tabDocument);
+  const tabCursor = tabDocument.lineAt(0).range.end;
+  tabEditor.selection = new vscode.Selection(tabCursor, tabCursor);
+  await vscode.commands.executeCommand('editor.action.triggerSuggest');
+  for (let retry = 0; retry < 20 && tabDocument.getText().includes('api:weather:'); retry++) {
+    await delay(150);
+    await vscode.commands.executeCommand('acceptSelectedSuggestion');
+  }
+  assert.match(tabDocument.getText(), /^\s*public static async/u);
+  assert.match(tabDocument.getText(), /"api\/alerts\/severities"/u);
+  const ordinary = await vscode.workspace.openTextDocument({ language: 'csharp', content: 'Ordinary' });
+  const ordinaryEditor = await vscode.window.showTextDocument(ordinary);
+  const ordinaryCursor = ordinary.lineAt(0).range.end;
+  ordinaryEditor.selection = new vscode.Selection(ordinaryCursor, ordinaryCursor);
+  await vscode.commands.executeCommand('tab');
+  assert.match(ordinary.getText(), /^Ordinary[ \t]+$/u);
+
+  const targetDoc = await vscode.workspace.openTextDocument({ language: 'csharp', content: original });
+  const range = new vscode.Range(0, 4, 0, targetDoc.lineAt(0).range.end.character);
+  const abbreviation = targetDoc.getText(range);
+  for (const change of [
+    async () => { await vscode.window.showTextDocument(ordinary); await vscode.window.showTextDocument(targetDoc); },
+    async (editor: vscode.TextEditor) => { await editor.edit(edit => edit.insert(targetDoc.lineAt(1).range.end, ' edited')); }
+  ]) {
+    const target = await vscode.window.showTextDocument(targetDoc);
+    const selection = range.end;
+    target.selection = new vscode.Selection(selection, selection);
+    let finish!: (reply: Expansion) => void;
+    let pendingSignal!: AbortSignal;
+    const pending = expandAt(target, range, abbreviation, signal => {
+      pendingSignal = signal;
+      return new Promise(resolve => { finish = resolve; });
+    });
+    await change(target);
+    assert.ok(pendingSignal.aborted);
+    finish({ code: 'Incorrect destination', template: 'test',
+      endpoint: { alias: 'weather', method: 'GET', path: '/test' }, diagnostics: [] });
+    await assert.rejects(pending, RequestCanceled);
+    assert.equal(targetDoc.getText(range), abbreviation);
+    assert.ok(!ordinary.getText().includes('Incorrect destination'));
+  }
+  await markPassed();
+}
+
+async function completeAt(text: string): Promise<string[]> {
+  const document = await vscode.workspace.openTextDocument({ language: 'csharp', content: text });
+  await vscode.window.showTextDocument(document);
+  const list = await vscode.commands.executeCommand<vscode.CompletionList>(
+    'vscode.executeCompletionItemProvider', document.uri, document.lineAt(0).range.end, ':');
+  return list?.items.map(item => typeof item.label === 'string' ? item.label : item.label.label) ?? [];
+}
+
+async function markPassed(): Promise<void> {
   const result = process.env.API_EMMET_HOST_RESULT;
   assert.ok(result);
   await writeFile(result, 'passed');
