@@ -1,0 +1,46 @@
+
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Courier Dispatch", "version": "1" },
+  "security": [{ "dispatchKey": [] }],
+  "paths": {
+    "/dispatches/{tracking_id}": {
+      "get": {
+        "operationId": "fetch_dispatch",
+        "summary": "Retrieve one dispatch",
+        "parameters": [
+          { "name": "tracking_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "include_route", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "X-Correlation-Id", "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DispatchRecord" } } } }
+        }
+      }
+    },
+    "/dispatches": {
+      "post": {
+        "operationId": "stage-dispatch",
+        "requestBody": { "required": true, "content": { "application/json; charset=utf-8": { "schema": { "$ref": "#/components/schemas/CargoAddress" } } } },
+        "responses": {
+          "201": { "description": "Staged", "content": { "application/vnd.courier+json; charset=utf-8": { "schema": { "$ref": "#/components/schemas/DispatchRecord" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "dispatchKey": { "type": "apiKey", "in": "header", "name": "X-Dispatch-Key", "x-example-token": "SYNTHETIC_COURIER_SECRET" }
+    },
+    "schemas": {
+      "DispatchRecord": {
+        "type": "object", "required": ["destination"],
+        "properties": { "destination": { "$ref": "#/components/schemas/CargoAddress" } }
+      },
+      "CargoAddress": {
+        "type": "object", "required": ["postalCode"],
+        "properties": { "postalCode": { "type": "string" } }
+      }
+    }
+  }
+}

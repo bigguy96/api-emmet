@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import { RequestCanceled } from '../src/backend';
 import { expandAt } from '../src/editor-edit';
 import type { Expansion } from '../src/protocol';
+import { compatibilityFixtures } from './compat-fixtures';
 
 export async function run(): Promise<void> {
   const extension = vscode.extensions.getExtension('api-emmet.api-emmet');
@@ -13,6 +14,11 @@ export async function run(): Promise<void> {
   const restricted = process.env.API_EMMET_TEST_RESTRICTED === '1';
   assert.equal(vscode.workspace.isTrusted, !restricted);
   await extension.activate();
+  if (process.env.API_EMMET_TEST_COMPATIBILITY === '1') {
+    await runCompatibility();
+    await markPassed();
+    return;
+  }
 
   const commands = await vscode.commands.getCommands();
   for (const command of ['loadSpecification', 'reloadSpecifications', 'unloadSpecification', 'browseEndpoints',
@@ -138,4 +144,56 @@ async function markPassed(): Promise<void> {
   const result = process.env.API_EMMET_HOST_RESULT;
   assert.ok(result);
   await writeFile(result, 'passed');
+}
+
+async function runCompatibility(): Promise<void> {
+  const fixtures = await compatibilityFixtures();
+  const later = fixtures.at(-1)!;
+  const lateOperation = later.operations[0]!;
+  const lateText = ['api', later.alias, lateOperation.method, lateOperation.id, 'csharp-inline'].join(':');
+  assert.ok(!(await completeAt(lateText)).includes(lateText));
+
+  for (const fixture of fixtures) {
+    if (fixture === later) {
+      await vscode.workspace.getConfiguration('apiEmmet').update('specifications',
+        fixtures.map(({ alias, file }) => ({ alias, path: file })), vscode.ConfigurationTarget.Workspace);
+      await vscode.commands.executeCommand('apiEmmet.reloadSpecifications');
+    }
+    for (const operation of fixture.operations) {
+      const selector = operation.id ?? operation.path;
+      const abbreviation = ['api', fixture.alias, operation.method, selector, 'csharp-inline'].join(':');
+      const fragment = ['api', fixture.alias, operation.method, selector.slice(0, -1)].join(':');
+      const partialMatches = await completeAt('    ' + fragment);
+      const defaultAbbreviation = ['api', fixture.alias, operation.method, selector, 'csharp-service'].join(':');
+      assert.ok(partialMatches.includes(defaultAbbreviation), defaultAbbreviation + ' is discovered from the specification');
+      const document = await vscode.workspace.openTextDocument({
+        language: 'csharp', content: '    ' + abbreviation + '\n    // Keep this line'
+      });
+      const editor = await vscode.window.showTextDocument(document);
+      const cursor = document.lineAt(0).range.end;
+      editor.selection = new vscode.Selection(cursor, cursor);
+      const items = await vscode.commands.executeCommand<vscode.CompletionList>(
+        'vscode.executeCompletionItemProvider', document.uri, cursor, ':');
+      const match = items?.items.find(item => item.insertText === abbreviation);
+      assert.ok(match, abbreviation + ' is offered for the exact operation');
+      assert.ok(match.range instanceof vscode.Range);
+      assert.equal(document.getText(match.range), abbreviation);
+      if (!operation.supported) {
+        assert.equal(match.command, undefined);
+        assert.ok(match.detail?.includes(operation.diagnostic!));
+        continue;
+      }
+      await vscode.commands.executeCommand('apiEmmet.expandAbbreviation');
+      assert.match(document.getText(), /requestPath/u);
+      assert.ok(!document.getText().includes('SYNTHETIC_'));
+      assert.equal(document.lineAt(document.lineCount - 1).text, '    // Keep this line');
+    }
+  }
+
+  const newSpec = { alias: 'transit', path: 'timetable.json' };
+  await vscode.workspace.getConfiguration('apiEmmet').update('specifications',
+    [...fixtures.map(({ alias, file }) => ({ alias, path: file })), newSpec], vscode.ConfigurationTarget.Workspace);
+  await vscode.commands.executeCommand('apiEmmet.reloadSpecifications');
+  const extensions = await completeAt('    api:transit:GET:departure_199');
+  assert.ok(extensions.includes('api:transit:GET:departure_1999:csharp-service'));
 }

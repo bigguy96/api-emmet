@@ -130,8 +130,9 @@ public sealed class CSharpCodeGeneratorTests
     [Fact]
     public async Task SendsVendorJsonWithInjectedAuthenticationAndHonorsCancellation()
     {
-        var endpoint = Endpoint("Create", HttpMethod.Post, "/items", [], [Response("201", StringSchema)],
-            new ApiRequestBody(null, true, [new("application/vnd.sample+json", StringSchema)]),
+        var endpoint = Endpoint("Create", HttpMethod.Post, "/items", [],
+            [new("201", null, [new("application/json; charset=utf-8", StringSchema)])],
+            new ApiRequestBody(null, true, [new("application/vnd.sample+json; charset=utf-8", StringSchema)]),
             [new([new("bearer", ["items:write"])])]);
         var generator = new CSharpCodeGenerator();
         var method = RequireCode(await generator.GenerateAsync(endpoint));
@@ -145,7 +146,9 @@ public sealed class CSharpCodeGeneratorTests
             sent++;
             Assert.Equal(HttpMethod.Post, request.Method);
             Assert.Equal("application/json", Assert.Single(request.Headers.Accept).MediaType);
+            Assert.Equal("utf-8", Assert.Single(request.Headers.Accept).CharSet);
             Assert.Equal("application/vnd.sample+json", request.Content!.Headers.ContentType!.MediaType);
+            Assert.Equal("utf-8", request.Content.Headers.ContentType.CharSet);
             Assert.Equal("\"new item\"", await request.Content.ReadAsStringAsync(token));
             Assert.Equal("configured", Assert.Single(request.Headers.GetValues("X-Request-Auth")));
             return new HttpResponseMessage(HttpStatusCode.Created) { Content = new StringContent("\"created\"") };

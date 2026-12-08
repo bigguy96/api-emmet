@@ -1,0 +1,35 @@
+
+openapi: 3.0.3
+info: { title: Imaging Station, version: '1' }
+paths:
+  /tiles/health:
+    get:
+      operationId: getTileHealth
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema: { type: boolean }
+  /scans:
+    post:
+      operationId: upload-scan
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '204': { description: Stored }
+  /scans/latest:
+    get:
+      operationId: download_scan
+      responses:
+        '200':
+          description: A raw image
+          content:
+            image/tiff:
+              schema: { type: string, format: binary }

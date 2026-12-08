@@ -1,0 +1,43 @@
+
+swagger: '2.0'
+info: { title: Municipal Ledger, version: '4' }
+host: ledger.example.invalid
+basePath: /municipal/v4
+schemes: [https]
+produces: [application/json]
+security:
+  - ledgerOAuth: [reports.read]
+paths:
+  /reports/{report_no}:
+    get:
+      operationId: read.ledger-entry
+      parameters:
+        - { name: report_no, in: path, required: true, type: integer, format: int64 }
+        - { name: X-Audit-Region, in: header, type: string }
+      responses:
+        '200':
+          description: Report entry
+          schema: { $ref: '#/definitions/LedgerEntry' }
+  /reports:
+    get:
+      operationId: list_ledger_reports
+      responses:
+        '200':
+          description: Report entries
+          schema:
+            type: array
+            items: { $ref: '#/definitions/LedgerEntry' }
+securityDefinitions:
+  ledgerOAuth:
+    type: oauth2
+    flow: application
+    tokenUrl: https://ledger.example.invalid/oauth/token
+    scopes: { reports.read: Read public reports }
+    x-example-token: SYNTHETIC_LEDGER_SECRET
+  ledgerKey: { type: apiKey, in: header, name: X-Ledger-Key }
+definitions:
+  LedgerEntry:
+    type: object
+    required: [reportNo]
+    properties:
+      reportNo: { type: integer, format: int64 }

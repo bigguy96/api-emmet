@@ -1,0 +1,120 @@
+[
+  {
+    "alias": "courier",
+    "file": "courier.json",
+    "version": "3.0.3",
+    "operations": [
+      {
+        "method": "GET",
+        "path": "/dispatches/{tracking_id}",
+        "id": "fetch_dispatch",
+        "supported": false,
+        "diagnostic": "Header parameter"
+      },
+      {
+        "method": "POST",
+        "path": "/dispatches",
+        "id": "stage-dispatch",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "alias": "archive",
+    "file": "archive.yaml",
+    "version": "3.1.0",
+    "operations": [
+      {
+        "method": "GET",
+        "path": "/folders/{folderId}",
+        "id": null,
+        "supported": true
+      },
+      {
+        "method": "GET",
+        "path": "/folders",
+        "id": "listFolderRoots",
+        "supported": true
+      },
+      {
+        "method": "GET",
+        "path": "/folder-chains",
+        "id": "list_folder_chains",
+        "supported": false,
+        "diagnostic": "recursive collection or alias"
+      }
+    ]
+  },
+  {
+    "alias": "ledger",
+    "file": "ledger.yaml",
+    "version": "2.0",
+    "operations": [
+      {
+        "method": "GET",
+        "path": "/reports/{report_no}",
+        "id": "read.ledger-entry",
+        "supported": false,
+        "diagnostic": "Header parameter"
+      },
+      {
+        "method": "GET",
+        "path": "/reports",
+        "id": "list_ledger_reports",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "alias": "imaging",
+    "file": "imaging.yaml",
+    "version": "3.0.3",
+    "operations": [
+      {
+        "method": "GET",
+        "path": "/tiles/health",
+        "id": "getTileHealth",
+        "supported": true
+      },
+      {
+        "method": "POST",
+        "path": "/scans",
+        "id": "upload-scan",
+        "supported": false,
+        "diagnostic": "request body has no concrete JSON media type"
+      },
+      {
+        "method": "GET",
+        "path": "/scans/latest",
+        "id": "download_scan",
+        "supported": false,
+        "diagnostic": "no concrete JSON media type"
+      }
+    ]
+  },
+  {
+    "alias": "policy",
+    "file": "policy.json",
+    "version": "3.1.0",
+    "operations": [
+      {
+        "method": "GET",
+        "path": "/policies/combined",
+        "id": "FETCH.CombinedPolicy",
+        "supported": true
+      },
+      {
+        "method": "GET",
+        "path": "/policies/choice",
+        "id": "pick-policy",
+        "supported": true
+      },
+      {
+        "method": "GET",
+        "path": "/policies/multiple",
+        "id": "pick_policy",
+        "supported": true
+      }
+    ]
+  }
+]

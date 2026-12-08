@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <None Update="Fixtures\SampleApi.openapi.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\Compatibility\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Keep SampleApi and its OpenAPI.NET 2.x dependency in a child process. -->

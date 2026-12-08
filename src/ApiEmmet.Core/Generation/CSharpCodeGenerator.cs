@@ -38,7 +38,7 @@ public sealed partial class CSharpCodeGenerator
     public CodeGenerationDiagnostic? CheckSupport(EndpointMatch endpoint, CSharpGenerationOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        return Project(endpoint, options).Diagnostic;
+        return Project(endpoint, options, includeMethodName: false).Diagnostic;
     }
 
     /// <summary>Generates code for an already resolved operation. A null name selects csharp-service.</summary>
@@ -62,7 +62,7 @@ public sealed partial class CSharpCodeGenerator
                 "Use a template name made of ASCII letters, digits, underscores, or hyphens, optionally ending in .sbn.");
         }
 
-        var (model, diagnostic) = Project(endpoint, options);
+        var (model, diagnostic) = Project(endpoint, options, includeMethodName: true);
         if (model is null)
         {
             return new(null, [diagnostic!]);
@@ -79,11 +79,12 @@ public sealed partial class CSharpCodeGenerator
     }
 
     private static (CSharpTemplateContext? Model, CodeGenerationDiagnostic? Diagnostic) Project(
-        EndpointMatch endpoint, CSharpGenerationOptions? options)
+        EndpointMatch endpoint, CSharpGenerationOptions? options, bool includeMethodName)
     {
         try
         {
-            return (new CSharpProjection(endpoint.Api.Specification).Create(endpoint.Operation, options ?? new()), null);
+            return (new CSharpProjection(endpoint.Api.Specification)
+                .Create(endpoint.Operation, options ?? new(), includeMethodName), null);
         }
         catch (NotSupportedException exception)
         {

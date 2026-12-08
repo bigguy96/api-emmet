@@ -1,0 +1,65 @@
+
+openapi: 3.1.0
+info: { title: Archive Tree, version: '2' }
+security:
+  - treeBearer: []
+paths:
+  /folders/{folderId}:
+    get:
+      summary: Read a folder tree
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Folder and its descendants
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FolderNode' }
+  /folders:
+    get:
+      operationId: listFolderRoots
+      summary: List archive roots
+      responses:
+        '200':
+          description: Roots
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FolderNode' }
+  /folder-chains:
+    get:
+      operationId: list_folder_chains
+      responses:
+        '200':
+          description: Directly recursive array
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FolderChain' }
+components:
+  securitySchemes:
+    treeBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      x-example-token: SYNTHETIC_ARCHIVE_SECRET
+  schemas:
+    FolderNode:
+      type: object
+      required: [id, children]
+      properties:
+        id: { type: string, format: uuid }
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/FolderNode' }
+        metadata: { $ref: '#/components/schemas/FolderMetadata' }
+    FolderMetadata:
+      type: [object, 'null']
+      properties:
+        displayLabel: { type: string }
+    FolderChain:
+      type: array
+      items: { $ref: '#/components/schemas/FolderChain' }

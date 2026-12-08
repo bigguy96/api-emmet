@@ -1,9 +1,10 @@
 
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { startSample } from './live-sample';
+import { compatibilityFixtures, compatibilityRoot, timetableSpecification } from './compat-fixtures';
 
 async function main(): Promise<void> {
   const executable = process.env.VS_CODE_EXECUTABLE;
@@ -19,14 +20,23 @@ async function main(): Promise<void> {
     const result = join(directory, 'result');
     await mkdir(join(workspace, '.vscode'), { recursive: true });
     await mkdir(join(profile, 'User'), { recursive: true });
-    const sample = await startSample();
-    try {
-      await writeFile(join(workspace, 'SampleApi.openapi.json'), sample.spec);
-    } finally {
-      await sample.stop();
+    let configurations: { alias: string; path: string }[];
+    if (process.env.API_EMMET_TEST_COMPATIBILITY === '1') {
+      const fixtures = await compatibilityFixtures();
+      await Promise.all(fixtures.map(({ file }) => copyFile(join(compatibilityRoot, file), join(workspace, file))));
+      await writeFile(join(workspace, 'timetable.json'), timetableSpecification());
+      configurations = fixtures.slice(0, -1).map(({ alias, file }) => ({ alias, path: file }));
+    } else {
+      const sample = await startSample();
+      try {
+        await writeFile(join(workspace, 'SampleApi.openapi.json'), sample.spec);
+      } finally {
+        await sample.stop();
+      }
+      configurations = [{ alias: 'weather', path: 'SampleApi.openapi.json' }];
     }
     await writeFile(join(workspace, '.vscode', 'settings.json'), JSON.stringify({
-      'apiEmmet.specifications': [{ alias: 'weather', path: 'SampleApi.openapi.json' }],
+      'apiEmmet.specifications': configurations,
       'apiEmmet.backendPath': 'untrusted-workspace-backend.dll',
       'apiEmmet.requestTimeoutMs': 45_000
     }));

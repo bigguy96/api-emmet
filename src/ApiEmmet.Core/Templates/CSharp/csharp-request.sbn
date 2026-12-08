@@ -59,18 +59,18 @@ if (queryParameters.Count > 0)
 using var request = new global::System.Net.Http.HttpRequestMessage(
     global::System.Net.Http.HttpMethod.{{ model.http_method }}, "./" + requestPath);
 {{ for media_type in model.response.media_type_literals -}}
-request.Headers.Accept.Add(new global::System.Net.Http.Headers.MediaTypeWithQualityHeaderValue({{ media_type }}));
+request.Headers.Accept.Add(global::System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse({{ media_type }}));
 {{ end -}}
 {{ if model.body -}}
 {{ if model.body.optional -}}
 if (body is not null)
 {
     request.Content = global::System.Net.Http.Json.JsonContent.Create(body,
-        mediaType: new global::System.Net.Http.Headers.MediaTypeHeaderValue({{ model.body.media_type_literal }}));
+        mediaType: global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ model.body.media_type_literal }}));
 }
 {{ else -}}
 request.Content = global::System.Net.Http.Json.JsonContent.Create(body,
-    mediaType: new global::System.Net.Http.Headers.MediaTypeHeaderValue({{ model.body.media_type_literal }}));
+    mediaType: global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ model.body.media_type_literal }}));
 {{ end -}}
 {{ end -}}
 {{ if model.authentication.use_callback -}}

@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ApiEmmet.Core.OpenApi;
@@ -20,7 +21,7 @@ internal sealed class CSharpProjection(OpenApiSpecification specification)
 
     private readonly CSharpTypeMapper _types = new(specification.Schemas);
 
-    public CSharpTemplateContext Create(ApiOperation operation, CSharpGenerationOptions options)
+    public CSharpTemplateContext Create(ApiOperation operation, CSharpGenerationOptions options, bool includeMethodName)
     {
         var method = operation.Method.Method.ToUpperInvariant() switch
         {
@@ -31,8 +32,6 @@ internal sealed class CSharpProjection(OpenApiSpecification specification)
             "DELETE" => "Delete",
             _ => throw new NotSupportedException($"HTTP method '{operation.Method}' is unsupported by the C# templates.")
         };
-
-        var methodName = GetMethodName(operation);
 
         var names = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -122,7 +121,8 @@ internal sealed class CSharpProjection(OpenApiSpecification specification)
             }
         }
 
-        return new(methodName, method, PathExpression(operation.Path, pathArguments), pathArguments.Count > 0, query,
+        return new(includeMethodName ? GetMethodName(operation) : "", method,
+            PathExpression(operation.Path, pathArguments), pathArguments.Count > 0, query,
             [.. required, .. optional, new("global::System.Threading.CancellationToken", "cancellationToken", "default")],
             body, CreateResponse(operation.Responses), authentication);
     }
@@ -288,11 +288,35 @@ internal sealed class CSharpProjection(OpenApiSpecification specification)
         }
     }
 
-    private static ApiMediaType? JsonContent(IReadOnlyList<ApiMediaType> mediaTypes) =>
-        mediaTypes.FirstOrDefault(media => media.ContentType.Equals("application/json", StringComparison.OrdinalIgnoreCase))
-        ?? mediaTypes.FirstOrDefault(media =>
-            media.ContentType.EndsWith("+json", StringComparison.OrdinalIgnoreCase) && !media.ContentType.Contains('*'))
-        ?? mediaTypes.FirstOrDefault(media => media.ContentType.Equals("text/json", StringComparison.OrdinalIgnoreCase));
+    private static ApiMediaType? JsonContent(IReadOnlyList<ApiMediaType> mediaTypes)
+    {
+        ApiMediaType? vendorJson = null;
+        ApiMediaType? textJson = null;
+        foreach (var media in mediaTypes)
+        {
+            if (!MediaTypeHeaderValue.TryParse(media.ContentType, out var header) ||
+                header.MediaType is not { } type || type.Contains('*'))
+            {
+                continue;
+            }
+
+            if (type.Equals("application/json", StringComparison.OrdinalIgnoreCase))
+            {
+                return media;
+            }
+
+            if (type.EndsWith("+json", StringComparison.OrdinalIgnoreCase))
+            {
+                vendorJson ??= media;
+            }
+            else if (type.Equals("text/json", StringComparison.OrdinalIgnoreCase))
+            {
+                textJson ??= media;
+            }
+        }
+
+        return vendorJson ?? textJson;
+    }
 
     private static string UniqueParameterName(string wireName, HashSet<string> names)
     {

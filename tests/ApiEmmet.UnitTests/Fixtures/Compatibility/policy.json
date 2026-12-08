@@ -1,0 +1,42 @@
+
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Policy Rules", "version": "1" },
+  "paths": {
+    "/policies/combined": {
+      "get": {
+        "operationId": "FETCH.CombinedPolicy",
+        "responses": {
+          "200": { "description": "Combined policy", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CompositePolicy" } } } }
+        }
+      }
+    },
+    "/policies/choice": {
+      "get": {
+        "operationId": "pick-policy",
+        "responses": {
+          "200": { "description": "One choice", "content": { "application/json": { "schema": { "oneOf": [{ "type": "string" }, { "type": "integer" }] } } } }
+        }
+      }
+    },
+    "/policies/multiple": {
+      "get": {
+        "operationId": "pick_policy",
+        "responses": {
+          "200": { "description": "Any choice", "content": { "application/json": { "schema": { "anyOf": [{ "type": "string" }, { "type": "boolean" }] } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BasePolicy": { "type": "object", "properties": { "label": { "type": "string" } } },
+      "CompositePolicy": {
+        "allOf": [
+          { "$ref": "#/components/schemas/BasePolicy" },
+          { "type": "object", "properties": { "priority": { "type": "integer" } } }
+        ]
+      }
+    }
+  }
+}
