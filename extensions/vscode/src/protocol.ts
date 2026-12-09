@@ -45,9 +45,36 @@ export interface Suggestion {
 export interface Expansion {
   code: string;
   template: string;
-  endpoint: EndpointIdentity;
+  endpoint?: EndpointIdentity;
   diagnostics: Diagnostic[];
+  files?: GeneratedFile[];
 }
+
+export interface Schema {
+  alias: string;
+  name: string;
+  key: string;
+  description?: string;
+  types: string[];
+  propertyCount: number;
+  isEnum: boolean;
+}
+
+export interface DtoOptions {
+  namespace?: string;
+  layout?: 'singleFile' | 'multipleFiles';
+  collection?: 'array' | 'list';
+  naming?: 'pascalCase' | 'preserve';
+  suffix?: string;
+  xmlDocumentation?: boolean;
+  serializationAttributes?: boolean;
+}
+
+export interface GeneratedFile { fileName: string; code: string }
+export interface DtoResult { files: GeneratedFile[]; diagnostics: Diagnostic[] }
+type SchemaFilter = { alias?: string; query?: string; limit?: number; offset?: number };
+type SchemaPage = { schemas: Schema[]; total: number; nextOffset?: number };
+type SchemaInput = { alias: string; schema: string };
 
 export interface TemplateList {
   templates: string[];
@@ -56,13 +83,13 @@ export interface TemplateList {
 
 type Method<P, R> = { params: P; result: R };
 type Filter = { alias?: string; query?: string; method?: string; limit?: number };
-type AbbreviationInput = { abbreviation: string; template?: string };
+type AbbreviationInput = { abbreviation: string; template?: string; includeDtos?: boolean; dtoOptions?: DtoOptions };
 type ApiResult = { api: ApiSummary; diagnostics: Diagnostic[] };
 
 export interface Protocol {
   initialize: Method<{ protocolVersion: number }, {
     protocolVersion: number;
-    capabilities: { remoteLoading: boolean };
+    capabilities: { remoteLoading: boolean; dtoGeneration?: boolean };
   }>;
   'api/load': Method<{ alias: string; path?: string; url?: string }, ApiResult>;
   'api/list': Method<undefined, { apis: ApiSummary[] }>;
@@ -76,6 +103,14 @@ export interface Protocol {
   'abbreviation/validate': Method<AbbreviationInput, { valid: boolean; diagnostics: Diagnostic[] }>;
   'abbreviation/suggest': Method<Filter & { template?: string }, { suggestions: Suggestion[] }>;
   'abbreviation/expand': Method<AbbreviationInput, Expansion>;
+  'schema/list': Method<SchemaFilter, SchemaPage>;
+  'schema/search': Method<SchemaFilter, SchemaPage>;
+  'schema/inspect': Method<SchemaInput, { schema: Schema; properties: { name: string; required: boolean }[] }>;
+  'schema/generate': Method<SchemaInput & { options?: DtoOptions }, DtoResult>;
+  'schema/generateAll': Method<{ alias: string; options?: DtoOptions }, DtoResult>;
+  'schema/generateDependencies': Method<{
+    abbreviation: string; scope?: 'all' | 'request' | 'response'; options?: DtoOptions; includeMethod?: boolean;
+  }, DtoResult>;
   'template/list': Method<undefined, TemplateList>;
   shutdown: Method<undefined, { shuttingDown: boolean }>;
 }

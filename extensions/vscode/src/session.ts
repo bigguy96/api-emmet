@@ -39,6 +39,10 @@ export class ApiSession {
     return this.backend?.alive ? Array.from(this.records.values(), ({ api }) => api) : [];
   }
 
+  get dtoGeneration(): boolean {
+    return this.backend?.alive === true && this.backend.dtoGeneration;
+  }
+
   private requireTrust(): void {
     if (!this.options.trusted()) {
       throw new ClientError('Trust this workspace before using API Emmet.');
@@ -112,6 +116,9 @@ export class ApiSession {
   readonly request: Call = async (method, params, signal) => {
     const backend = await this.ready(signal);
     this.requireTrust();
+    if (method.startsWith('schema/') && !backend.dtoGeneration) {
+      throw new ClientError('The configured API Emmet backend does not support DTO generation. Update the backend.');
+    }
     return backend.request(method, params, signal);
   };
 

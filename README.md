@@ -1,6 +1,6 @@
 # API Emmet
 
-API Emmet turns OpenAPI specifications into C# HTTP client code through a VS Code extension and a .NET 10 CLI.
+API Emmet turns OpenAPI specifications into C# HTTP client code and DTOs through a VS Code extension and a .NET 10 CLI.
 
 ## Install in VS Code
 
@@ -14,7 +14,18 @@ The extension bundles its .NET backend. Local JSON and YAML processing works off
 
 In a trusted workspace, use **API Emmet: Load Specification** to load `tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json` under the alias `weather`. In a C# file, expand `api:weather:GET:GetAlertSeverities:csharp-inline` or `api:weather:GET:GetLocationCountries:csharp-service`. **API Emmet: Browse Endpoints** exposes inspection, template preview, and generation diagnostics.
 
-HTTPS specification loading requires approval. Supply the base address and any required DTO types in your C# project. Generation has limited support for advanced OpenAPI features such as multipart bodies and binary responses. The installation guide covers uninstalling in VS Code and with `code --uninstall-extension api-emmet.api-emmet`. [Installation](docs/installation.md) · [Compatibility](docs/api-compatibility-report.md)
+HTTPS specification loading requires approval. Configure the `HttpClient` base address in your C# project. Method-only generation can use your own DTOs, and combined generation includes supported DTOs. The installation guide covers uninstalling in VS Code and with `code --uninstall-extension api-emmet.api-emmet`. [Installation](docs/installation.md) · [Compatibility](docs/api-compatibility-report.md)
+
+## Generate DTOs
+
+Use **API Emmet: Generate DTO** to pick a schema, or **Generate Method with DTOs** to generate a service method with its dependencies. With the `weather` alias loaded, use `api:weather:dto:WeatherForecast:model` in an empty C# editor.
+
+~~~sh
+dotnet run --project src/ApiEmmet.Cli -- dto --spec tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json WeatherForecast
+dotnet run --project src/ApiEmmet.Cli -- expand --spec tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json api:GET:GetWeatherForecast --with-dtos
+~~~
+
+[DTO workflow and options](docs/dto-generation.md) · [C# schema mappings](docs/schema-type-mapping.md) · [DTO validation](docs/dto-validation-report.md)
 
 ## Run the CLI
 

@@ -23,6 +23,8 @@ internal static class CliHelp
               api:method:operationId
               api:method:operationId:template
               api:apiName:method:operationId:template
+              api:apiName:dto:schema:model
+              api:apiName:method:operationId:csharp-service:with-dtos
 
             An exact OpenAPI route can replace the operation ID.
 
@@ -31,6 +33,10 @@ internal static class CliHelp
               --template-dir <dir>   Read the selected .sbn file from this directory.
               --api-name <alias>     Override the alias derived from the document title.
               --output, -o <file>    Write a new file. With no option, code goes to stdout.
+              --with-dtos            Generate the service method and its DTO dependencies.
+              --overwrite            Allow replacing an existing output file.
+
+            See dto --help for DTO generation options.
             """,
         Command.Validate => """
             Usage  api-emmet validate --spec <path-or-url>
@@ -41,6 +47,26 @@ internal static class CliHelp
             Usage  api-emmet templates [--template-dir <dir>]
 
             List bundled templates or selectable .sbn files in the specified directory.
+            """,
+        Command.SchemaList => "Usage  api-emmet schema-list --spec <path-or-url>",
+        Command.SchemaInspect => "Usage  api-emmet schema-inspect --spec <path-or-url> <schema-name-or-pointer>",
+        Command.Dto or Command.DtoAll or Command.DtoDependencies => """
+            Usage  api-emmet dto --spec <path-or-url> <schema-name-or-pointer> [options]
+                   api-emmet dto-dependencies --spec <path-or-url> <method> <operation-id-or-route> [options]
+                   api-emmet dto-all --spec <path-or-url> [options]
+
+            DTO options
+              --namespace <name>      Defaults to ApiEmmet.Generated.
+              --naming <style>        PascalCase (default) or Preserve.
+              --suffix <text>         Append a suffix to model names.
+              --collection <kind>     Array (default) or List.
+              --layout <kind>         SingleFile (default) or MultipleFiles.
+              --scope <scope>         All (default), Request, or Response for dto-dependencies.
+              --output <file>         Write one file.
+              --output-dir <dir>      Write generated filenames into a directory.
+              --overwrite            Allow replacing regular output files.
+              --no-xml               Omit XML comments.
+              --no-attributes        Omit optional serialization attributes.
             """,
         _ => """
             API Emmet generates C# HTTP client code from OpenAPI specifications.
@@ -53,6 +79,8 @@ internal static class CliHelp
               expand     Generate code from an abbreviation.
               validate   Validate a specification.
               templates  List available generation templates.
+              schema-list, schema-inspect  Discover and inspect component schemas.
+              dto, dto-dependencies, dto-all  Generate C# DTOs.
 
             Use --spec (-s) with a JSON/YAML path or HTTP(S) URL.
             Use api-emmet <command> --help for command details.

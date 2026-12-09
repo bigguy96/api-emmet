@@ -22,7 +22,8 @@ export async function run(): Promise<void> {
 
   const commands = await vscode.commands.getCommands();
   for (const command of ['loadSpecification', 'reloadSpecifications', 'unloadSpecification', 'browseEndpoints',
-    'inspectEndpoint', 'expandAbbreviation', 'selectTemplate', 'restartBackend', 'showOutput']) {
+    'inspectEndpoint', 'expandAbbreviation', 'selectTemplate', 'restartBackend', 'showOutput', 'browseSchemas',
+    'inspectSchema', 'generateDto', 'generateEndpointDtos', 'generateAllDtos', 'generateMethodWithDtos']) {
     assert.ok(commands.includes('apiEmmet.' + command), command + ' is registered');
   }
 
@@ -70,6 +71,17 @@ export async function run(): Promise<void> {
   assert.match((await completeAt('    api:we')).join('\n'), /api:weather:/u);
   assert.match((await completeAt('    api:weather:ge')).join('\n'), /api:weather:GET:/u);
   assert.match((await completeAt('    api:weather:GET:GetAlertSever')).join('\n'), /GetAlertSeverities/u);
+  assert.match((await completeAt('api:weather:dto:WeatherFore')).join('\n'), /WeatherForecast:model/u);
+  assert.match((await completeAt('api:weather:GET:GetAlertSeverities:csharp-service:with')).join('\n'), /with-dtos/u);
+  const dto = 'api:weather:dto:WeatherForecast:model';
+  const dtoDocument = await vscode.workspace.openTextDocument({ language: 'csharp', content: dto });
+  const dtoEditor = await vscode.window.showTextDocument(dtoDocument);
+  dtoEditor.selection = new vscode.Selection(0, dto.length, 0, dto.length);
+  await vscode.commands.executeCommand('apiEmmet.expandAbbreviation');
+  assert.match(dtoDocument.getText(), /namespace ApiEmmet\.Generated;[\s\S]*class WeatherForecast/u);
+  await vscode.commands.executeCommand('undo');
+  for (let retry = 0; retry < 20 && dtoDocument.getText() !== dto; retry++) { await delay(50); }
+  assert.equal(dtoDocument.getText(), dto);
   assert.deepEqual((await completeAt('    api:weather:GET:GetAlertSeverities:csharp-'))
     .filter(item => item.startsWith('api:')).sort(), [
     'api:weather:GET:GetAlertSeverities:csharp-inline', 'api:weather:GET:GetAlertSeverities:csharp-service'

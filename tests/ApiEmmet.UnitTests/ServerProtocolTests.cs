@@ -13,6 +13,58 @@ public sealed class ServerProtocolTests
     private static readonly string SampleSpec = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
     [Fact]
+    public async Task DiscoversAndGeneratesDtosOverStdioWithoutWritingToTheWorkspace()
+    {
+        await using var server = new ServerProcess();
+        var rpc = server.Client;
+        var initialized = Result(await rpc.CallAsync("initialize", new { protocolVersion = 1 }));
+        Assert.True(initialized.GetProperty("capabilities").GetProperty("dtoGeneration").GetBoolean());
+        var folder = Directory.CreateTempSubdirectory("api-emmet dto rpc ");
+        try
+        {
+            var spec = Path.Combine(folder.FullName, "cargo.yaml");
+            await File.WriteAllTextAsync(spec, DtoGeneratorTests.Document);
+            Result(await rpc.CallAsync("api/load", new { alias = "cargo", path = spec }));
+            Result(await rpc.CallAsync("api/load", new { alias = "sample", path = SampleSpec }));
+            var list = Result(await rpc.CallAsync("schema/list", new { alias = "cargo", limit = 1 }));
+            Assert.Equal(1, list.GetProperty("nextOffset").GetInt32());
+            var search = Result(await rpc.CallAsync("schema/search", new { query = "WeatherForecast", limit = 10 }));
+            Assert.Equal("sample", search.GetProperty("schemas")[0].GetProperty("alias").GetString());
+            var inspect = Result(await rpc.CallAsync("schema/inspect", new { alias = "cargo", schema = "CargoBase" }));
+            Assert.True(inspect.GetProperty("properties")[0].GetProperty("required").GetBoolean());
+            var generated = Result(await rpc.CallAsync("schema/generate", new
+            {
+                alias = "cargo", schema = "Cargo", options = new { @namespace = "Rpc.Cargo", layout = "multipleFiles" }
+            }));
+            Assert.Equal(5, generated.GetProperty("files").GetArrayLength());
+            Assert.Contains("namespace Rpc.Cargo;", generated.GetProperty("files")[0].GetProperty("code").GetString());
+            Assert.Empty(generated.GetProperty("diagnostics").EnumerateArray());
+            var dependent = Result(await rpc.CallAsync("schema/generateDependencies",
+                new { abbreviation = "api:cargo:POST:ShipCargo:csharp-service", scope = "response" }));
+            Assert.Contains("ShipCargoResponse", dependent.GetProperty("files")[0].GetProperty("code").GetString());
+            var dto = "api:cargo:dto:Cargo:model";
+            Assert.True(Result(await rpc.CallAsync("abbreviation/validate", new { abbreviation = dto })).GetProperty("valid").GetBoolean());
+            var expanded = Result(await rpc.CallAsync("abbreviation/expand", new { abbreviation = dto }));
+            Assert.Contains("class Cargo", expanded.GetProperty("files")[0].GetProperty("code").GetString());
+            var combined = Result(await rpc.CallAsync("abbreviation/expand",
+                new { abbreviation = "api:cargo:POST:ShipCargo:csharp-service:with-dtos" }));
+            Assert.Contains("class ApiClient", combined.GetProperty("code").GetString());
+            var all = Result(await rpc.CallAsync("schema/generateAll", new { alias = "cargo" }));
+            Assert.Contains(all.GetProperty("diagnostics").EnumerateArray(), diagnostic =>
+                diagnostic.GetProperty("code").GetString() == "unsupportedSchema");
+            Assert.Equal(-32602, ErrorCode(await rpc.CallAsync("schema/list", new { limit = 201 })));
+            Assert.Single(folder.EnumerateFiles());
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
+        await server.AssertShutdownAsync();
+        Assert.Empty(await server.Stderr);
+    }
+
+    [Fact]
     public async Task ListsSearchesInspectsAndExpandsAcrossLoadedSpecifications()
     {
         await using var server = new ServerProcess();

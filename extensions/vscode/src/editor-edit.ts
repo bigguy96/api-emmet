@@ -39,6 +39,16 @@ export async function expandAt(
       subscription.dispose();
     }
   }
+  if (result.files !== undefined) {
+    if (!result.files.length) {
+      return result;
+    }
+    const ends = [document.getText().slice(0, document.offsetAt(range.start)),
+      document.getText().slice(document.offsetAt(range.end))];
+    if (result.files.length !== 1 || ends.some(text => text.trim().length !== 0)) {
+      throw new ClientError('Put the DTO abbreviation alone in a C# document or use a DTO command to preview or save files.');
+    }
+  }
   await insert(editor, range, version, result.code);
   return result;
 }

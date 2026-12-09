@@ -10,7 +10,8 @@ internal sealed record CSharpType(string Name, bool IsReference = false, bool Is
     public IReadOnlyList<ApiSchemaType> DeclaredTypes { get; init; } = [];
 }
 
-internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> schemas)
+internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> schemas,
+    Func<ApiSchema, CSharpType?>? projectModel = null, DtoCollection collection = DtoCollection.Array)
 {
     private static readonly CSharpType JsonValue = new("global::System.Text.Json.JsonElement", IsScalar: false);
     private static readonly HashSet<string> ReferenceAnnotations = new(StringComparer.Ordinal)
@@ -46,7 +47,7 @@ internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> sc
         {
             var modelName = DtoName(reference);
             var type = MapShape(target, modelName);
-            if (target.Reference is null && type.Name == modelName)
+            if (projectModel is null && target.Reference is null && type.Name == modelName)
             {
                 CheckDtoName(reference, modelName);
             }
@@ -89,20 +90,26 @@ internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> sc
 
         var type = GetShapeType(schema);
         var nullable = schema.Types.Contains(ApiSchemaType.Null);
-        CSharpType result = type switch
+        CSharpType result = projectModel?.Invoke(schema) ?? (type switch
         {
             ApiSchemaType.Boolean => new("bool"),
             ApiSchemaType.Integer => new(schema.Format == "int64" ? "long" : "int"),
             ApiSchemaType.Number => new(schema.Format switch { "float" => "float", "decimal" => "decimal", _ => "double" }),
             ApiSchemaType.String => MapString(schema.Format),
             ApiSchemaType.Array => MapArray(schema),
-            ApiSchemaType.Object => MapObject(schema, modelName),
+            ApiSchemaType.Object => MapObject(schema, projectModel is null ? modelName : null),
             _ => JsonValue
-        };
-        return result with { IsNullable = nullable, DeclaredTypes = schema.Types };
+        });
+        IReadOnlyList<ApiSchemaType> declared = schema.Types;
+        if (projectModel is not null && declared.Count == 0 && type is { } inferred)
+        {
+            declared = [inferred];
+        }
+
+        return result with { IsNullable = nullable, DeclaredTypes = declared };
     }
 
-    private static ApiSchemaType? GetShapeType(ApiSchema schema)
+    internal static ApiSchemaType? GetShapeType(ApiSchema schema)
     {
         var types = schema.Types.Where(type => type != ApiSchemaType.Null).Distinct().ToArray();
         return types is [var single] ? single : InferType(schema, types);
@@ -175,7 +182,9 @@ internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> sc
     private CSharpType MapArray(ApiSchema schema)
     {
         var item = Map(schema.Items);
-        return new($"{item.Declaration}[]", IsReference: true, IsScalar: false, Item: item);
+        var name = collection == DtoCollection.List
+            ? $"global::System.Collections.Generic.List<{item.Declaration}>" : $"{item.Declaration}[]";
+        return new(name, IsReference: true, IsScalar: false, Item: item);
     }
 
     private CSharpType MapObject(ApiSchema schema, string? modelName)

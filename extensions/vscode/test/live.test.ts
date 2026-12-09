@@ -64,6 +64,17 @@ test('real SampleApi, the CLI, and the VS Code session agree on all 27 operation
   assert.ok(list.endpoints.every(endpoint => endpoint.generation.supported));
   const catalog = await session.templates();
   assert.deepEqual(catalog.templates, ['csharp-inline', 'csharp-service']);
+  const schemas = await completions('api:weather:dto:WeatherFore', ['weather'], catalog, undefined, session.request);
+  assert.ok(schemas.some(item => item.finish && item.text === 'api:weather:dto:WeatherForecast:model'));
+  const model = await session.request('abbreviation/expand', {
+    abbreviation: 'api:weather:dto:WeatherForecast:model', dtoOptions: { namespace: 'Test.Live', layout: 'multipleFiles' }
+  });
+  assert.equal(model.files?.[0]?.fileName, 'WeatherForecast.cs');
+  assert.match(model.files![0]!.code, /namespace Test\.Live;/u);
+  const combined = await session.request('schema/generateDependencies', {
+    abbreviation: 'api:weather:GET:GetWeatherForecast:csharp-service', includeMethod: true
+  });
+  assert.match(combined.files[0]?.code ?? '', /class ApiClient/u);
 
   const searches: number[] = [];
   const autocomplete: number[] = [];

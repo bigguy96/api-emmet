@@ -247,6 +247,7 @@ internal sealed class OpenApiNormalizer(
             AllOf = MapComposition(schema.AllOf, $"{pointer}/allOf"),
             AnyOf = MapComposition(schema.AnyOf, $"{pointer}/anyOf"),
             OneOf = MapComposition(schema.OneOf, $"{pointer}/oneOf"),
+            HasDiscriminator = schema.Discriminator is not null,
             EnumValuesJson = schema.Enum?.Select(value => value?.ToJsonString() ?? "null").ToArray() ?? [],
             DefaultValueJson = schema.Default?.ToJsonString(),
             Minimum = schema.Minimum,

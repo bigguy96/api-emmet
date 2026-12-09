@@ -8,7 +8,7 @@ export interface AbbreviationSpan {
 }
 
 export function abbreviationAt(line: string, column: number): AbbreviationSpan | undefined {
-  const tokens = line.matchAll(/(?<![\p{ID_Continue}.:/-])api:[^\s;,"'\x60()[\]=<>+*%&|!?~^]*/giu);
+  const tokens = line.matchAll(/(?<![\p{ID_Continue}.:/-])api:(?:%[0-9a-f]{2}|[^\s;,"'\x60()[\]=<>+*%&|!?~^])*/giu);
   for (const match of tokens) {
     const start = match.index;
     let text = match[0];
@@ -34,6 +34,7 @@ export interface Completion {
   text: string;
   endpoint?: Endpoint;
   finish?: boolean;
+  description?: string;
 }
 
 // These labels guide input before the backend can resolve a selector.
@@ -42,7 +43,7 @@ const begins = (value: string, prefix: string) => value.toLowerCase().startsWith
 
 export async function completions(
   typed: string, aliases: readonly string[], catalog: TemplateList, selectedTemplate: string | undefined,
-  call: Call, signal?: AbortSignal
+  call: Call, signal?: AbortSignal, dtoGeneration = true
 ): Promise<Completion[]> {
   const [, first = '', ...rest] = typed.split(':');
   if (rest.length === 0) {
@@ -57,6 +58,36 @@ export async function completions(
       const text = 'api:' + alias + ':' + candidate + ':';
       results.set(text, { text });
     }
+    if (dtoGeneration && begins('dto', rest[0]!)) {
+      const text = 'api:' + alias + ':dto:';
+      results.set(text, { text });
+    }
+  }
+  if (dtoGeneration && alias && rest[0]?.toLowerCase() === 'dto' && rest.length >= 2 && rest.length <= 3 &&
+      (rest[2] === undefined || begins('model', rest[2]))) {
+    let query = rest[1]!;
+    try {
+      query = decodeURIComponent(query);
+    } catch {
+      return [];
+    }
+    const { schemas } = await call('schema/search', { alias, query, limit: 20 }, signal);
+    for (const schema of schemas) {
+      const encoded = encodeURIComponent(schema.name).replace(/[!'()*~]/gu, char =>
+        '%' + char.charCodeAt(0).toString(16).toUpperCase());
+      const text = ['api', alias, 'dto', encoded, 'model'].join(':');
+      results.set(text, { text, description: schema.description ?? schema.types.join(', '), finish: true });
+    }
+  }
+  if (dtoGeneration && alias && rest.length === 4 && rest[2] === 'csharp-service' && begins('with-dtos', rest[3]!)) {
+    const { suggestions } = await call('abbreviation/suggest', {
+      alias, method: rest[0], query: rest[1], template: rest[2], limit: 20
+    }, signal);
+    return suggestions.filter(({ endpoint }) => [endpoint.identity.operationId, endpoint.identity.path]
+      .some(selector => selector?.toLowerCase() === rest[1]!.toLowerCase()))
+      .map(({ abbreviation, endpoint }) => ({
+        text: abbreviation + ':with-dtos', endpoint, finish: endpoint.generation.supported
+      }));
   }
   const preferred = selectedTemplate && catalog.templates.includes(selectedTemplate)
     ? selectedTemplate : catalog.defaultTemplate;

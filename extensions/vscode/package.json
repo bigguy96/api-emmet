@@ -76,6 +76,12 @@
         "title": "Expand Abbreviation",
         "category": "API Emmet"
       },
+      { "command": "apiEmmet.browseSchemas", "title": "Browse Schemas", "category": "API Emmet" },
+      { "command": "apiEmmet.inspectSchema", "title": "Inspect Schema", "category": "API Emmet" },
+      { "command": "apiEmmet.generateDto", "title": "Generate DTO", "category": "API Emmet" },
+      { "command": "apiEmmet.generateEndpointDtos", "title": "Generate Endpoint DTOs", "category": "API Emmet" },
+      { "command": "apiEmmet.generateAllDtos", "title": "Generate All DTOs", "category": "API Emmet" },
+      { "command": "apiEmmet.generateMethodWithDtos", "title": "Generate Method with DTOs", "category": "API Emmet" },
       {
         "command": "apiEmmet.selectTemplate",
         "title": "Select Template",
@@ -103,6 +109,12 @@
     "configuration": {
       "title": "API Emmet",
       "properties": {
+        "apiEmmet.dtoNamespace": {
+          "type": "string",
+          "default": "ApiEmmet.Generated",
+          "scope": "window",
+          "description": "Namespace for generated C# DTO files and combined service methods."
+        },
         "apiEmmet.backendPath": {
           "type": "string",
           "default": "",

@@ -47,7 +47,13 @@ Aliases, operation IDs, and route matching follow Core's case-insensitive lookup
 | `endpoint/inspect` | `method`, one of `operationId` or `path`, optional `alias` | `endpoint` summary, description, parameters, request-body metadata, responses, and authentication alternatives |
 | `abbreviation/validate` | `abbreviation`, optional `alias` and `template` | `valid`, optional `endpoint` and `template`, `diagnostics`, and ambiguous `candidates` |
 | `abbreviation/suggest` | Optional `query`, `alias`, `method`, `template`, `limit` | `suggestions` with complete replacement `abbreviation` strings and endpoint summaries |
-| `abbreviation/expand` | `abbreviation`, optional `alias` and `template` | `code`, `template`, `endpoint` identity, and separate `diagnostics` |
+| `abbreviation/expand` | `abbreviation`, optional `alias`, `template`, `includeDtos`, and `dtoOptions` | `code`, `template`, optional `endpoint` identity, `diagnostics`, and `files` for DTO modes |
+| `schema/list` | Optional `alias`, `offset`, `limit` | `schemas`, `total`, and optional `nextOffset` |
+| `schema/search` | Optional `alias`, `query`, `offset`, `limit` | Same page shape as `schema/list`, filtered by exact, prefix, or substring name match |
+| `schema/inspect` | `alias`, `schema` name or pointer | Component metadata, declared property names and required flags, and composition flags |
+| `schema/generate` | `alias`, `schema`, optional `options` | `files` and `diagnostics` |
+| `schema/generateDependencies` | `abbreviation`, optional `alias`, `scope`, `options`, and `includeMethod` | `files` and `diagnostics` |
+| `schema/generateAll` | `alias`, optional `options` | `files` for supported named and inline DTOs and `diagnostics` for unsupported schemas |
 | `template/list` | Omit | `templates` and `defaultTemplate` |
 | `shutdown` | Omit | `shuttingDown: true`, then process exit |
 
@@ -58,6 +64,18 @@ The default list limit is 50, and the default search and suggestion limit is 25.
 Endpoint summaries include `generation.supported` and `generation.diagnostics`. These describe the bundled C# projection for the operation, independent of which template is chosen. A successful `abbreviation/validate` means syntax, template selection, and endpoint resolution passed. Check `endpoint.generation.supported` before offering an expansion. Schema metadata reports declared types, format, and reference pointers when present.
 
 The `template` parameter overrides a template embedded in the abbreviation. If both are omitted, the server uses `csharp-service`. Select names from `template/list`. A separate `alias` may scope an unqualified abbreviation and must agree with an alias already in the abbreviation.
+
+### DTO capability
+
+Servers that support these additive methods advertise `capabilities.dtoGeneration: true` while retaining protocol version 1. Older requests retain their original output. Each generated file contains `fileName` and `code`. For DTO abbreviations, `code` mirrors the first file and is empty when there are no files. Use `files` to preview or save all output. Model-only expansion omits the endpoint identity.
+
+DTO options accept `namespace`, `suffix`, `naming` (`pascalCase` or `preserve`), `collection` (`array` or `list`), `layout` (`singleFile` or `multipleFiles`), `xmlDocumentation`, and `serializationAttributes`. Dependency scope accepts `request`, `response`, or `all`. When `includeMethod` is true, the service method determines its own JSON DTO dependencies. Schema generation returns projection errors in the result's diagnostics so clients can handle partial `generateAll` output. The server leaves file writes to the client. [DTO workflow](dto-generation.md)
+
+~~~json
+{"jsonrpc":"2.0","id":7,"method":"schema/generate","params":{"alias":"weather","schema":"WeatherForecast","options":{"namespace":"Weather.Client","layout":"multipleFiles"}}}
+{"jsonrpc":"2.0","id":7,"result":{"files":[{"fileName":"WeatherForecast.cs","code":"// Generated C# omitted here\n"}],"diagnostics":[]}}
+{"jsonrpc":"2.0","id":8,"method":"abbreviation/expand","params":{"abbreviation":"api:weather:GET:GetWeatherForecast:csharp-service:with-dtos"}}
+~~~
 
 ## Examples
 

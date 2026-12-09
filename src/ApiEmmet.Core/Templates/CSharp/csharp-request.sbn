@@ -66,11 +66,11 @@ request.Headers.Accept.Add(global::System.Net.Http.Headers.MediaTypeWithQualityH
 if (body is not null)
 {
     request.Content = global::System.Net.Http.Json.JsonContent.Create(body,
-        mediaType: global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ model.body.media_type_literal }}));
+        mediaType: global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ model.body.media_type_literal }}){{ if model.uses_generated_dtos }}, options: DtoJsonOptions{{ end }});
 }
 {{ else -}}
 request.Content = global::System.Net.Http.Json.JsonContent.Create(body,
-    mediaType: global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ model.body.media_type_literal }}));
+    mediaType: global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ model.body.media_type_literal }}){{ if model.uses_generated_dtos }}, options: DtoJsonOptions{{ end }});
 {{ end -}}
 {{ end -}}
 {{ if model.authentication.use_callback -}}
@@ -94,6 +94,6 @@ response.EnsureSuccessStatusCode();
     {{ model.response.condition_for_empty_response }} ? null :
 {{ end -}}
     (await global::System.Net.Http.Json.HttpContentJsonExtensions.ReadFromJsonAsync<{{ model.response.json_type }}>(
-        response.Content, cancellationToken: cancellationToken).ConfigureAwait(false)){{ if model.response.reject_null }}
+        response.Content, {{ if model.uses_generated_dtos }}options: DtoJsonOptions, {{ end }}cancellationToken: cancellationToken).ConfigureAwait(false)){{ if model.response.reject_null }}
     ?? throw new global::System.Text.Json.JsonException("The response body was null."){{ end }};
 {{ end -}}

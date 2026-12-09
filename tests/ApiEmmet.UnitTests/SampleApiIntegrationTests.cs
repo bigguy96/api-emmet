@@ -50,6 +50,7 @@ public sealed class SampleApiIntegrationTests
 
             using var generated = await CompileLiveOperationsAsync(specification, token);
             await CheckSubscriptionRequestsAsync(client, generated, token);
+            await CompileAutomaticDtosAsync(specification, token);
         }
         finally
         {
@@ -128,6 +129,23 @@ public sealed class SampleApiIntegrationTests
     private static string[] Inventory(OpenApiSpecification document) => document.Operations
         .Select(operation => $"{operation.Method} {operation.Path} {operation.OperationId}")
         .Order(StringComparer.Ordinal).ToArray();
+
+    private static async Task CompileAutomaticDtosAsync(OpenApiSpecification specification, CancellationToken token)
+    {
+        var api = new NamedApiSpecification("Sample", specification);
+        var generator = new CSharpDtoGenerator();
+        List<string> sources = [];
+        foreach (var operation in specification.Operations)
+        {
+            var result = await generator.GenerateMethodAsync(new(api, operation),
+                new($"LiveSample.Operation{sources.Count}"), cancellationToken: token);
+            Assert.True(result.Success, $"{operation.Method} {operation.Path}\n{string.Join("\n", result.Diagnostics)}");
+            sources.Add(Assert.Single(result.Files).Code);
+        }
+
+        using var compiled = CSharpCodeGeneratorTests.CompileDocuments(sources);
+        Assert.Equal(27, compiled.Assembly.GetTypes().Count(type => type.Name == "ApiClient"));
+    }
 
     private static async Task<CSharpCodeGeneratorTests.CompiledCode> CompileLiveOperationsAsync(
         OpenApiSpecification specification, CancellationToken token)

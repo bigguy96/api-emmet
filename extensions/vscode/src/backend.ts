@@ -48,6 +48,7 @@ export class Backend {
   private readonly disconnect: () => void;
   private stopping = false;
   private closed = false;
+  private supportsDtos = false;
 
   private constructor(
     private readonly child: ChildProcessWithoutNullStreams, private readonly timeoutMs: number,
@@ -110,6 +111,7 @@ export class Backend {
       if (result.protocolVersion !== protocolVersion || result.capabilities?.remoteLoading !== allowRemote) {
         throw new ClientError('The backend is incompatible with API Emmet protocol version 1 or its loading policy.');
       }
+      backend.supportsDtos = result.capabilities.dtoGeneration === true;
       log('Backend initialized with API Emmet protocol version 1.');
       return backend;
     } catch (error) {
@@ -124,6 +126,10 @@ export class Backend {
 
   get pid(): number | undefined {
     return this.child.pid;
+  }
+
+  get dtoGeneration(): boolean {
+    return this.supportsDtos;
   }
 
   readonly request: Call = (method, params, signal) => {

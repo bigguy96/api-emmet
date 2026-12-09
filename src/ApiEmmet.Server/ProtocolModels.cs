@@ -1,9 +1,12 @@
+using ApiEmmet.Core.Generation;
+
 namespace ApiEmmet.Server;
 
 internal sealed record InitializeRequest(int? ProtocolVersion);
 internal sealed record InitializeResponse(int ProtocolVersion, string ServerName, ServerCapabilities Capabilities);
 internal sealed record ServerCapabilities(
-    bool RemoteLoading, int MaxSpecificationBytes, int MaxMessageBytes, int HttpTimeoutSeconds, int MaxApis);
+    bool RemoteLoading, int MaxSpecificationBytes, int MaxMessageBytes, int HttpTimeoutSeconds, int MaxApis,
+    bool DtoGeneration = true);
 
 internal sealed record ApiLoadRequest(string? Alias, string? Path = null, string? Url = null);
 internal sealed record ApiAliasRequest(string? Alias);
@@ -35,7 +38,8 @@ internal sealed record AuthenticationAlternative(IReadOnlyList<AuthenticationReq
 internal sealed record AuthenticationRequirement(
     string SchemeId, string? Type, string? Scheme, string? Name, string? Location, IReadOnlyList<string> Scopes);
 
-internal sealed record AbbreviationRequest(string? Abbreviation, string? Alias = null, string? Template = null);
+internal sealed record AbbreviationRequest(string? Abbreviation, string? Alias = null, string? Template = null,
+    bool IncludeDtos = false, DtoOptions? DtoOptions = null);
 internal sealed record AbbreviationSuggestRequest(
     string? Query = null, string? Alias = null, string? Method = null, string? Template = null, int Limit = 25);
 internal sealed record AbbreviationValidationResponse(bool Valid, EndpointSummary? Endpoint, string? Template,
@@ -43,7 +47,20 @@ internal sealed record AbbreviationValidationResponse(bool Valid, EndpointSummar
 internal sealed record AbbreviationSuggestion(string Abbreviation, EndpointSummary Endpoint);
 internal sealed record AbbreviationSuggestResponse(IReadOnlyList<AbbreviationSuggestion> Suggestions);
 internal sealed record AbbreviationExpandResponse(
-    string Code, string Template, EndpointIdentity Endpoint, IReadOnlyList<RpcDiagnostic> Diagnostics);
+    string Code, string Template, EndpointIdentity? Endpoint, IReadOnlyList<RpcDiagnostic> Diagnostics,
+    IReadOnlyList<GeneratedDtoFile>? Files = null);
+internal sealed record SchemaListRequest(string? Alias = null, string? Query = null, int Offset = 0, int Limit = 50);
+internal sealed record SchemaEntry(string Alias, string Name, string Key, string? Description, IReadOnlyList<string> Types,
+    int PropertyCount, bool IsEnum);
+internal sealed record SchemaListResponse(IReadOnlyList<SchemaEntry> Schemas, int Total, int? NextOffset);
+internal sealed record SchemaRequest(string? Alias, string? Schema, DtoOptions? Options = null);
+internal sealed record SchemaAllRequest(string? Alias, DtoOptions? Options = null);
+internal sealed record SchemaDependenciesRequest(string? Abbreviation, string? Alias = null,
+    DtoEndpointScope Scope = DtoEndpointScope.All, DtoOptions? Options = null, bool IncludeMethod = false);
+internal sealed record SchemaInspection(SchemaEntry Schema, IReadOnlyList<SchemaProperty> Properties,
+    bool HasAllOf, bool HasPolymorphism, string? Reference, bool AdditionalPropertiesAllowed);
+internal sealed record SchemaProperty(string Name, bool Required, SchemaMetadata Schema);
+internal sealed record SchemaGenerationResponse(IReadOnlyList<GeneratedDtoFile> Files, IReadOnlyList<RpcDiagnostic> Diagnostics);
 internal sealed record TemplateListResponse(IReadOnlyList<string> Templates, string DefaultTemplate);
 internal sealed record ShutdownResponse(bool ShuttingDown);
 

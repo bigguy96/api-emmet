@@ -9,4 +9,6 @@ Install the VSIX for your platform in desktop VS Code. In a trusted workspace, r
 
 Local specifications work offline. Each HTTPS download requires approval. The extension displays diagnostics for operations its templates cannot generate.
 
+Use **API Emmet: Generate DTO** to pick a model, or **Generate Method with DTOs** for a complete C# service file and its dependencies. In an empty C# editor, try `api:weather:dto:WeatherForecast:model`. The DTO commands can preview code and save one or more files to a local output directory.
+
 See the [installation guide](https://github.com/bigguy96/api-emmet/blob/main/docs/installation.md) for prerequisites, installation, and uninstall steps.

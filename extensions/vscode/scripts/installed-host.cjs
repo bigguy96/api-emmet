@@ -27,9 +27,10 @@ exports.run = async () => {
     const suggestions = await complete(editor);
     assert.ok(!suggestions?.items.some(item => item.insertText === prefix));
     await vscode.commands.executeCommand('apiEmmet.expandAbbreviation');
+    await vscode.commands.executeCommand('apiEmmet.generateDto');
     assert.equal(editor.document.lineAt(0).text, prefix);
     assert.deepEqual(await pids(backend), []);
-    checks.push('Restricted Mode prevented startup and expansion');
+    checks.push('Restricted Mode prevented startup, expansion, and DTO generation');
   } else {
     const suggestions = await complete(editor);
     assert.ok(suggestions?.items.some(item => item.insertText === prefix));
@@ -43,6 +44,17 @@ exports.run = async () => {
     assert.match(other.document.getText(), /Task<FolderNode>/u);
     checks.push('bundled backend', 'SampleApi JSON and Archive YAML aliases', 'completion and both C# templates');
 
+    const dtoText = 'api:archive:dto:FolderNode:model';
+    const dto = await openAt(dtoText);
+    assert.ok((await complete(dto))?.items.some(item => item.insertText === dtoText));
+    await vscode.commands.executeCommand('apiEmmet.expandAbbreviation');
+    assert.match(dto.document.getText(), /class FolderNode/u);
+    assert.match(dto.document.getText(), /class FolderMetadata/u);
+    const combined = await openAt('api:archive:GET:ListFolderRoots:csharp-service:with-dtos');
+    await vscode.commands.executeCommand('apiEmmet.expandAbbreviation');
+    assert.match(combined.document.getText(), /class ApiClient[\s\S]*class FolderNode/u);
+    checks.push('installed schema completion, recursive DTO and combined method output');
+
     const browse = vscode.commands.executeCommand('apiEmmet.inspectEndpoint');
     await waitFor(async () => {
       if (vscode.window.activeTextEditor?.document.uri.scheme === 'api-emmet-preview') {
@@ -55,6 +67,33 @@ exports.run = async () => {
     const details = JSON.parse(vscode.window.activeTextEditor.document.getText());
     assert.ok(['sample', 'archive'].includes(details.endpoint.identity.alias));
     checks.push('native QuickPick browse and inspect');
+
+    const schemaBrowse = vscode.commands.executeCommand('apiEmmet.browseSchemas');
+    await waitFor(async () => {
+      try {
+        if (JSON.parse(vscode.window.activeTextEditor.document.getText()).schema) { return true; }
+      } catch {
+        // The current editor can still be showing the previously opened detail view.
+      }
+      await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+      return false;
+    }, Boolean);
+    await schemaBrowse;
+    assert.ok(JSON.parse(vscode.window.activeTextEditor.document.getText()).schema.name);
+    checks.push('native searchable schema picker and schema detail preview');
+
+    const generate = vscode.commands.executeCommand('apiEmmet.generateAllDtos');
+    await waitFor(async () => {
+      if (vscode.window.activeTextEditor?.document.uri.path.includes('/ApiDtos-')) { return true; }
+      await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+      return false;
+    }, Boolean);
+    assert.match(vscode.window.activeTextEditor.document.getText(), /namespace ApiEmmet\.Generated;/u);
+    await waitFor(async () => {
+      await vscode.commands.executeCommand('workbench.action.closeQuickOpen');
+      return Promise.race([generate.then(() => true), delay(100, false)]);
+    }, Boolean);
+    checks.push('native DTO generation and code preview');
 
     await vscode.commands.executeCommand('apiEmmet.restartBackend');
     const [replacementPid] = await waitFor(() => pids(backend), value => value.length === 1 && value[0] !== initialPid);
@@ -71,6 +110,19 @@ exports.run = async () => {
     try {
       assert.deepEqual((await session.templates()).templates, ['csharp-inline', 'csharp-service']);
       checks.push('bundled template discovery');
+      const inlinePath = join(vscode.workspace.workspaceFolders[0].uri.fsPath, 'inline-model.json');
+      await writeFile(inlinePath, JSON.stringify({
+        openapi: '3.0.3', info: { title: 'Inventory', version: '1' },
+        paths: { '/inventory': { get: { operationId: 'GetInventory', responses: {
+          200: { description: 'Stock', content: { 'application/json': {
+            schema: { type: 'object', properties: { count: { type: 'integer' } } }
+          } } }
+        } } } }
+      }));
+      await session.load({ alias: 'inline', path: inlinePath }, async () => false);
+      const inline = await session.request('schema/generateAll', { alias: 'inline' });
+      assert.match(inline.files[0]?.code ?? '', /class GetInventoryResponse_/u);
+      checks.push('bundled generate-all mode discovers anonymous endpoint DTOs');
       const url = process.env.API_EMMET_TEST_REMOTE_URL;
       if (url) {
         const source = { alias: 'remote', url };

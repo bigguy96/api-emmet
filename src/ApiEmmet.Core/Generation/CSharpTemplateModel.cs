@@ -19,7 +19,10 @@ public sealed record CSharpTemplateContext(
     CSharpJsonBody? Body,
     CSharpResponse Response,
     CSharpAuthentication Authentication,
-    string? RequestCode = null);
+    string? RequestCode = null)
+{
+    public bool UsesGeneratedDtos { get; init; }
+}
 
 public sealed record CSharpQueryParameter(
     string Name, string WireNameLiteral, bool Optional, bool IsCollection, bool Explode);

@@ -1,0 +1,5 @@
+#nullable enable
+
+namespace {{ model.namespace }};
+
+{{ model.code }}

@@ -102,7 +102,8 @@ Implement one phase at a time. Each phase adds unit tests for the components it 
 | 6. Template customization and release readiness | Support selecting and overriding external templates, demonstrate the generated code in SampleConsumer, and document supported inputs and diagnostics. Use custom-template compilation and end-to-end CLI tests as release checks. Revisit advanced formats and IDE integrations after the CLI workflow is stable. |
 | 7. Shared server | Implement versioned JSON-RPC over stdio, a bounded in-memory API catalog, and endpoint and abbreviation methods. Verify framing, cancellation, reload, remote loading policy, and graceful shutdown. [Protocol](json-rpc-protocol.md) · [Architecture](server-architecture.md) |
 | 8. VS Code extension | The client implements trusted-workspace specification management, endpoint browsing, C# completions, and preview and expansion over stdio. Live testing covers all 27 SampleApi operations. The integration report records the editor checks, stabilized behavior, and VSIX entry criteria. [VS Code extension guide](vscode-extension.md) · [Integration validation](vscode-validation-report.md) |
-| 9. Visual Studio extension | Build a Visual Studio client against protocol v1 after validating the IDE-specific trust, installation, and insertion workflows. |
+| 9. Automatic C# DTOs | Resolve dependency graphs and render DTOs with Core's shared C# projection. Expose schemas and combined service generation through the CLI, existing stdio protocol, and VS Code. Validate compiled output, JSON round-trips, and local VSIX installation. [DTO guide](dto-generation.md) · [DTO validation](dto-validation-report.md) |
+| 10. Visual Studio extension | Build a Visual Studio client against protocol v1 after validating the IDE-specific trust, installation, and insertion workflows. |
 
 ## Architectural risks
 

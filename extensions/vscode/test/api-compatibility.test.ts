@@ -55,7 +55,7 @@ test('five unrelated specifications share one JSON-RPC session and drive C# auto
         }
         const expansion = await expand;
         assert.equal(expansion.template, template);
-        assert.equal(expansion.endpoint.alias, spec.alias);
+        assert.equal(expansion.endpoint?.alias, spec.alias);
         assert.match(expansion.code, /requestPath/u);
         assert.doesNotMatch(expansion.code, /SYNTHETIC_/u);
       }

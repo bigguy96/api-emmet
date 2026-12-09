@@ -430,13 +430,19 @@ public sealed class CSharpCodeGeneratorTests
             {{methods}}
             }
             """;
+        return CompileDocuments([source]);
+    }
+
+    internal static CompiledCode CompileDocuments(IEnumerable<string> sources)
+    {
+        var documents = sources.ToArray();
         var compilation = CSharpCompilation.Create("ApiEmmet.Units.Generated",
-            [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp14))],
+            documents.Select(source => CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp14))),
             References.Value, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable, generalDiagnosticOption: ReportDiagnostic.Error));
         using var image = new MemoryStream();
         var emit = compilation.Emit(image);
-        Assert.True(emit.Success, string.Join("\n", emit.Diagnostics) + "\n" + source);
+        Assert.True(emit.Success, string.Join("\n", emit.Diagnostics) + "\n" + string.Join("\n", documents.Take(3)));
         image.Position = 0;
         return new CompiledCode(image);
     }
@@ -444,13 +450,13 @@ public sealed class CSharpCodeGeneratorTests
     internal sealed class CompiledCode : IDisposable
     {
         private readonly AssemblyLoadContext _context = new(null, isCollectible: true);
-        private readonly Type _type;
+        public Assembly Assembly { get; }
 
-        public CompiledCode(Stream image) => _type = _context.LoadFromStream(image).GetType("GeneratedClient", true)!;
+        public CompiledCode(Stream image) => Assembly = _context.LoadFromStream(image);
 
         public async Task<object?> InvokeAsync(string method, params object?[] arguments)
         {
-            var info = _type.GetMethod(method, BindingFlags.Public | BindingFlags.Static)!;
+            var info = Assembly.GetType("GeneratedClient", true)!.GetMethod(method, BindingFlags.Public | BindingFlags.Static)!;
             var task = (Task)info.Invoke(null, arguments)!;
             await task;
             return info.ReturnType.GetProperty("Result")?.GetValue(task);

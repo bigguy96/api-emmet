@@ -1,0 +1,23 @@
+{{ if model.documentation -}}
+/// <summary>{{ model.documentation }}</summary>
+{{ end -}}
+public sealed class {{ model.name }}
+{
+{{ for property in model.properties -}}
+{{ if property.documentation -}}
+    /// <summary>{{ property.documentation }}</summary>
+{{ end -}}
+{{ if property.extension_data -}}
+    [global::System.Text.Json.Serialization.JsonExtensionData]
+{{ else if model.attributes -}}
+    [global::System.Text.Json.Serialization.JsonPropertyName({{ property.wire_literal }})]
+{{ if property.ignore_null -}}
+    [global::System.Text.Json.Serialization.JsonIgnore(Condition = global::System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+{{ end -}}
+{{ end -}}
+    public {{ if property.required }}required {{ end }}{{ property.type }} {{ property.name }} { get; init; }
+{{ if !for.last -}}
+
+{{ end -}}
+{{ end -}}
+}

@@ -1,0 +1,13 @@
+public static class ApiClient
+{
+{{ if model.uses_json -}}
+    private static readonly global::System.Text.Json.JsonSerializerOptions DtoJsonOptions =
+        new(global::System.Text.Json.JsonSerializerDefaults.Web)
+        {
+            PropertyNameCaseInsensitive = false,
+            RespectNullableAnnotations = true
+        };
+
+{{ end -}}
+    {{ model.code ~}}
+}

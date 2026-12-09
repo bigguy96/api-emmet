@@ -17,6 +17,8 @@ test('finds the whole abbreviation at the cursor and leaves surrounding C# alone
   assert.equal(abbreviationAt('αapi:GET:Other', 10), undefined);
   assert.equal(abbreviationAt('var x = api:GET:Op??fallback;', 17)?.text, 'api:GET:Op');
   assert.equal(abbreviationAt('var x = api:GET:Op+other;', 17)?.text, 'api:GET:Op');
+  const dto = 'api:weather:dto:A%3AB:model';
+  assert.equal(abbreviationAt(dto + ';', dto.length)?.text, dto);
 });
 
 test('indents continuation lines with the existing indentation and preserves CRLF', () => {
@@ -32,10 +34,26 @@ test('offers progressive aliases and methods before calling the backend', async 
   assert.deepEqual(await completions('api:weather:po', ['Weather'], catalog, undefined, noCalls),
     [{ text: 'api:Weather:POST:' }]);
   assert.deepEqual(await completions('api:de', ['Weather'], catalog, undefined, noCalls), [{ text: 'api:DELETE:' }]);
+  assert.deepEqual(await completions('api:weather:dt', ['Weather'], catalog, undefined, noCalls),
+    [{ text: 'api:Weather:dto:' }]);
 });
 
 test('keeps the endpoint identity and uses the exact route for browser expansion', () => {
   const endpoint: Endpoint = { identity: { alias: 'weather', method: 'GET', path: '/api/alerts/{id}', operationId: 'GetAlert' },
     generation: { supported: true, diagnostics: [] }, tags: [] };
   assert.equal(endpointAbbreviation(endpoint, 'csharp-inline'), 'api:weather:GET:/api/alerts/{id}:csharp-inline');
+});
+
+test('keeps method completions when a loaded alias is also an HTTP method', async () => {
+  const endpoint: Endpoint = { identity: { alias: 'catalog', method: 'GET', path: '/dto', operationId: 'dto' },
+    generation: { supported: true, diagnostics: [] }, tags: [] };
+  const call: Call = async method => (method === 'schema/search' ? {
+    schemas: [{ alias: 'GET', name: 'csharp-service', types: ['object'] }]
+  } : { suggestions: [{ abbreviation: 'api:catalog:GET:dto:csharp-service', endpoint }] }) as never;
+  const result = await completions('api:GET:dto:csharp-service', ['GET'], {
+    templates: ['csharp-service'], defaultTemplate: 'csharp-service'
+  }, undefined, call);
+  assert.deepEqual(result.map(item => item.text), [
+    'api:GET:dto:csharp-service:model', 'api:catalog:GET:dto:csharp-service'
+  ]);
 });

@@ -1,19 +1,24 @@
 namespace ApiEmmet.Cli;
 
-internal enum Command { List, Inspect, Expand, Validate, Templates }
+internal enum Command { List, Inspect, Expand, Validate, Templates, SchemaList, SchemaInspect, Dto, DtoDependencies, DtoAll }
 
 internal sealed record CliArguments(
     Command Command, IReadOnlyList<string> Operands, IReadOnlyDictionary<string, string> Options)
 {
     public string? Option(string name) => Options.GetValueOrDefault(name);
+    public bool Flag(string name) => Options.ContainsKey(name);
 
     public static CliArguments Parse(Command command, IReadOnlyList<string> arguments)
     {
+        string[] dtoOptions = ["--namespace", "--suffix", "--naming", "--collection", "--layout", "--output-dir",
+            "--no-xml", "--no-attributes", "--overwrite"];
         var allowed = command switch
         {
-            Command.List or Command.Validate => new[] { "--spec" },
+            Command.List or Command.Validate or Command.SchemaList or Command.SchemaInspect => new[] { "--spec" },
             Command.Inspect => ["--spec", "--api-name"],
-            Command.Expand => ["--spec", "--api-name", "--template", "--template-dir", "--output"],
+            Command.Expand => ["--spec", "--api-name", "--template", "--template-dir", "--output", "--with-dtos", .. dtoOptions],
+            Command.Dto or Command.DtoAll => ["--spec", "--output", .. dtoOptions],
+            Command.DtoDependencies => ["--spec", "--api-name", "--scope", "--output", .. dtoOptions],
             Command.Templates => ["--template-dir"],
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
@@ -42,7 +47,13 @@ internal sealed record CliArguments(
                 throw new CliUsageException($"Unknown option '{parts[0]}' for {Name(command)}.");
             }
 
-            var value = parts.Length == 2 ? parts[1]
+            var flag = option is "--with-dtos" or "--overwrite" or "--no-xml" or "--no-attributes";
+            if (flag && parts.Length != 1)
+            {
+                throw new CliUsageException($"Option '{option}' takes no value.");
+            }
+
+            var value = flag ? "true" : parts.Length == 2 ? parts[1]
                 : index + 1 < arguments.Count && !arguments[index + 1].StartsWith('-') ? arguments[++index] : null;
             if (string.IsNullOrWhiteSpace(value))
             {
@@ -62,16 +73,17 @@ internal sealed record CliArguments(
 
         var validOperands = command switch
         {
-            Command.Inspect => operands.Count is 1 or 2,
-            Command.Expand => operands.Count == 1,
+            Command.Inspect or Command.DtoDependencies => operands.Count is 1 or 2,
+            Command.Expand or Command.Dto or Command.SchemaInspect => operands.Count == 1,
             _ => operands.Count == 0
         };
         if (!validOperands)
         {
             throw new CliUsageException(command switch
             {
-                Command.Inspect => "Supply one abbreviation or a method followed by an operation ID or route.",
+                Command.Inspect or Command.DtoDependencies => "Supply one abbreviation or a method followed by an operation ID or route.",
                 Command.Expand => "Supply one abbreviation, for example 'api:GET:GetLocation'.",
+                Command.Dto or Command.SchemaInspect => "Supply a schema name. Use schema-list to find its exact name.",
                 _ => $"{Name(command)} does not accept positional arguments."
             });
         }
@@ -97,7 +109,14 @@ internal sealed record CliArguments(
         return false;
     }
 
-    public static string Name(Command command) => command.ToString().ToLowerInvariant();
+    public static string Name(Command command) => command switch
+    {
+        Command.SchemaList => "schema-list",
+        Command.SchemaInspect => "schema-inspect",
+        Command.DtoDependencies => "dto-dependencies",
+        Command.DtoAll => "dto-all",
+        _ => command.ToString().ToLowerInvariant()
+    };
 }
 
 internal sealed class CliUsageException(string message) : Exception(message);

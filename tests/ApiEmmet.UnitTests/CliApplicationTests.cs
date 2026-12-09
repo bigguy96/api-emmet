@@ -10,6 +10,51 @@ public sealed class CliApplicationTests
     private static readonly string Sample = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
     [Fact]
+    public async Task DiscoversAndGeneratesSchemasAndRequiresOptInToOverwrite()
+    {
+        var folder = Directory.CreateTempSubdirectory("api-emmet dto ");
+        try
+        {
+            var spec = Path.Combine(folder.FullName, "cargo spec.yaml");
+            await File.WriteAllTextAsync(spec, DtoGeneratorTests.Document);
+            var list = await RunAsync(["schema-list", "-s", spec]);
+            Assert.Equal(0, list.ExitCode);
+            Assert.Contains("Cargo", list.Output);
+            var inspected = await RunAsync(["schema-inspect", "-s", spec, "CargoBase"]);
+            Assert.Equal(0, inspected.ExitCode);
+            Assert.Contains("kind  String  required", inspected.Output);
+            var output = Path.Combine(folder.FullName, "generated");
+            var command = new[] { "dto", "Cargo", "-s", spec, "--output-dir", output, "--layout",
+                "multiplefiles", "--namespace", "Cargo.Client", "--suffix", "Dto" };
+            Assert.Equal(0, (await RunAsync(command)).ExitCode);
+            var path = Path.Combine(output, "CargoDto.cs");
+            var generated = await File.ReadAllTextAsync(path);
+            Assert.Contains("namespace Cargo.Client;", generated);
+            await File.WriteAllTextAsync(path, "original");
+            Assert.Equal(1, (await RunAsync(command)).ExitCode);
+            Assert.Equal("original", await File.ReadAllTextAsync(path));
+            Assert.Equal(0, (await RunAsync([.. command, "--overwrite"])).ExitCode);
+            Assert.Equal(generated, await File.ReadAllTextAsync(path));
+            var combined = await RunAsync(["expand", "-s", spec, "api:POST:ShipCargo", "--with-dtos"]);
+            Assert.Equal(0, combined.ExitCode);
+            Assert.Contains("class ApiClient", combined.Output);
+            Assert.Contains("class Cargo", combined.Output);
+            var response = await RunAsync(["dto-dependencies", "-s", spec, "POST", "ShipCargo", "--scope", "response"]);
+            Assert.Equal(0, response.ExitCode);
+            Assert.Contains("ShipCargoResponse", response.Output);
+            var all = await RunAsync(["dto-all", "-s", spec]);
+            Assert.Equal(1, all.ExitCode);
+            Assert.Contains("class Cargo", all.Output);
+            Assert.Contains("class ShipCargoResponse", all.Output);
+            Assert.Contains("unsupportedSchema", all.Error);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ListsSampleOperationsAndInspectsAnExactRoute()
     {
         var list = await RunAsync(["list", "-s", Sample]);

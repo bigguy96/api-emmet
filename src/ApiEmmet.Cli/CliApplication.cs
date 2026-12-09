@@ -84,7 +84,13 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
             return 0;
         }
 
-        var request = arguments.Command is Command.Inspect or Command.Expand ? ParseRequest(arguments) : null;
+        var abbreviation = arguments.Operands.FirstOrDefault() ?? "";
+        var methodText = DtoAbbreviation.MethodOnly(abbreviation, out var combinedAbbreviation);
+        var schemaAbbreviation = arguments.Command == Command.Expand &&
+            DtoAbbreviation.TryParseSchema(abbreviation, out _, out _);
+        var combined = arguments.Flag("--with-dtos") || combinedAbbreviation;
+        var request = !schemaAbbreviation && arguments.Command is (Command.Inspect or Command.Expand or Command.DtoDependencies)
+            ? ParseRequest(arguments, methodText) : null;
         var apiName = arguments.Option("--api-name");
         if (apiName is not null && apiName.Any(character => !IsAliasCharacter(character)))
         {
@@ -115,7 +121,51 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
             return 0;
         }
 
-        var resolver = new EndpointResolver([new(apiName ?? AliasFromTitle(specification.Title), specification)]);
+        if (arguments.Command == Command.SchemaList)
+        {
+            foreach (var schema in DtoSchemaCatalog.List(specification))
+            {
+                output.WriteLine($"{schema.Name}  {string.Join(", ", schema.Types)}  {schema.PropertyCount} properties");
+            }
+
+            return 0;
+        }
+
+        if (arguments.Command == Command.SchemaInspect)
+        {
+            var name = arguments.Operands[0];
+            var key = DtoSchemaCatalog.Find(specification, name) ??
+                throw new CliUsageException("Unknown schema. Use schema-list to find the exact name.");
+            var schema = specification.Schemas[key];
+            output.WriteLine($"{DtoSchemaCatalog.Name(key)}  {key}");
+            output.WriteLine($"Types  {string.Join(", ", schema.Types)}");
+            foreach (var (property, shape) in schema.Properties.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            {
+                output.WriteLine($"  {property}  {shape.Reference ?? string.Join(", ", shape.Types)}" +
+                    (schema.RequiredProperties.Contains(property, StringComparer.Ordinal) ? "  required" : "  optional"));
+            }
+
+            return 0;
+        }
+
+        var dto = new CSharpDtoGenerator();
+        var alias = apiName ?? AliasFromTitle(specification.Title);
+        if (arguments.Command is Command.Dto or Command.DtoAll || schemaAbbreviation)
+        {
+            var schemaName = abbreviation;
+            if (schemaAbbreviation && DtoAbbreviation.TryParseSchema(abbreviation, out var requestedAlias, out schemaName) &&
+                !alias.Equals(requestedAlias, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new CliUsageException("The DTO abbreviation alias must match --api-name or the specification's default alias.");
+            }
+
+            var options = ReadDtoOptions(arguments);
+            return await WriteDtoResultAsync(arguments.Command == Command.DtoAll
+                ? await dto.GenerateAllAsync(specification, options, cancellationToken)
+                : await dto.GenerateSchemaAsync(specification, schemaName, options, cancellationToken), arguments, cancellationToken);
+        }
+
+        var resolver = new EndpointResolver([new(alias, specification)]);
         var resolution = resolver.Resolve(request!);
         if (resolution.Match is not { } match)
         {
@@ -127,6 +177,26 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
         {
             CliMetadata.WriteOperation(output, match);
             return 0;
+        }
+
+        if (arguments.Command == Command.DtoDependencies || combined)
+        {
+            var options = ReadDtoOptions(arguments);
+            if (combined && arguments.Option("--template-dir") is not null)
+            {
+                throw new CliUsageException("Combined generation uses the bundled csharp-service template.");
+            }
+
+            var resultWithDtos = arguments.Command == Command.DtoDependencies
+                ? await dto.GenerateEndpointAsync(match, ReadEnum(arguments, "--scope", DtoEndpointScope.All), options, cancellationToken)
+                : await dto.GenerateMethodAsync(match, options, arguments.Option("--template") ?? request!.Template,
+                    cancellationToken: cancellationToken);
+            return await WriteDtoResultAsync(resultWithDtos, arguments, cancellationToken);
+        }
+
+        if (arguments.Options.Keys.Any(option => option is not ("--api-name" or "--spec" or "--template" or "--template-dir" or "--output" or "--overwrite")))
+        {
+            throw new CliUsageException("Use --with-dtos to configure DTO output for an endpoint.");
         }
 
         var generator = new CSharpCodeGenerator(arguments.Option("--template-dir"));
@@ -145,7 +215,7 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
 
         if (arguments.Option("--output") is { } path)
         {
-            await WriteNewFileAsync(path, code, cancellationToken);
+            await WriteNewFileAsync(path, code, cancellationToken, arguments.Flag("--overwrite"));
             output.WriteLine($"Wrote {path}");
         }
         else
@@ -156,11 +226,11 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
         return 0;
     }
 
-    private GenerationRequest ParseRequest(CliArguments arguments)
+    private GenerationRequest ParseRequest(CliArguments arguments, string text)
     {
         var abbreviation = arguments.Operands.Count == 2
             ? $"api:{arguments.Operands[0]}:{arguments.Operands[1]}"
-            : arguments.Operands[0];
+            : text;
         var parsed = _abbreviations.Parse(abbreviation);
         return parsed.Request ?? throw new CliUsageException(parsed.Error!.Message);
     }
@@ -210,13 +280,10 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
         }
     }
 
-    private static async Task WriteNewFileAsync(string path, string code, CancellationToken cancellationToken)
+    private static async Task WriteNewFileAsync(string path, string code, CancellationToken cancellationToken, bool overwrite = false)
     {
         var target = Path.GetFullPath(path);
-        if (File.Exists(target))
-        {
-            throw new IOException($"Output file '{path}' already exists. Choose another path.");
-        }
+        CheckOutput(target, overwrite);
 
         var temporary = Path.Combine(Path.GetDirectoryName(target)!, $".apiemmet-{Guid.NewGuid():N}.tmp");
         var created = false;
@@ -231,7 +298,7 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            File.Move(temporary, target);
+            File.Move(temporary, target, overwrite);
         }
         catch (IOException exception)
         {
@@ -244,6 +311,85 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
                 File.Delete(temporary);
             }
         }
+    }
+
+    private async Task<int> WriteDtoResultAsync(DtoResult result, CliArguments arguments, CancellationToken token)
+    {
+        foreach (var diagnostic in result.Diagnostics)
+        {
+            error.WriteLine($"{(diagnostic.IsError ? "Error" : "Info")} [{diagnostic.Code}] {diagnostic.Location} — {diagnostic.Message}");
+        }
+
+        var directory = arguments.Option("--output-dir");
+        var outputFile = arguments.Option("--output");
+        if (directory is not null && outputFile is not null || outputFile is not null && result.Files.Count > 1)
+        {
+            throw new CliUsageException("Use --output-dir for multiple files or --output for a single file.");
+        }
+
+        if (result.Files.Count == 0)
+        {
+            return result.Success ? 0 : 1;
+        }
+
+        if (directory is null && outputFile is null)
+        {
+            if (result.Files.Count != 1)
+            {
+                throw new CliUsageException("Use --output-dir for multiple files.");
+            }
+
+            await output.WriteAsync(result.Files[0].Code.AsMemory(), token);
+            return result.Success ? 0 : 1;
+        }
+
+        var root = directory is null ? null : Path.GetFullPath(directory);
+        var files = result.Files.Select(file => (Path: outputFile ?? Path.Combine(root!, file.FileName), file.Code)).ToArray();
+        if (root is not null)
+        {
+            var info = Directory.CreateDirectory(root);
+            if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                throw new IOException("Select a regular output directory.");
+            }
+        }
+
+        var overwrite = arguments.Flag("--overwrite");
+        foreach (var file in files)
+        {
+            CheckOutput(Path.GetFullPath(file.Path), overwrite);
+        }
+
+        foreach (var file in files)
+        {
+            await WriteNewFileAsync(file.Path, file.Code, token, overwrite);
+            output.WriteLine($"Wrote {file.Path}");
+        }
+
+        return result.Success ? 0 : 1;
+    }
+
+    private static void CheckOutput(string path, bool overwrite)
+    {
+        if (Path.Exists(path) && (!overwrite || (File.GetAttributes(path) &
+            (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0))
+        {
+            throw new IOException($"Output '{path}' already exists. Choose another path or use --overwrite for a regular file.");
+        }
+    }
+
+    private static DtoOptions ReadDtoOptions(CliArguments arguments) => new(
+        arguments.Option("--namespace") ?? new DtoOptions().Namespace,
+        ReadEnum(arguments, "--naming", DtoNaming.PascalCase), arguments.Option("--suffix") ?? "",
+        ReadEnum(arguments, "--collection", DtoCollection.Array), !arguments.Flag("--no-xml"),
+        !arguments.Flag("--no-attributes"), ReadEnum(arguments, "--layout", DtoLayout.SingleFile));
+
+    private static T ReadEnum<T>(CliArguments arguments, string option, T fallback) where T : struct, Enum
+    {
+        var value = arguments.Option(option);
+        return value is null ? fallback : Enum.GetNames<T>().Contains(value, StringComparer.OrdinalIgnoreCase)
+            ? Enum.Parse<T>(value, ignoreCase: true)
+            : throw new CliUsageException($"Use {option} with one of {string.Join(", ", Enum.GetNames<T>())}.");
     }
 
     private static bool IsAliasCharacter(char character) =>

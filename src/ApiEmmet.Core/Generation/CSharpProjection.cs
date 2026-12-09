@@ -5,7 +5,7 @@ using ApiEmmet.Core.OpenApi;
 
 namespace ApiEmmet.Core.Generation;
 
-internal sealed class CSharpProjection(OpenApiSpecification specification)
+internal sealed class CSharpProjection(OpenApiSpecification specification, CSharpTypeMapper? types = null)
 {
     private static readonly HashSet<string> Keywords = new(StringComparer.Ordinal)
     {
@@ -19,7 +19,10 @@ internal sealed class CSharpProjection(OpenApiSpecification specification)
         "ushort", "using", "virtual", "void", "volatile", "while", "await"
     };
 
-    private readonly CSharpTypeMapper _types = new(specification.Schemas);
+    private readonly CSharpTypeMapper _types = types ?? new(specification.Schemas);
+    private readonly CSharpTypeMapper _parameterTypes = new(specification.Schemas);
+
+    internal static bool IsKeyword(string value) => Keywords.Contains(value);
 
     public CSharpTemplateContext Create(ApiOperation operation, CSharpGenerationOptions options, bool includeMethodName)
     {
@@ -45,7 +48,7 @@ internal sealed class CSharpProjection(OpenApiSpecification specification)
 
         foreach (var parameter in operation.Parameters)
         {
-            var type = _types.Map(parameter.Schema);
+            var type = _parameterTypes.Map(parameter.Schema);
             var name = UniqueParameterName(parameter.Name, names);
             if (parameter.Location is not (ApiParameterLocation.Path or ApiParameterLocation.Query) ||
                 parameter.Content.Count != 0 || !(type.IsScalar || type.Item is { IsScalar: true }))
@@ -124,7 +127,10 @@ internal sealed class CSharpProjection(OpenApiSpecification specification)
         return new(includeMethodName ? GetMethodName(operation) : "", method,
             PathExpression(operation.Path, pathArguments), pathArguments.Count > 0, query,
             [.. required, .. optional, new("global::System.Threading.CancellationToken", "cancellationToken", "default")],
-            body, CreateResponse(operation.Responses), authentication);
+            body, CreateResponse(operation.Responses), authentication)
+        {
+            UsesGeneratedDtos = types is not null
+        };
     }
 
     private string GetMethodName(ApiOperation operation)
@@ -288,7 +294,7 @@ internal sealed class CSharpProjection(OpenApiSpecification specification)
         }
     }
 
-    private static ApiMediaType? JsonContent(IReadOnlyList<ApiMediaType> mediaTypes)
+    internal static ApiMediaType? JsonContent(IReadOnlyList<ApiMediaType> mediaTypes)
     {
         ApiMediaType? vendorJson = null;
         ApiMediaType? textJson = null;

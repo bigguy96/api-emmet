@@ -1,0 +1,42 @@
+{{ if model.documentation -}}
+/// <summary>{{ model.documentation }}</summary>
+{{ end -}}
+[global::System.Text.Json.Serialization.JsonConverter(typeof(__DtoEnumConverter{{ model.name }}))]
+public enum {{ model.name }}{{ if model.numeric }} : long{{ end }}
+{
+{{ for member in model.members -}}
+    {{ member.name }}{{ if model.numeric }} = {{ member.value }}{{ end }},
+{{ end -}}
+}
+
+internal sealed class __DtoEnumConverter{{ model.name }} : global::System.Text.Json.Serialization.JsonConverter<{{ model.name }}>
+{
+    public override {{ model.name }} Read(ref global::System.Text.Json.Utf8JsonReader reader,
+        global::System.Type typeToConvert, global::System.Text.Json.JsonSerializerOptions options)
+    {
+        if (reader.TokenType != global::System.Text.Json.JsonTokenType.{{ if model.numeric }}Number{{ else }}String{{ end }})
+        {
+            throw new global::System.Text.Json.JsonException("Unexpected enum token type.");
+        }
+
+        return reader.{{ if model.numeric }}GetInt64{{ else }}GetString{{ end }}() switch
+        {
+{{ for member in model.members -}}
+            {{ member.value }} => {{ model.name }}.{{ member.name }},
+{{ end -}}
+            _ => throw new global::System.Text.Json.JsonException("Unknown enum value.")
+        };
+    }
+
+    public override void Write(global::System.Text.Json.Utf8JsonWriter writer, {{ model.name }} value,
+        global::System.Text.Json.JsonSerializerOptions options)
+    {
+        writer.{{ if model.numeric }}WriteNumberValue{{ else }}WriteStringValue{{ end }}(value switch
+        {
+{{ for member in model.members -}}
+            {{ model.name }}.{{ member.name }} => {{ member.value }},
+{{ end -}}
+            _ => throw new global::System.Text.Json.JsonException("Unknown enum value.")
+        });
+    }
+}

@@ -31,7 +31,7 @@ api:weather:GET:GetLocationCountries:csharp-service
 api:weather:GET:/api/alerts/severities:csharp-inline
 ~~~
 
-Use `csharp-service` inside a class and `csharp-inline` inside an async method. Generated code may need DTOs, imports, an `HttpClient`, or authentication configured by the caller. [Generation coverage and limitations](validation-report.md)
+Use `csharp-service` inside a class and `csharp-inline` inside an async method. For a complete file with DTOs, put `api:weather:GET:GetWeatherForecast:csharp-service:with-dtos` in an empty C# editor. To generate a model alone, begin typing `api:weather:dto:WeatherFore` and select the completion. For method output configure the `HttpClient` and authentication at the call site. [DTO workflow](dto-generation.md) · [Generation coverage and limitations](validation-report.md)
 
 ## Settings
 
@@ -40,6 +40,7 @@ Use `csharp-service` inside a class and `csharp-inline` inside an async method. 
 | `apiEmmet.backendPath` | User, machine-specific | Absolute path to a trusted backend executable or DLL. Development mode falls back to the repository Debug build. |
 | `apiEmmet.specifications` | Workspace or workspace folder | An array of entries with an `alias` and either `path` or `url`. Local entries load on first backend use. Configured remote entries appear in **Load Specification** and require approval for each download. |
 | `apiEmmet.requestTimeoutMs` | Window | Client deadline in milliseconds, default 20,000. The backend applies its own HTTP timeout and size limits. |
+| `apiEmmet.dtoNamespace` | Window | Namespace for generated DTOs and combined service files. Defaults to `ApiEmmet.Generated`. |
 
 For a workspace rooted at the repository, add this to `.vscode/settings.json`.
 
@@ -66,6 +67,12 @@ In a multi-root workspace, folder settings resolve relative to their respective 
 | **API Emmet: Browse Endpoints** | Choose an API or search across all APIs, then inspect details, preview generated code, or see unsupported-generation diagnostics. |
 | **API Emmet: Inspect Endpoint** | Open a read-only view of parameters, request and response content, and authentication metadata. |
 | **API Emmet: Expand Abbreviation** | Replace the abbreviation at the cursor using the selected or explicit template. |
+| **API Emmet: Browse Schemas** | Search component names across loaded API aliases and open schema details. |
+| **API Emmet: Inspect Schema** | Open a read-only view of a component's types, properties, and composition flags. |
+| **API Emmet: Generate DTO** | Select a component and generate its model and dependencies. |
+| **API Emmet: Generate Endpoint DTOs** | Select an endpoint and generate request, response, or both sets of DTOs. |
+| **API Emmet: Generate All DTOs** | Select an alias and generate supported named and inline models. |
+| **API Emmet: Generate Method with DTOs** | Generate the bundled service method with its DTOs. |
 | **API Emmet: Select Template** | Set the default template for this workspace. An explicit template in an abbreviation takes precedence. |
 | **API Emmet: Restart Backend** | Restart the child process and restore local specifications. |
 | **API Emmet: Show Output** | Open the API Emmet diagnostics channel. |
@@ -78,6 +85,7 @@ In a multi-root workspace, folder settings resolve relative to their respective 
 - If startup fails, use **Show Output**, verify the .NET installation from the extension host environment, and check the configured DLL or executable. After building or fixing the path, use **Restart Backend** or retry the command. On an unexpected exit, the next request reconnects and restores local specifications.
 - If a manually loaded file was temporarily unavailable during recovery, use **Reload Specifications** after it reappears. An expansion is canceled if the active editor, cursor, or document changes while generation is pending.
 - If an operation appears with generation diagnostics, inspect its OpenAPI metadata. The .NET generator determines which schemas, authentication schemes, and media types it can project. Endpoint search shows up to 100 results per query. Narrow the query when needed.
+- DTO commands offer file preview after choosing a layout. A single generated file can be inserted into the original empty C# editor. Select a local directory to save multiple files. If regular files already exist, confirm their filenames before replacing them.
 - The initial editor integration targets C# files and one insertion at a time. Inline route abbreviations are limited to characters the editor can distinguish from surrounding C# punctuation. Use the operation ID or the endpoint browser for routes that contain delimiters. There is no web-extension build or bundled backend distribution.
 
 ## Run the tests

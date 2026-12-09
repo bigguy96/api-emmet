@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 import { ClientError, RequestCanceled } from './backend';
 import { apiItem, inspect, pickEndpoint } from './browser';
 import { backendPath, configuredSpecs, timeoutMs } from './configuration';
+import { dtoCommands, dtoNamespace } from './dto';
 import { expandAt, insert } from './editor-edit';
 import { abbreviationAt, completions, endpointAbbreviation } from './editor-model';
 import type { Diagnostic, Endpoint } from './protocol';
@@ -206,6 +207,8 @@ export function activate(context: vscode.ExtensionContext): void {
     await openPreview('.json', 'Endpoint', JSON.stringify(details, null, 2));
   };
 
+  dtoCommands(register, client, selectEndpoint, progress, openPreview, showDiagnostics);
+
   register('inspectEndpoint', async () => {
     const endpoint = await selectEndpoint();
     if (endpoint) {
@@ -269,7 +272,12 @@ export function activate(context: vscode.ExtensionContext): void {
   const expand = async (editor: vscode.TextEditor, range: vscode.Range, abbreviation: string) => {
     const result = await expandAt(editor, range, abbreviation, editorSignal => progress('Expanding abbreviation', signal => {
       const template = abbreviation.split(':').length === 3 ? selectedTemplate(context) : undefined;
-      return client.request('abbreviation/expand', { abbreviation, template }, AbortSignal.any([signal, editorSignal]));
+      const parts = abbreviation.split(':');
+      const wantsDtos = parts.length === 5 && parts[2]?.toLowerCase() === 'dto' || parts.length === 6 &&
+        parts[5]?.toLowerCase() === 'with-dtos';
+      return client.request('abbreviation/expand', { abbreviation, template,
+        dtoOptions: wantsDtos ? { namespace: dtoNamespace(), layout: 'singleFile' } : undefined
+      }, AbortSignal.any([signal, editorSignal]));
     }));
     showDiagnostics(result.diagnostics);
   };
@@ -345,7 +353,7 @@ function registerCompletions(context: vscode.ExtensionContext, client: ApiSessio
         try {
           const templates = await client.templates(signal);
           const matches = await completions(typed, client.apis.map(api => api.alias), templates, selectedTemplate(context),
-            client.request, signal);
+            client.request, signal, client.dtoGeneration);
           if (signal.aborted || document.version !== version || document.isClosed) {
             return undefined;
           }
@@ -357,6 +365,7 @@ function registerCompletions(context: vscode.ExtensionContext, client: ApiSessio
             item.filterText = typed + ' ' + match.text;
             item.sortText = 'api-emmet-' + index.toString().padStart(3, '0');
             item.endpoint = match.endpoint;
+            item.detail = match.description;
             if (match.endpoint) {
               const { identity, summary, generation } = match.endpoint;
               item.detail = [identity.method + ' ' + identity.path, summary, generation.diagnostics[0]?.message]

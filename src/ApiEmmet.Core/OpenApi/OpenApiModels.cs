@@ -62,6 +62,7 @@ public sealed record ApiSchema
     public IReadOnlyList<ApiSchema> AllOf { get; init; } = [];
     public IReadOnlyList<ApiSchema> AnyOf { get; init; } = [];
     public IReadOnlyList<ApiSchema> OneOf { get; init; } = [];
+    public bool HasDiscriminator { get; init; }
     public IReadOnlyList<string> EnumValuesJson { get; init; } = [];
     public string? DefaultValueJson { get; init; }
     public string? Minimum { get; init; }

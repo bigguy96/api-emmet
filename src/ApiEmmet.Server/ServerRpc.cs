@@ -4,7 +4,7 @@ using StreamJsonRpc;
 
 namespace ApiEmmet.Server;
 
-internal sealed class ServerRpc(ServerOptions options, SpecificationLoader loader, CSharpCodeGenerator generator)
+internal sealed partial class ServerRpc(ServerOptions options, SpecificationLoader loader, CSharpCodeGenerator generator)
 {
     private const int ProtocolVersion = 1;
     private const int MaximumPageSize = 200;
@@ -125,6 +125,13 @@ internal sealed class ServerRpc(ServerOptions options, SpecificationLoader loade
     public AbbreviationValidationResponse ValidateAbbreviation(AbbreviationRequest? request, CancellationToken token)
     {
         RequireReady(token);
+        if (DtoAbbreviation.TryParseSchema(request?.Abbreviation ?? "", out var alias, out var schema))
+        {
+            var document = FindAbbreviationApi(request!, alias);
+            var valid = DtoSchemaCatalog.Find(document.Specification, schema) is not null;
+            return new(valid, null, null, valid ? [] : [new("schemaNotFound", "error", "The schema is not in the loaded API.")], []);
+        }
+
         var (match, template, diagnostics, candidates) = ResolveAbbreviation(request);
         return new(match is not null, match is null ? null : ProtocolMetadata.Summarize(match, generator, token),
             template, diagnostics, candidates);
@@ -161,10 +168,26 @@ internal sealed class ServerRpc(ServerOptions options, SpecificationLoader loade
     public async Task<AbbreviationExpandResponse> ExpandAbbreviation(AbbreviationRequest? request, CancellationToken token)
     {
         RequireReady(token);
+        if (DtoAbbreviation.TryParseSchema(request?.Abbreviation ?? "", out var alias, out var schema))
+        {
+            var document = FindAbbreviationApi(request!, alias);
+            var dto = DtoResponse(await _dto.GenerateSchemaAsync(document.Specification, schema, request!.DtoOptions, token)
+                .ConfigureAwait(false));
+            return new(dto.Files.FirstOrDefault()?.Code ?? "", "csharp-dto", null, dto.Diagnostics, dto.Files);
+        }
+
         var (match, template, diagnostics, candidates) = ResolveAbbreviation(request);
         if (match is null)
         {
             throw RpcErrors.Failure("invalidAbbreviation", "The abbreviation could not be expanded.", diagnostics, candidates);
+        }
+
+        DtoAbbreviation.MethodOnly(request?.Abbreviation ?? "", out var includeDtos);
+        if (includeDtos || request?.IncludeDtos == true)
+        {
+            var dto = DtoResponse(await _dto.GenerateMethodAsync(match, request?.DtoOptions, template,
+                cancellationToken: token).ConfigureAwait(false));
+            return new(dto.Files.FirstOrDefault()?.Code ?? "", template!, ProtocolMetadata.Identity(match), dto.Diagnostics, dto.Files);
         }
 
         var result = await generator.GenerateAsync(match, template, cancellationToken: token).ConfigureAwait(false);
@@ -194,7 +217,8 @@ internal sealed class ServerRpc(ServerOptions options, SpecificationLoader loade
     private (EndpointMatch? Match, string? Template, RpcDiagnostic[] Diagnostics, EndpointIdentity[] Candidates)
         ResolveAbbreviation(AbbreviationRequest? input)
     {
-        var parsed = _abbreviations.Parse(input?.Abbreviation);
+        var text = DtoAbbreviation.MethodOnly(input?.Abbreviation ?? "", out var combined);
+        var parsed = _abbreviations.Parse(text);
         if (parsed.Request is not { } request)
         {
             var error = parsed.Error!;
@@ -213,6 +237,11 @@ internal sealed class ServerRpc(ServerOptions options, SpecificationLoader loade
         }
 
         var template = input?.Template ?? request.Template ?? CSharpCodeGenerator.DefaultTemplateName;
+        if ((combined || input?.IncludeDtos == true) && template != CSharpCodeGenerator.DefaultTemplateName)
+        {
+            return (null, null, [new("unsupportedTemplate", "error", "Select csharp-service for combined method and DTO generation.")], []);
+        }
+
         if (!IsSelectableTemplate(template))
         {
             return (null, null, [new("invalidTemplateName", "error", "Select a template returned by template/list.")], []);

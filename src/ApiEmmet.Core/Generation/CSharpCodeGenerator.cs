@@ -13,7 +13,7 @@ public sealed partial class CSharpCodeGenerator
     public const string DefaultTemplateName = "csharp-service";
 
     private const string RequestTemplate = "csharp-request.sbn";
-    private static readonly string BundledDirectory = Path.Combine(AppContext.BaseDirectory, "Templates", "CSharp");
+    internal static readonly string BundledDirectory = Path.Combine(AppContext.BaseDirectory, "Templates", "CSharp");
     private readonly string _templateDirectory;
 
     /// <summary>Loads named templates from the supplied directory or the bundled C# directory.</summary>
@@ -46,11 +46,16 @@ public sealed partial class CSharpCodeGenerator
     /// Supply DTOs corresponding to named object schemas and an HttpClient with a base address ending in '/'.
     /// Inline snippets use the method arguments as variables in scope and expose typed responses as result.
     /// </remarks>
-    public async Task<CodeGenerationResult> GenerateAsync(
+    public Task<CodeGenerationResult> GenerateAsync(
         EndpointMatch endpoint,
         string? templateName = null,
         CSharpGenerationOptions? options = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        GenerateAsync(endpoint, templateName, options, null, cancellationToken);
+
+    internal async Task<CodeGenerationResult> GenerateAsync(
+        EndpointMatch endpoint, string? templateName, CSharpGenerationOptions? options,
+        CSharpTypeMapper? types, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
         cancellationToken.ThrowIfCancellationRequested();
@@ -62,7 +67,7 @@ public sealed partial class CSharpCodeGenerator
                 "Use a template name made of ASCII letters, digits, underscores, or hyphens, optionally ending in .sbn.");
         }
 
-        var (model, diagnostic) = Project(endpoint, options, includeMethodName: true);
+        var (model, diagnostic) = Project(endpoint, options, includeMethodName: true, types);
         if (model is null)
         {
             return new(null, [diagnostic!]);
@@ -79,11 +84,11 @@ public sealed partial class CSharpCodeGenerator
     }
 
     private static (CSharpTemplateContext? Model, CodeGenerationDiagnostic? Diagnostic) Project(
-        EndpointMatch endpoint, CSharpGenerationOptions? options, bool includeMethodName)
+        EndpointMatch endpoint, CSharpGenerationOptions? options, bool includeMethodName, CSharpTypeMapper? types = null)
     {
         try
         {
-            return (new CSharpProjection(endpoint.Api.Specification)
+            return (new CSharpProjection(endpoint.Api.Specification, types)
                 .Create(endpoint.Operation, options ?? new(), includeMethodName), null);
         }
         catch (NotSupportedException exception)
@@ -93,8 +98,8 @@ public sealed partial class CSharpCodeGenerator
         }
     }
 
-    private static async Task<CodeGenerationResult> RenderAsync(
-        string directory, string fileName, CSharpTemplateContext model, CancellationToken cancellationToken)
+    internal static async Task<CodeGenerationResult> RenderAsync(
+        string directory, string fileName, object model, CancellationToken cancellationToken)
     {
         string source;
         try
