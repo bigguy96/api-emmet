@@ -68,7 +68,7 @@ public sealed class SampleApiIntegrationTests
         }
     }
 
-    private static ProcessStartInfo SampleStartInfo()
+    internal static ProcessStartInfo SampleStartInfo()
     {
         var directory = Path.Combine(AppContext.BaseDirectory, "SampleApi");
         var application = Path.Combine(directory, "SampleApi.dll");
@@ -90,7 +90,7 @@ public sealed class SampleApiIntegrationTests
         return start;
     }
 
-    private static async Task<Uri> ReadAddressAsync(
+    internal static async Task<Uri> ReadAddressAsync(
         Process process, Task<string> standardError, CancellationToken token)
     {
         const string prefix = "Now listening on: ";

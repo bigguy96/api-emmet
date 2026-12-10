@@ -10,6 +10,24 @@ public sealed class CliApplicationTests
     private static readonly string Sample = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
     [Fact]
+    public async Task InspectsFileFieldsAndGeneratesTransferSupportWithDtos()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Compatibility", "imaging.yaml");
+        var inspected = await RunAsync(["inspect", "--spec", path, "post", "upload-scan"]);
+        Assert.Equal(0, inspected.ExitCode);
+        Assert.Contains("multipart/form-data", inspected.Output);
+        Assert.Contains("file  file (optional)", inspected.Output);
+        var generated = await RunAsync(["expand", "--spec", path, "api:POST:upload-scan", "--with-dtos",
+            "--request-media", "multipart/form-data", "--file-input-name", "ScanInput"]);
+        Assert.Equal(0, generated.ExitCode);
+        Assert.Contains("record ScanInput", generated.Output);
+        Assert.Contains("MultipartFormDataContent", generated.Output);
+        var invalid = await RunAsync(["expand", "--spec", path, "api:GET:download_scan", "--response-media", "application/json"]);
+        Assert.Equal(1, invalid.ExitCode);
+        Assert.Contains("media type is not declared", invalid.Error);
+    }
+
+    [Fact]
     public async Task DisplaysAuthMetadataAndGeneratesHeadersWithAnExplicitAlternative()
     {
         var path = AuthenticationGenerationTests.Fixture;

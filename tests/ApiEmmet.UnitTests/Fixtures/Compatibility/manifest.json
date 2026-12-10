@@ -78,15 +78,13 @@
         "method": "POST",
         "path": "/scans",
         "id": "upload-scan",
-        "supported": false,
-        "diagnostic": "request body has no concrete JSON media type"
+        "supported": true
       },
       {
         "method": "GET",
         "path": "/scans/latest",
         "id": "download_scan",
-        "supported": false,
-        "diagnostic": "no concrete JSON media type"
+        "supported": true
       }
     ]
   },

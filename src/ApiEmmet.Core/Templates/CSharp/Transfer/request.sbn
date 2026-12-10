@@ -1,0 +1,132 @@
+{{ body = model.transfer_body -}}
+{{ if body.formats_primitives -}}
+static string FormatApiFormValue(object? value) => value switch
+{
+    null => throw new global::System.ArgumentException("A form item cannot be null."),
+    bool flag => flag ? "true" : "false",
+    byte[] data => global::System.Convert.ToBase64String(data),
+    global::System.DateOnly date => date.ToString("yyyy-MM-dd", global::System.Globalization.CultureInfo.InvariantCulture),
+    global::System.DateTimeOffset timestamp => timestamp.ToString("O", global::System.Globalization.CultureInfo.InvariantCulture),
+    global::System.TimeOnly time => time.ToString("O", global::System.Globalization.CultureInfo.InvariantCulture),
+    global::System.TimeSpan duration => global::System.Xml.XmlConvert.ToString(duration),
+    global::System.IFormattable number => number.ToString(null, global::System.Globalization.CultureInfo.InvariantCulture),
+    _ => value.ToString() ?? string.Empty
+};
+{{ end -}}
+{{ if body.has_joined_array -}}
+static string JoinApiFormValues<T>(global::System.Collections.Generic.IEnumerable<T> values) =>
+    string.Join(",", global::System.Linq.Enumerable.Select(values, value =>
+    {
+        var text = FormatApiFormValue(value);
+        return text.Contains(',') ? throw new global::System.ArgumentException("A form item cannot contain the array delimiter.") : text;
+    }));
+{{ end -}}
+{{ if body.kind == "multipart" && body.uses_streams -}}
+static void AddApiFilePart(global::System.Net.Http.MultipartFormDataContent form, string field,
+    global::{{ model.transfer_namespace }}.ApiEmmetTransfer.{{ model.file_input_name }} file, string declaredMedia, bool allowOverride)
+{
+    global::System.ArgumentNullException.ThrowIfNull(file);
+    if (string.IsNullOrWhiteSpace(file.FileName) || file.FileName is "." or ".." ||
+        global::System.Linq.Enumerable.Any(file.FileName, character => char.IsControl(character) ||
+            character is '/' or '\\' or ':' or '"' or '<' or '>' or '|' or '?' or '*') ||
+        file.FileName.EndsWith('.') || file.FileName.EndsWith(' ') || file.FileName.Length > 255)
+    {
+        throw new global::System.ArgumentException("Supply a safe basename for the multipart file.");
+    }
+
+    var media = declaredMedia;
+    if (file.ContentType is { } chosen)
+    {
+        if (global::System.Linq.Enumerable.Any(chosen, character => character is < ' ' or > '~') ||
+            !global::System.Net.Http.Headers.MediaTypeHeaderValue.TryParse(chosen, out var candidate) ||
+            candidate.MediaType?.ToLowerInvariant() is not ({{ for media_type in model.binary_media_literals }}{{ if !for.first }} or {{ end }}{{ media_type }}{{ end }}) ||
+            !allowOverride && !candidate.Equals(global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse(declaredMedia)))
+        {
+            throw new global::System.ArgumentException("Select a concrete file media type compatible with the part declaration.");
+        }
+
+        media = candidate.ToString();
+    }
+
+    global::System.ArgumentNullException.ThrowIfNull(file.Stream);
+    if (!file.Stream.CanRead) { throw new global::System.ArgumentException("The upload stream must be readable."); }
+    var part = new global::System.Net.Http.StreamContent(
+        new global::{{ model.transfer_namespace }}.ApiEmmetTransfer.ApiEmmetUploadStream(file.Stream, {{ if body.owns_streams }}true{{ else }}false{{ end }}));
+    try
+    {
+        part.Headers.ContentType = global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse(media);
+        form.Add(part, field, file.FileName);
+    }
+    catch
+    {
+        part.Dispose();
+        throw;
+    }
+}
+{{ end -}}
+{{ capture construct -}}
+{{ if body.kind == "binary" -}}
+global::System.ArgumentNullException.ThrowIfNull(body);
+if (!body.CanRead) { throw new global::System.ArgumentException("The upload stream must be readable."); }
+request.Content = new global::System.Net.Http.StreamContent(
+    new global::{{ model.transfer_namespace }}.ApiEmmetTransfer.ApiEmmetUploadStream(body, {{ if body.owns_streams }}true{{ else }}false{{ end }}));
+request.Content.Headers.ContentType = global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ body.media_type_literal }});
+{{ else if body.kind == "text" -}}
+global::System.ArgumentNullException.ThrowIfNull(body);
+request.Content = new global::System.Net.Http.StringContent(body, global::System.Text.Encoding.UTF8,
+    global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ body.media_type_literal }}));
+{{ else -}}
+{{ if body.kind == "multipart" -}}
+var apiTransferForm = new global::System.Net.Http.MultipartFormDataContent();
+request.Content = apiTransferForm;
+{{ else -}}
+var apiTransferValues = new global::System.Collections.Generic.List<global::System.Collections.Generic.KeyValuePair<string, string>>();
+{{ end -}}
+{{ for field in body.fields -}}
+{{ if field.required && field.can_omit -}}
+if ({{ field.name }} is null) { throw new global::System.ArgumentException("A required form field was omitted."); }
+{{ end -}}
+{{ capture add -}}
+{{ if field.multiple && field.explode -}}
+foreach (var apiPart in {{ field.name }})
+{
+{{ end -}}
+{{ if field.kind == "file" -}}
+{{ if field.multiple }}    {{ end }}AddApiFilePart(apiTransferForm, {{ field.wire_literal }}, {{ if field.multiple }}apiPart{{ else }}{{ field.name }}{{ end }},
+    {{ field.media_literal }}, {{ if field.allows_runtime_media_type }}true{{ else }}false{{ end }});
+{{ else if field.kind == "json" -}}
+apiTransferForm.Add(global::System.Net.Http.Json.JsonContent.Create({{ field.name }},
+    mediaType: global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ field.media_literal }}){{ if model.uses_generated_dtos }}, options: DtoJsonOptions{{ end }}),
+    {{ field.wire_literal }});
+{{ else -}}
+{{ if field.multiple }}    {{ end }}{{ if body.kind == "form" }}apiTransferValues.Add(new({{ field.wire_literal }}, {{ else }}apiTransferForm.Add(new global::System.Net.Http.StringContent({{ end -}}
+{{ if field.multiple && !field.explode }}JoinApiFormValues({{ field.name }}){{ else }}FormatApiFormValue({{ if field.multiple }}apiPart{{ else }}{{ field.name }}{{ end }}){{ end -}}
+{{ if body.kind == "form" }}));{{ else }}, global::System.Text.Encoding.UTF8{{ if field.media_literal }},
+    global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ field.media_literal }}){{ end }}), {{ field.wire_literal }});{{ end }}
+{{ end -}}
+{{ if field.multiple && field.explode -}}
+}
+{{ end -}}
+{{ end -}}
+{{ if field.can_omit && !field.required -}}
+if ({{ field.name }} is not null)
+{
+    {{ add ~}}
+}
+{{ else -}}
+{{ add ~}}
+{{ end -}}
+{{ end -}}
+{{ if body.kind == "form" -}}
+request.Content = new global::System.Net.Http.FormUrlEncodedContent(apiTransferValues);
+{{ end -}}
+{{ end -}}
+{{ end -}}
+{{ if body.optional -}}
+if ({{ body.presence_expression }})
+{
+    {{ construct ~}}
+}
+{{ else -}}
+{{ construct ~}}
+{{ end -}}

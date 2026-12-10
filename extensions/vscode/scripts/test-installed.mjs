@@ -44,6 +44,12 @@ try {
   } finally {
     await sample.stop();
   }
+  const transfers = await startSample('transfers');
+  try {
+    await writeFile(join(workspace, 'transfers.json'), transfers.spec);
+  } finally {
+    await transfers.stop();
+  }
   await copyFile(join(repository, 'tests', 'ApiEmmet.UnitTests', 'Fixtures', 'Compatibility', 'archive.yaml'),
     join(workspace, 'archive.yaml'));
   await copyFile(join(repository, 'tests', 'ApiEmmet.UnitTests', 'Fixtures', 'Authentication.yaml'),

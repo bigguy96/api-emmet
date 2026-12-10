@@ -46,7 +46,7 @@ internal sealed class DtoDependencyResolver(
     public static IReadOnlyDictionary<string, string> AllocateNames(OpenApiSpecification specification, DtoOptions options,
         CancellationToken cancellationToken)
     {
-        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ApiClient", "ApiDtos" };
+        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ApiClient", "ApiDtos", "ApiEmmetTransfer", "ApiEmmetTransferSupport" };
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var key in specification.Schemas.Keys.Order(StringComparer.Ordinal))
         {

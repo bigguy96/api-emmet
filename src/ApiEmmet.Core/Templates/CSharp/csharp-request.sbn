@@ -8,6 +8,10 @@ if (!apiBaseAddress.IsAbsoluteUri || apiBaseAddress.Scheme != "https" ||
 }
 
 {{ end -}}
+{{ if model.response.kind == "binary" && !model.response.returns_owned -}}
+global::System.ArgumentNullException.ThrowIfNull(downloadDestination);
+if (!downloadDestination.CanWrite) { throw new global::System.ArgumentException("The download destination must be writable."); }
+{{ end -}}
 {{ if model.has_path_parameters || model.query_parameters.size > 0 -}}
 static string EncodeApiParameter(object? value)
 {
@@ -83,6 +87,9 @@ request.Content = global::System.Net.Http.Json.JsonContent.Create(body,
     mediaType: global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ model.body.media_type_literal }}){{ if model.uses_generated_dtos }}, options: DtoJsonOptions{{ end }});
 {{ end -}}
 {{ end -}}
+{{ if model.transfer_request_code }}
+{{ model.transfer_request_code ~}}
+{{ end -}}
 {{ if model.header_code }}
 {{ model.header_code ~}}
 {{ end -}}
@@ -102,7 +109,7 @@ if (authenticate is not null)
 {{ end -}}
 
 {{ if model.authentication.uses_credential_provider -}}
-using var apiClient = new global::System.Net.Http.HttpClient(new global::System.Net.Http.SocketsHttpHandler
+{{ if !model.response.returns_owned }}using {{ end }}var apiClient = new global::System.Net.Http.HttpClient(new global::System.Net.Http.SocketsHttpHandler
 {
     AllowAutoRedirect = false,
     UseCookies = false,
@@ -129,18 +136,44 @@ static async global::System.Threading.Tasks.Task<global::System.Net.Http.HttpRes
     }
 }
 
-using var response = await SendApiRequest(apiClient, request, cancellationToken).ConfigureAwait(false);
+{{ end -}}
+{{ if model.response.returns_owned }}
+{{ model.response.type }} result;
+global::System.Net.Http.HttpResponseMessage? apiTransferResponse = null;
+try
+{
+{{ end -}}
+{{ capture read_response -}}
+{{ if model.authentication.uses_credential_provider -}}
+{{ if !model.response.returns_owned }}using {{ end }}var response = {{ if model.response.returns_owned }}apiTransferResponse = {{ end }}await SendApiRequest(apiClient, request, cancellationToken).ConfigureAwait(false);
 if (!response.IsSuccessStatusCode)
 {
     throw new global::System.Net.Http.HttpRequestException("The authenticated API request returned an unsuccessful status.",
         null, response.StatusCode);
 }
 {{ else -}}
-using var response = await httpClient.SendAsync(request,
+{{ if !model.response.returns_owned }}using {{ end }}var response = {{ if model.response.returns_owned }}apiTransferResponse = {{ end }}await httpClient.SendAsync(request,
     global::System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+{{ if model.response.is_transfer || model.transfer_body -}}
+if (!response.IsSuccessStatusCode)
+{
+    throw new global::System.Net.Http.HttpRequestException("The API returned an unsuccessful status.", null, response.StatusCode);
+}
+{{ else -}}
 response.EnsureSuccessStatusCode();
 {{ end -}}
-{{ if model.response.has_body }}
+{{ end -}}
+{{ if model.transfer_response_code }}
+{{ model.transfer_response_code ~}}
+{{ end -}}
+{{ if model.response.has_body && !model.response.is_transfer }}
+{{ if !model.validate_response_media -}}
+if ({{ if model.response.condition_for_empty_response }}!({{ model.response.condition_for_empty_response }}) && {{ end }}response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant()
+    is ({{ for media_type in model.binary_media_literals }}{{ if !for.first }} or {{ end }}{{ media_type }}{{ end }}))
+{
+    throw new global::System.Net.Http.HttpRequestException("The API returned binary content for a JSON response.");
+}
+{{ end -}}
 {{ if model.authentication.uses_credential_provider -}}
 static async global::System.Threading.Tasks.Task<T?> ReadApiResponse<T>(global::System.Net.Http.HttpContent content,
     global::System.Text.Json.JsonSerializerOptions? options, global::System.Threading.CancellationToken token)
@@ -174,4 +207,27 @@ static async global::System.Threading.Tasks.Task<T?> ReadApiResponse<T>(global::
         response.Content, {{ if model.uses_generated_dtos }}options: DtoJsonOptions, {{ end }}cancellationToken: cancellationToken).ConfigureAwait(false)){{ if model.response.reject_null }}
     ?? throw new global::System.Text.Json.JsonException("The response body was null."){{ end }};
 {{ end -}}
+{{ end -}}
+{{ if model.response.returns_owned -}}
+if (result is not null)
+{
+    apiTransferResponse = null;
+{{ if model.authentication.uses_credential_provider -}}
+    apiClient = null!;
+{{ end -}}
+}
+{{ end -}}
+{{ end -}}
+{{ if model.response.returns_owned -}}
+    {{ read_response ~}}
+}
+finally
+{
+    apiTransferResponse?.Dispose();
+{{ if model.authentication.uses_credential_provider -}}
+    apiClient?.Dispose();
+{{ end -}}
+}
+{{ else -}}
+{{ read_response ~}}
 {{ end -}}

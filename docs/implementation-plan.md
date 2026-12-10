@@ -104,7 +104,8 @@ Implement one phase at a time. Each phase adds unit tests for the components it 
 | 8. VS Code extension | The client implements trusted-workspace specification management, endpoint browsing, C# completions, and preview and expansion over stdio. Live testing covers all 27 SampleApi operations. The integration report records the editor checks, stabilized behavior, and VSIX entry criteria. [VS Code extension guide](vscode-extension.md) · [Integration validation](vscode-validation-report.md) |
 | 9. Automatic C# DTOs | Resolve dependency graphs and render DTOs with Core's shared C# projection. Expose schemas and combined service generation through the CLI, existing stdio protocol, and VS Code. Validate compiled output, JSON round-trips, and local VSIX installation. [DTO guide](dto-generation.md) · [DTO validation](dto-validation-report.md) |
 | 10. Header and authentication generation | Project safe simple-style headers and effective security in Core. Support asynchronous application credentials, explicit alternatives, and transport policy, with CLI, RPC, and editor options. Validate generated requests with mocked handlers and the installed VSIX. [Authentication guide](authentication.md) · [Validation](authentication-validation-report.md) |
-| 11. Visual Studio extension | Build a Visual Studio client against protocol v1 after validating the IDE-specific trust, installation, and insertion workflows. |
+| 11. File transfers | Resolve media types in Core, stream binary bodies and downloads, and integrate multipart, forms and text with JSON DTOs, authentication, and headers. Validate with mocked HTTP, live SHA-256 checks and a packaged VS Code client. [Media types](media-type-support.md) · [Validation](file-transfer-validation-report.md) |
+| 12. Visual Studio extension | Build a Visual Studio client against protocol v1 after validating the IDE-specific trust, installation, and insertion workflows. |
 
 ## Architectural risks
 

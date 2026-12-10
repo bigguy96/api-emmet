@@ -39,7 +39,13 @@ public sealed record ApiRequestBody(string? Description, bool Required, IReadOnl
 // StatusCode can also be a range such as "2XX" or the fallback "default".
 public sealed record ApiResponse(string StatusCode, string? Description, IReadOnlyList<ApiMediaType> Content);
 
-public sealed record ApiMediaType(string ContentType, ApiSchema? Schema);
+public sealed record ApiMediaType(string ContentType, ApiSchema? Schema)
+{
+    public IReadOnlyDictionary<string, ApiPartEncoding> Encoding { get; init; } =
+        new Dictionary<string, ApiPartEncoding>();
+}
+
+public sealed record ApiPartEncoding(string? ContentType, string? Style, bool? Explode, bool UnsupportedOptions);
 
 public enum ApiSchemaType { Null, Boolean, Integer, Number, String, Object, Array }
 
@@ -52,6 +58,8 @@ public sealed record ApiSchema
         new Dictionary<string, JsonElement>().AsReadOnly();
     public IReadOnlyList<ApiSchemaType> Types { get; init; } = [];
     public string? Format { get; init; }
+    public string? ContentEncoding { get; init; }
+    public string? ContentMediaType { get; init; }
     public string? Description { get; init; }
     public ApiSchema? Items { get; init; }
     public IReadOnlyDictionary<string, ApiSchema> Properties { get; init; } =

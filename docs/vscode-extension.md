@@ -83,6 +83,12 @@ Use **Inspect Endpoint** to read effective headers, required scopes, available s
 
 Abbreviation expansion and autocomplete retain their existing syntax and use the callback strategy by default. The editor sends strategy, alternative index, and header options to the server. The generated application supplies credentials through its own provider or configured HTTP client. [Authentication workflows](authentication.md) · [Header serialization](header-parameters.md)
 
+## File transfers in the editor
+
+**Browse Endpoints** identifies file upload and download operations. Inspection shows multipart fields, file arrays, required fields, supported request and response media types, and diagnostics. **Preview Generated Code** and **Generate Method with DTOs** offer media choices, upload stream ownership, download output, and response metadata where applicable.
+
+Standalone upload or owned-download snippets can ask the user to preview a generated support file. Keep one copy of that file alongside the calling project, or use combined output to generate the support types with the DTOs. Abbreviations continue to expand with default options when the declared media are compatible. Use preview for ambiguous media choices. The generated application's caller selects source and destination streams. [Media types](media-type-support.md)
+
 ## Security and troubleshooting
 
 - In Restricted Mode, **Show Output** is available. Trust the workspace before using the backend, autocomplete, or configured specifications.

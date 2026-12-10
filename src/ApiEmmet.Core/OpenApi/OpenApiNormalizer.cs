@@ -179,7 +179,14 @@ internal sealed class OpenApiNormalizer(
     private ApiMediaType[] MapContent(IDictionary<string, IOpenApiMediaType>? content, string pointer) =>
         content?.Where(pair => CheckReference(pair.Value, $"{pointer}/{EscapePointerSegment(pair.Key)}"))
             .Select(pair => new ApiMediaType(pair.Key,
-                MapSchema(pair.Value.Schema, $"{pointer}/{EscapePointerSegment(pair.Key)}/schema")))
+                MapSchema(pair.Value.Schema, $"{pointer}/{EscapePointerSegment(pair.Key)}/schema"))
+            {
+                Encoding = (pair.Value.Encoding?.ToDictionary(item => item.Key, item => new ApiPartEncoding(
+                    item.Value.ContentType, item.Value.Style?.ToString(), item.Value.Explode,
+                    item.Value.AllowReserved == true || item.Value.Headers?.Count > 0 ||
+                    item.Value.Encoding?.Count > 0 || item.Value.ItemEncoding is not null ||
+                    item.Value.PrefixEncoding?.Count > 0), StringComparer.Ordinal) ?? []).AsReadOnly()
+            })
             .ToArray() ?? [];
 
     private ApiSecurityAlternative[] MapSecurity(
@@ -280,6 +287,8 @@ internal sealed class OpenApiNormalizer(
         {
             Types = MapTypes(schema.Type),
             Format = schema.Format,
+            ContentEncoding = (schema as IOpenApiSchemaMissingProperties)?.ContentEncoding,
+            ContentMediaType = (schema as IOpenApiSchemaMissingProperties)?.ContentMediaType,
             Description = (schema as IOpenApiDescribedElement)?.Description,
             Items = MapSchema(schema.Items, $"{pointer}/items"),
             Properties = (schema.Properties?.ToDictionary(pair => pair.Key,

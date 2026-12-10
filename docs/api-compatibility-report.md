@@ -1,6 +1,8 @@
 
 # API Emmet API compatibility report
 
+The later file-transfer phase extends the Imaging Station coverage with file-backed multipart request generation and TIFF downloads. The compatibility tests now compile both templates for those operations. [File-transfer validation](file-transfer-validation-report.md)
+
 ## Summary
 
 API Emmet discovered and generated code for unrelated specifications without running SampleApi. The compatibility suite covers OpenAPI 3.0.3, OpenAPI 3.1.0, and Swagger 2.0 in JSON and YAML. It exercised Core, the CLI, the real JSON-RPC backend, and an isolated VS Code Development Host. In the editor, new specifications became searchable and expandable after a workspace settings update and **Reload Specifications**, within the same extension session.

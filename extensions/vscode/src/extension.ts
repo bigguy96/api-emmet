@@ -71,6 +71,18 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   };
 
+  const offerSupport = (files: readonly { fileName: string; code: string }[] | undefined) => {
+    const support = files?.[0];
+    if (support) {
+      void vscode.window.showInformationMessage('This code uses ' + support.fileName + '.', 'Preview Support File')
+        .then(action => {
+          if (action === 'Preview Support File') {
+            void openPreview('.cs', 'Transfer-Support', support.code).catch(report);
+          }
+        });
+    }
+  };
+
   const report = (error: unknown) => {
     if (error instanceof RequestCanceled || error instanceof vscode.CancellationError) {
       return;
@@ -249,6 +261,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }, signal));
       await openPreview('.cs', 'Generated', result.code);
       showDiagnostics(result.diagnostics);
+      offerSupport(result.supportFiles);
       if (target && await vscode.window.showInformationMessage(
         'Insert the previewed code at the original C# cursor?', { modal: true }, 'Insert Code') === 'Insert Code') {
         if (target.editor.document.isClosed || target.editor.document.version !== target.version) {
@@ -286,6 +299,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }, AbortSignal.any([signal, editorSignal]));
     }));
     showDiagnostics(result.diagnostics);
+    offerSupport(result.supportFiles);
   };
 
   register('expandAbbreviation', async () => {

@@ -66,6 +66,16 @@ Endpoint summaries include `generation.supported` and `generation.diagnostics`. 
 
 The `template` parameter overrides a template embedded in the abbreviation. If both are omitted, the server uses `csharp-service`. Select names from `template/list`. A separate `alias` may scope an unqualified abbreviation and must agree with an alias already in the abbreviation.
 
+### File transfer capability
+
+Servers advertising `capabilities.fileTransferGeneration: true` include `upload` and `download` flags in endpoint summaries and `transfer` in request and response media entries from `endpoint/inspect`. Media entries describe their `kind`, `supported` status, optional `diagnostic`, and form `fields` with requiredness, collection information, and part media types. Schema metadata includes declared content encoding and content media type when present. Inspection also lists supported ownership and download strategies.
+
+Method `generationOptions` accept `requestMediaType`, `responseMediaType`, `streamOwnership` (`preserve` or `transfer`), `downloadStrategy` (`destination` or `owned`), `includeDownloadMetadata`, and `fileInputName`. Existing method expansion returns its source in `code` and an optional `supportFiles` array containing the companion filename and source. Combined DTO expansion puts all generated source in its existing `files` array. These fields contain C# source and metadata. The RPC connection does not carry file contents.
+
+~~~json
+{"jsonrpc":"2.0","id":13,"method":"abbreviation/expand","params":{"abbreviation":"api:transfers:GET:DownloadPdf:csharp-service","generationOptions":{"responseMediaType":"application/pdf","downloadStrategy":"owned","includeDownloadMetadata":true}}}
+~~~
+
 ### Header and authentication capability
 
 Servers advertising `capabilities.authenticationGeneration: true` support `security/list` and method generation options. `endpoint/inspect` includes effective header parameters and each security alternative's zero-based `index`, `anonymous`, `providerSupported`, `requirements`, and `diagnostics`. Requirements contain scheme IDs and required scopes. Security catalogs include OAuth authorization and token URLs with sensitive URI parts removed.

@@ -141,8 +141,40 @@ exports.run = async () => {
       });
       assert.match(authenticated.code, /AllowAutoRedirect = false/u);
       assert.match(authenticated.code, /x-correlation-id/u);
+      assert.match(authenticated.code, /binary content for a JSON response/u);
       assert.doesNotMatch(authenticated.code, /X-Trace|SYNTHETIC_/u);
       checks.push('native header and authentication strategy and alternative pickers with bundled DTO generation');
+      await session.load({ alias: 'transfers', path: join(vscode.workspace.workspaceFolders[0].uri.fsPath,
+        'transfers.json') }, async () => false);
+      const transfer = await session.request('endpoint/inspect',
+        { alias: 'transfers', method: 'GET', operationId: 'DownloadAlternative' });
+      assert.equal(transfer.endpoint.download, true);
+      const choices = pickGenerationOptions(transfer);
+      await selectQuickPick(1);
+      await selectQuickPick(1);
+      await selectQuickPick(0);
+      const transferOptions = await Promise.race([choices, delay(8000, null, { ref: false })]);
+      assert.equal(transferOptions?.responseMediaType, 'application/pdf');
+      assert.equal(transferOptions?.downloadStrategy, 'owned');
+      const download = await session.request('abbreviation/expand', {
+        abbreviation: 'api:transfers:GET:DownloadAlternative:csharp-service', generationOptions: transferOptions
+      });
+      assert.match(download.code, /ReadAsStreamAsync/u);
+      assert.equal(download.supportFiles[0].fileName, 'ApiEmmetTransferSupport.cs');
+      checks.push('native media-type, download-strategy and metadata pickers with bundled transfer support');
+      const rejectedMedia = join(vscode.workspace.workspaceFolders[0].uri.fsPath, 'rejected-media.json');
+      await writeFile(rejectedMedia, JSON.stringify({
+        openapi: '3.1.0', info: { title: 'Transfer safety', version: '1' }, paths: {
+          '/restricted': { get: { operationId: 'ReadRestricted', responses: {
+            200: { description: 'Transfer', content: { 'application/pdf; token=SYNTHETIC_MEDIA_SECRET': {} } }
+          } } }
+        }
+      }));
+      await session.load({ alias: 'rejected', path: rejectedMedia }, async () => false);
+      const restricted = await session.request('endpoint/inspect', { alias: 'rejected', method: 'GET', operationId: 'ReadRestricted' });
+      assert.equal(restricted.endpoint.generation.supported, false);
+      assert.doesNotMatch(JSON.stringify(restricted), /SYNTHETIC_MEDIA_SECRET/u);
+      checks.push('bundled media diagnostics mask credential parameters');
       const url = process.env.API_EMMET_TEST_REMOTE_URL;
       if (url) {
         const source = { alias: 'remote', url };

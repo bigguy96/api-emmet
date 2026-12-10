@@ -95,7 +95,7 @@ internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> sc
             ApiSchemaType.Boolean => new("bool"),
             ApiSchemaType.Integer => new(schema.Format == "int64" ? "long" : "int"),
             ApiSchemaType.Number => new(schema.Format switch { "float" => "float", "decimal" => "decimal", _ => "double" }),
-            ApiSchemaType.String => MapString(schema.Format),
+            ApiSchemaType.String => MapString(schema.ContentEncoding == "base64" ? "byte" : schema.Format),
             ApiSchemaType.Array => MapArray(schema),
             ApiSchemaType.Object => MapObject(schema, projectModel is null ? modelName : null),
             _ => JsonValue

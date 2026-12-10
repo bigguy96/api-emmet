@@ -158,9 +158,9 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
         var alias = apiName ?? AliasFromTitle(specification.Title);
         if (arguments.Command is Command.Dto or Command.DtoAll || schemaAbbreviation)
         {
-            if (schemaAbbreviation && CliArguments.AuthenticationOptions.Any(arguments.Flag))
+            if (schemaAbbreviation && CliArguments.AuthenticationOptions.Concat(CliArguments.TransferOptions).Any(arguments.Flag))
             {
-                throw new CliUsageException("Authentication and header options apply to generated methods.");
+                throw new CliUsageException("Authentication, header, and transfer options apply to generated methods.");
             }
 
             var schemaName = abbreviation;
@@ -205,8 +205,8 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
             return await WriteDtoResultAsync(resultWithDtos, arguments, cancellationToken);
         }
 
-        if (arguments.Options.Keys.Any(option => option is not ("--api-name" or "--spec" or "--template" or "--template-dir" or "--output" or "--overwrite") &&
-            !CliArguments.AuthenticationOptions.Contains(option)))
+        if (arguments.Options.Keys.Any(option => option is not ("--api-name" or "--spec" or "--template" or "--template-dir" or "--output" or "--overwrite" or "--output-dir") &&
+            !CliArguments.AuthenticationOptions.Contains(option) && !CliArguments.TransferOptions.Contains(option)))
         {
             throw new CliUsageException("Use --with-dtos to configure DTO output for an endpoint.");
         }
@@ -223,6 +223,23 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
             }
 
             return 1;
+        }
+
+        if (arguments.Option("--output-dir") is not null)
+        {
+            GeneratedDtoFile[] files = result.SupportFile is { } support ? [new("ApiRequest.cs", code), support] :
+                [new("ApiRequest.cs", code)];
+            return await WriteDtoResultAsync(new(files, []), arguments, cancellationToken);
+        }
+
+        if (result.SupportFile is not null)
+        {
+            if (arguments.Option("--output") is not null)
+            {
+                throw new CliUsageException("Use --output-dir to save both the generated code and its transfer support file.");
+            }
+
+            error.WriteLine("This code uses ApiEmmetTransferSupport.cs. Use --output-dir to save both files.");
         }
 
         if (arguments.Option("--output") is { } path)
@@ -413,7 +430,13 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
         {
             AuthenticationAlternative = alternative,
             CredentialProviderName = arguments.Option("--credential-provider") ?? "getCredential",
-            IncludeOptionalHeaders = !arguments.Flag("--omit-optional-headers")
+            IncludeOptionalHeaders = !arguments.Flag("--omit-optional-headers"),
+            RequestMediaType = arguments.Option("--request-media"),
+            ResponseMediaType = arguments.Option("--response-media"),
+            StreamOwnership = ReadEnum(arguments, "--stream-ownership", TransferStreamOwnership.Preserve),
+            DownloadStrategy = ReadEnum(arguments, "--download", DownloadStrategy.Destination),
+            IncludeDownloadMetadata = arguments.Flag("--download-metadata"),
+            FileInputName = arguments.Option("--file-input-name") ?? "UploadFile"
         };
     }
 

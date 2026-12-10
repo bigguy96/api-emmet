@@ -1,0 +1,64 @@
+public static class ApiEmmetTransfer
+{
+{{ capture declarations -}}
+public sealed record {{ model.file_input_name }}(global::System.IO.Stream Stream, string FileName, string? ContentType = null);
+
+public sealed class ApiEmmetDownload : global::System.IDisposable
+{
+    private readonly global::System.Net.Http.HttpResponseMessage response;
+    private readonly global::System.Net.Http.HttpClient? client;
+
+    internal ApiEmmetDownload(global::System.Net.Http.HttpResponseMessage response, global::System.IO.Stream stream,
+        global::System.Net.Http.HttpClient? client, string? mediaType, long? contentLength, string? fileName)
+    {
+        this.response = response;
+        this.client = client;
+        Stream = stream;
+        MediaType = mediaType;
+        ContentLength = contentLength;
+        FileName = fileName;
+    }
+
+    public global::System.IO.Stream Stream { get; }
+    public string? MediaType { get; }
+    public long? ContentLength { get; }
+    public string? FileName { get; }
+
+    public void Dispose()
+    {
+        try { response.Dispose(); }
+        finally { client?.Dispose(); }
+    }
+}
+internal sealed class ApiEmmetUploadStream(global::System.IO.Stream source, bool ownsSource) : global::System.IO.Stream
+{
+    private bool disposed;
+    public override bool CanRead => source.CanRead;
+    public override bool CanSeek => false;
+    public override bool CanWrite => false;
+    public override long Length => throw new global::System.NotSupportedException();
+    public override long Position { get => throw new global::System.NotSupportedException(); set => throw new global::System.NotSupportedException(); }
+    public override int Read(byte[] buffer, int offset, int count) => source.Read(buffer, offset, count);
+    public override int Read(global::System.Span<byte> buffer) => source.Read(buffer);
+    public override global::System.Threading.Tasks.Task<int> ReadAsync(byte[] buffer, int offset, int count,
+        global::System.Threading.CancellationToken cancellationToken) => source.ReadAsync(buffer, offset, count, cancellationToken);
+    public override global::System.Threading.Tasks.ValueTask<int> ReadAsync(global::System.Memory<byte> buffer,
+        global::System.Threading.CancellationToken cancellationToken = default) => source.ReadAsync(buffer, cancellationToken);
+    public override void Flush() => throw new global::System.NotSupportedException();
+    public override long Seek(long offset, global::System.IO.SeekOrigin origin) => throw new global::System.NotSupportedException();
+    public override void SetLength(long value) => throw new global::System.NotSupportedException();
+    public override void Write(byte[] buffer, int offset, int count) => throw new global::System.NotSupportedException();
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !disposed)
+        {
+            disposed = true;
+            if (ownsSource) { source.Dispose(); }
+        }
+        base.Dispose(disposing);
+    }
+}
+{{ end -}}
+    {{ declarations ~}}
+}

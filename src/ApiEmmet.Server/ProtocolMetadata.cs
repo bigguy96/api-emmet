@@ -15,20 +15,31 @@ internal static class ProtocolMetadata
     {
         token.ThrowIfCancellationRequested();
         var reason = generator.CheckSupport(endpoint, options);
+        var operation = endpoint.Operation;
+        var media = new MediaTypeResolver(endpoint.Api.Specification.Schemas);
+        var upload = operation.RequestBody?.Content.Any(item =>
+        {
+            var capability = media.Describe(item, request: true);
+            return capability.Supported && (capability.Kind == ApiMediaKind.Binary || capability.Fields.Any(part => part.Kind == "file"));
+        }) == true;
+        var download = operation.Responses.Where(response => MediaTypeResolver.IsSuccess(response.StatusCode))
+            .SelectMany(response => response.Content).Any(item =>
+                media.Describe(item, request: false) is { Supported: true, Kind: ApiMediaKind.Binary });
         return new(Identity(endpoint), endpoint.Operation.Summary, endpoint.Operation.Tags,
-            new(reason is null, reason is null ? [] : [Diagnostic(reason)]));
+            new(reason is null, reason is null ? [] : [Diagnostic(reason)]), upload, download);
     }
 
     public static EndpointInspectResponse Inspect(
         EndpointMatch endpoint, CSharpCodeGenerator generator, CancellationToken token)
     {
         var operation = endpoint.Operation;
+        var media = new MediaTypeResolver(endpoint.Api.Specification.Schemas);
         return new(Summarize(endpoint, generator, token), operation.Description,
             operation.Parameters.Select(parameter => new ParameterMetadata(parameter.Name, Name(parameter.Location),
                 parameter.Required, parameter.Style, parameter.Explode, Schema(parameter.Schema), Media(parameter.Content))).ToArray(),
-            operation.RequestBody is { } body ? new(body.Required, Media(body.Content)) : null,
+            operation.RequestBody is { } body ? new(body.Required, Media(body.Content, media, request: true)) : null,
             operation.Responses.Select(response => new ResponseMetadata(response.StatusCode, response.Description,
-                Media(response.Content))).ToArray(),
+                Media(response.Content, media))).ToArray(),
             AuthenticationResolver.Resolve(endpoint).Select(alternative => new AuthenticationAlternative(
                 alternative.Requirements.Select(item => new AuthenticationRequirement(item.Scheme.Id,
                     item.Scheme.Type, item.Scheme.Scheme, item.Scheme.Name,
@@ -36,7 +47,7 @@ internal static class ProtocolMetadata
                     item.Scheme.Kind, item.Scheme.BearerFormat)).ToArray(), alternative.Index, alternative.Anonymous,
                 alternative.ProviderSupported, alternative.ProviderDiagnostics.Select(message =>
                     new RpcDiagnostic("unsupportedAuthentication", "error", message)).ToArray())).ToArray(),
-            AuthenticationResolver.Strategies);
+            AuthenticationResolver.Strategies, Enum.GetValues<DownloadStrategy>(), Enum.GetValues<TransferStreamOwnership>());
     }
 
     public static RpcDiagnostic Diagnostic(OpenApiParseDiagnostic diagnostic) =>
@@ -49,9 +60,11 @@ internal static class ProtocolMetadata
     public static string Name<T>(T value) where T : struct, Enum =>
         JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
 
-    private static MediaMetadata[] Media(IReadOnlyList<ApiMediaType> content) =>
-        content.Select(media => new MediaMetadata(media.ContentType, Schema(media.Schema))).ToArray();
+    private static MediaMetadata[] Media(IReadOnlyList<ApiMediaType> content, MediaTypeResolver? resolver = null, bool request = false) =>
+        content.Select(media => new MediaMetadata(MediaTypeResolver.DisplayContentType(media.ContentType), Schema(media.Schema),
+            resolver?.Describe(media, request))).ToArray();
 
     private static SchemaMetadata? Schema(ApiSchema? schema) =>
-        schema is null ? null : new(schema.Reference, schema.Types.Select(Name).ToArray(), schema.Format);
+        schema is null ? null : new(schema.Reference, schema.Types.Select(Name).ToArray(), schema.Format,
+            schema.ContentEncoding, schema.ContentMediaType);
 }

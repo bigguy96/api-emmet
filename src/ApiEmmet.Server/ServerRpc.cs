@@ -226,7 +226,8 @@ internal sealed partial class ServerRpc(ServerOptions options, SpecificationLoad
             throw RpcErrors.Failure("generationFailed", "C# generation failed.", generationDiagnostics);
         }
 
-        return new(code, template!, ProtocolMetadata.Identity(match), generationDiagnostics);
+        return new(code, template!, ProtocolMetadata.Identity(match), generationDiagnostics,
+            SupportFiles: result.SupportFile is { } file ? [file] : null);
     }
 
     [JsonRpcMethod("template/list")]

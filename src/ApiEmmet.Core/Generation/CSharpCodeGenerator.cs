@@ -97,14 +97,46 @@ public sealed partial class CSharpCodeGenerator
             model = model with { ProviderCode = provider.Code };
         }
 
+        var transferDirectory = Path.Combine(BundledDirectory, "Transfer");
+        if (model.TransferBody is not null)
+        {
+            var transfer = await RenderAsync(transferDirectory, "request.sbn", model, cancellationToken).ConfigureAwait(false);
+            if (!transfer.Success) { return transfer; }
+            model = model with { TransferRequestCode = transfer.Code };
+        }
+
+        if (model.Response.IsTransfer || model.ValidateResponseMedia)
+        {
+            var transfer = await RenderAsync(transferDirectory, "response.sbn", model, cancellationToken).ConfigureAwait(false);
+            if (!transfer.Success) { return transfer; }
+            model = model with { TransferResponseCode = transfer.Code };
+        }
+
         var request = await RenderAsync(BundledDirectory, RequestTemplate, model, cancellationToken).ConfigureAwait(false);
         if (!request.Success)
         {
             return request;
         }
 
-        return await RenderAsync(_templateDirectory, $"{stem}.sbn", model with { RequestCode = request.Code },
+        var result = await RenderAsync(_templateDirectory, $"{stem}.sbn", model with { RequestCode = request.Code },
             cancellationToken).ConfigureAwait(false);
+        result = result with
+        {
+            UsesJsonOptions = model.UsesGeneratedDtos && (model.Body is not null ||
+                model.Response is { IsTransfer: false, HasBody: true } ||
+                model.TransferBody?.Fields.Any(part => part.Kind == "json") == true)
+        };
+        if (!result.Success || !model.UsesTransferSupport)
+        {
+            return result;
+        }
+
+        var support = await RenderAsync(transferDirectory, "support.sbn", model, cancellationToken).ConfigureAwait(false);
+        return support.Success ? result with
+        {
+            SupportDeclarations = support.Code,
+            SupportFile = new("ApiEmmetTransferSupport.cs", $"#nullable enable\n\nnamespace {model.TransferNamespace};\n\n{support.Code}")
+        } : support;
     }
 
     private static (CSharpTemplateContext? Model, CodeGenerationDiagnostic? Diagnostic) Project(

@@ -27,6 +27,19 @@ dotnet run --project src/ApiEmmet.Cli -- expand --spec tests/ApiEmmet.UnitTests/
 
 [DTO workflow and options](docs/dto-generation.md) · [C# schema mappings](docs/schema-type-mapping.md) · [DTO validation](docs/dto-validation-report.md)
 
+## Generate file transfers
+
+API Emmet generates multipart and raw binary uploads, URL-encoded forms, text requests, and streaming downloads. Choose media types and transfer options in **Preview Generated Code** or **Generate Method with DTOs**. The generated application supplies streams and decides where downloaded bytes go.
+
+Run SampleApi and use its printed address to load `/openapi/transfers.json`. For example:
+
+~~~sh
+dotnet run --project src/ApiEmmet.Cli -- expand --spec http://localhost:5000/openapi/transfers.json api:POST:UploadDocument --with-dtos
+dotnet run --project src/ApiEmmet.Cli -- expand --spec http://localhost:5000/openapi/transfers.json api:GET:DownloadPdf --download-metadata --with-dtos
+~~~
+
+[File uploads](docs/file-uploads.md) · [File downloads](docs/file-downloads.md) · [Media types](docs/media-type-support.md) · [Transfer validation](docs/file-transfer-validation-report.md)
+
 ## Generate headers and authentication
 
 API Emmet generates required and optional header arguments from the specification. In VS Code, select **Preview Generated Code** or **Generate Method with DTOs** to choose header and authentication options. Use **Inspect Endpoint** to see effective security alternatives and OAuth scopes.

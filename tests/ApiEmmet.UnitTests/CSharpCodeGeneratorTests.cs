@@ -417,7 +417,7 @@ public sealed class CSharpCodeGeneratorTests
     private static HttpClient Client(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) =>
         new(new StubHandler(send)) { BaseAddress = new Uri("https://example.invalid/base/") };
 
-    internal static CompiledCode Compile(string methods, string dtos = "")
+    internal static CompiledCode Compile(string methods, string dtos = "", IReadOnlyList<string>? companions = null)
     {
         var source = $$"""
             using System;
@@ -430,7 +430,7 @@ public sealed class CSharpCodeGeneratorTests
             {{methods}}
             }
             """;
-        return CompileDocuments([source]);
+        return CompileDocuments([source, .. companions ?? []]);
     }
 
     internal static CompiledCode CompileDocuments(IEnumerable<string> sources)

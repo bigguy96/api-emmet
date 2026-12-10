@@ -39,6 +39,13 @@ internal static class CliHelp
               --auth-alternative <n> Zero-based index from inspect for CredentialProvider.
               --credential-provider <name>  Name the generated provider parameter.
               --omit-optional-headers       Generate only required header parameters.
+              --request-media <type>       Select a request media type shown by inspect.
+              --response-media <type>      Select a successful response media type.
+              --stream-ownership <mode>    Preserve (default) or Transfer upload streams.
+              --download <mode>            Destination (default) or Owned for binary responses.
+              --download-metadata          Include media type, length, and filename metadata.
+              --file-input-name <name>     Name the generated multipart file input type.
+              --output-dir <dir>           Save code and any required companion support file.
 
             See dto --help for DTO generation options.
             """,

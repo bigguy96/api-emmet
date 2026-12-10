@@ -13,6 +13,37 @@ public sealed class ServerProtocolTests
     private static readonly string SampleSpec = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
     [Fact]
+    public async Task ExposesTransferMetadataAndReturnsSupportSourceWithoutFileData()
+    {
+        await using var server = new ServerProcess();
+        var rpc = server.Client;
+        var initialized = Result(await rpc.CallAsync("initialize", new { protocolVersion = 1 }));
+        Assert.True(initialized.GetProperty("capabilities").GetProperty("fileTransferGeneration").GetBoolean());
+        Result(await rpc.CallAsync("api/load", new
+        {
+            alias = "scans", path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Compatibility", "imaging.yaml")
+        }));
+        var inspected = Result(await rpc.CallAsync("endpoint/inspect",
+            new { alias = "scans", method = "POST", operationId = "upload-scan" }));
+        Assert.True(inspected.GetProperty("endpoint").GetProperty("upload").GetBoolean());
+        var field = inspected.GetProperty("requestBody").GetProperty("content")[0].GetProperty("transfer").GetProperty("fields")[0];
+        Assert.Equal("file", field.GetProperty("kind").GetString());
+        Assert.False(field.GetProperty("required").GetBoolean());
+        var generated = Result(await rpc.CallAsync("abbreviation/expand", new
+        {
+            abbreviation = "api:scans:GET:download_scan:csharp-inline",
+            generationOptions = new { responseMediaType = "image/tiff", downloadStrategy = "owned", includeDownloadMetadata = true }
+        }));
+        Assert.Contains("ReadAsStreamAsync", generated.GetProperty("code").GetString());
+        Assert.Equal("ApiEmmetTransferSupport.cs", generated.GetProperty("supportFiles")[0].GetProperty("fileName").GetString());
+        Assert.True(Result(await rpc.CallAsync("endpoint/inspect",
+            new { alias = "scans", method = "GET", operationId = "download_scan" }))
+            .GetProperty("endpoint").GetProperty("download").GetBoolean());
+        await server.AssertShutdownAsync();
+        Assert.Empty(await server.Stderr);
+    }
+
+    [Fact]
     public async Task NegotiatesAuthenticationMetadataAndGenerationOptionsOverStdio()
     {
         await using var server = new ServerProcess();

@@ -43,6 +43,20 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 });
+builder.Services.AddOpenApi("transfers", options =>
+{
+    options.ShouldInclude = description => description.GroupName == "transfers";
+    options.AddOperationTransformer((operation, _, _) =>
+    {
+        TransferExamples.Describe(operation);
+        return Task.CompletedTask;
+    });
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        TransferExamples.DescribeSecurity(document);
+        return Task.CompletedTask;
+    });
+});
 
 var app = builder.Build();
 
@@ -58,5 +72,6 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+TransferExamples.Map(app);
 
 app.Run();

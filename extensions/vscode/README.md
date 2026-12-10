@@ -13,4 +13,6 @@ Use **API Emmet: Generate DTO** to pick a model, or **Generate Method with DTOs*
 
 Use **Inspect Endpoint** to view headers, security alternatives, and OAuth scopes. **Preview Generated Code** and **Generate Method with DTOs** offer header and authentication choices for the generated application.
 
+For upload and download endpoints, preview can also select media types, stream ownership, and download output. The generated application supplies the streams. Standalone code can include a companion transfer support file.
+
 See the [installation guide](https://github.com/bigguy96/api-emmet/blob/main/docs/installation.md) for prerequisites, installation, and uninstall steps.

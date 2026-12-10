@@ -10,7 +10,8 @@ Both automatic DTOs and generated request and response signatures use Core's C# 
 | `date`, `date-time` | `DateOnly` for a calendar date, `DateTimeOffset` for an instant with offset |
 | `time`, `duration`, `uuid` | `TimeOnly`, `TimeSpan`, `Guid` |
 | `string` with `byte` | `byte[]` serialized as a base64 JSON string |
-| Raw `binary` | Diagnostic. Upload and download handling is outside this generation phase. |
+| JSON string with `contentEncoding: base64` | `byte[]` serialized as a base64 JSON string |
+| Raw binary representation | A streaming method argument, multipart upload type, or download result, according to the media type and operation. It has no JSON DTO. |
 | `array` | `T[]` by default or `List<T>`, with the item schema mapped independently |
 | Dictionary-only object with typed `additionalProperties` | `Dictionary<string, T>` |
 | Open object with named properties | C# class with optional `JsonExtensionData` for untyped extra values |

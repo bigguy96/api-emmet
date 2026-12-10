@@ -41,7 +41,8 @@ export function pickEndpoint(session: ApiSession, alias: string | undefined): Pr
           if (!search.signal.aborted) {
             picker.items = response.endpoints.map(endpoint => ({
               label: endpoint.identity.method + ' ' + endpoint.identity.path,
-              description: [endpoint.identity.alias, endpoint.identity.operationId].filter(Boolean).join(' · '),
+              description: [endpoint.identity.alias, endpoint.identity.operationId, endpoint.upload ? 'File upload' : undefined,
+                endpoint.download ? 'File download' : undefined].filter(Boolean).join(' · '),
               detail: endpoint.summary ?? (endpoint.generation.supported ? undefined : 'C# generation unavailable'),
               alwaysShow: true,
               endpoint

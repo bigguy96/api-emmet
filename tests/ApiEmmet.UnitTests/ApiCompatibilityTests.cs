@@ -40,6 +40,7 @@ public sealed partial class ApiCompatibilityTests
         Assert.Equal(0, cliList.Exit);
         Assert.Contains($"({fixture.Operations.Length} operations)", cliList.Output);
         List<string> generated = [];
+        var support = new HashSet<string>(StringComparer.Ordinal);
         foreach (var expected in fixture.Operations)
         {
             var operation = Assert.Single(spec.Operations, op => op.Method.Method == expected.Method && op.Path == expected.Path);
@@ -98,9 +99,13 @@ public sealed partial class ApiCompatibilityTests
             }
             generated.Add(method);
             generated.Add(WrapInline(method, snippet));
+            if (service.SupportFile is { } file)
+            {
+                support.Add(file.Code);
+            }
         }
 
-        using var compiled = CSharpCodeGeneratorTests.Compile(string.Join("\n", generated), Dtos);
+        using var compiled = CSharpCodeGeneratorTests.Compile(string.Join("\n", generated), Dtos, support.ToArray());
     }
 
     [Fact]

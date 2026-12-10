@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ApiEmmet.Core.OpenApi;
@@ -42,7 +41,10 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
             "body", "result", "cancellationToken", "authenticate", "EncodeApiParameter", "apiBaseAddress",
             "apiClient", "apiCredential", "apiCredentialQuery", "apiCredentialCookies", "apiAuthPath",
             "AddApiHeader", "FormatApiHeaderValue", "FormatApiHeaderPart", "FormatApiHeaderObject",
-            "SendApiRequest", "ReadApiResponse", "FetchApiCredential", "nameof"
+            "SendApiRequest", "ReadApiResponse", "FetchApiCredential", "nameof",
+            "downloadDestination", "apiTransferResponse", "apiTransferForm", "apiTransferValues", "apiPart",
+            "FormatApiFormValue", "JoinApiFormValues", "AddApiFilePart", "ReadApiDownloadMetadata", "apiDownloadMetadata",
+            "apiDownloadStream", "apiResponseType"
         };
         var authentication = CreateAuthentication(operation, options, names);
         var required = new List<CSharpMethodArgument>
@@ -123,21 +125,57 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
             }
         }
 
-        CSharpJsonBody? body = null;
-        if (operation.RequestBody is { } requestBody)
+        ValidateTransferOptions(options);
+        var mediaTypes = new MediaTypeResolver(specification.Schemas);
+        var selected = mediaTypes.Request(operation.RequestBody, options.RequestMediaType);
+        var projectedResponses = mediaTypes.Responses(operation.Responses, options.ResponseMediaType);
+        var response = CreateResponse(projectedResponses, options);
+        if (response.Kind == "binary" && !response.ReturnsOwned)
         {
-            var media = JsonContent(requestBody.Content) ??
-                throw new NotSupportedException("The request body has no concrete JSON media type.");
-            var type = _types.Map(media.Schema).Declaration;
-            body = new(Literal(media.ContentType), !requestBody.Required);
-            if (requestBody.Required)
+            required.Add(new("global::System.IO.Stream", "downloadDestination"));
+        }
+
+        CSharpJsonBody? body = null;
+        CSharpTransferBody? transferBody = null;
+        if (selected is { Kind: ApiMediaKind.Json })
+        {
+            var type = _types.Map(selected.Media.Schema).Declaration;
+            var isOptional = !operation.RequestBody!.Required;
+            body = new(Literal(selected.Media.ContentType), isOptional);
+            AddBodyArgument(type, isOptional, "body");
+        }
+        else if (selected is not null)
+        {
+            var isOptional = !operation.RequestBody!.Required;
+            List<CSharpFormField> fields = [];
+            if (selected.Kind is ApiMediaKind.Binary or ApiMediaKind.Text)
             {
-                required.Add(new(type, "body"));
+                AddBodyArgument(selected.Kind == ApiMediaKind.Binary ? "global::System.IO.Stream" : "string", isOptional, "body");
             }
             else
             {
-                optional.Add(new(AsNullable(type), "body", "null"));
+                foreach (var field in mediaTypes.Fields(selected.Media, selected.Kind))
+                {
+                    var name = UniqueParameterName(field.Name, names);
+                    var type = field.Kind == "file"
+                        ? $"global::{options.TransferNamespace}.ApiEmmetTransfer.{options.FileInputName}"
+                        : _types.Map(field.Schema).Declaration;
+                    if (field.Multiple && field.Kind == "file")
+                    {
+                        type = $"global::System.Collections.Generic.IReadOnlyList<{type}>";
+                    }
+
+                    var omit = isOptional || !field.Required;
+                    AddBodyArgument(type, omit, name);
+                    fields.Add(new(name, Literal(field.Name), field.Kind, field.Required, omit, field.Multiple, field.Explode,
+                        field.ContentType is { } media ? Literal(media) : null,
+                        field.Kind == "file" && !selected.Media.Encoding.ContainsKey(field.Name) &&
+                        field.ContentType == "application/octet-stream"));
+                }
             }
+
+            transferBody = new(selected.Kind.ToString().ToLowerInvariant(), Literal(selected.Media.ContentType), isOptional,
+                options.StreamOwnership == TransferStreamOwnership.Transfer, fields);
         }
 
         if (authentication.UseCallback)
@@ -164,11 +202,21 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
         return new(includeMethodName ? GetMethodName(operation) : "", method,
             PathExpression(operation.Path, pathArguments), pathArguments.Count > 0, query,
             [.. required, .. optional, new("global::System.Threading.CancellationToken", "cancellationToken", "default")],
-            body, CreateResponse(operation.Responses), authentication)
+            body, response, authentication)
         {
             UsesGeneratedDtos = types is not null,
-            HeaderParameters = headers
+            HeaderParameters = headers,
+            TransferBody = transferBody,
+            TransferNamespace = options.TransferNamespace,
+            FileInputName = options.FileInputName,
+            BinaryMediaLiterals = MediaTypeResolver.BinaryMediaTypes.Select(Literal).ToArray(),
+            ValidateResponseMedia = response.IsTransfer || options.ResponseMediaType is not null ||
+                operation.Responses.Where(item => MediaTypeResolver.IsSuccess(item.StatusCode))
+                    .SelectMany(item => item.Content).Any(item => mediaTypes.Describe(item, request: false).Kind != ApiMediaKind.Json)
         };
+
+        void AddBodyArgument(string type, bool isOptional, string name) =>
+            (isOptional ? optional : required).Add(new(isOptional ? AsNullable(type) : type, name, isOptional ? "null" : null));
     }
 
     private string GetMethodName(ApiOperation operation)
@@ -222,51 +270,78 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
         }
     }
 
-    private CSharpResponse CreateResponse(IReadOnlyList<ApiResponse> responses)
+    private CSharpResponse CreateResponse(IReadOnlyList<SelectedResponse> responses, CSharpGenerationOptions options)
     {
-        var success = responses.Where(response => IsSuccess(response.StatusCode)).ToArray();
-        if (success.Length == 0)
-        {
-            throw new NotSupportedException("No successful (2xx) response is declared.");
-        }
-
         var emptyStatuses = new List<string>();
-        var jsonStatuses = new List<string>();
+        var bodyStatuses = new List<string>();
         var mediaTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         CSharpType? jsonType = null;
-        foreach (var response in success)
+        var kind = ApiMediaKind.Json;
+        foreach (var response in responses)
         {
-            var status = response.StatusCode.ToUpperInvariant();
-            if (status is "204" or "205" || response.Content.Count == 0)
+            var status = response.Response.StatusCode.ToUpperInvariant();
+            if (response.Content.Count == 0)
             {
                 emptyStatuses.Add(status);
                 continue;
             }
 
-            var media = JsonContent(response.Content) ??
-                throw new NotSupportedException($"Successful response '{status}' has no concrete JSON media type.");
-            var type = _types.Map(media.Schema);
+            kind = response.Content[0].Kind;
+            bodyStatuses.Add(status);
+            mediaTypes.UnionWith(response.Content.Select(item => item.Media.ContentType));
+            if (kind != ApiMediaKind.Json)
+            {
+                continue;
+            }
+
+            var type = _types.Map(response.Content[0].Media.Schema);
             if (jsonType is not null && !StringComparer.Ordinal.Equals(jsonType.Name, type.Name))
             {
                 throw new NotSupportedException("Successful responses use different C# types.");
             }
 
             jsonType = type with { IsNullable = type.IsNullable || jsonType?.IsNullable == true };
-            jsonStatuses.Add(status);
-            mediaTypes.Add(media.ContentType);
         }
 
-        if (jsonType is null)
+        if (mediaTypes.Count == 0)
         {
             return new(null, null, false, null, []);
         }
 
         var emptyCondition = emptyStatuses.Contains("2XX", StringComparer.Ordinal)
-            ? $"(int)response.StatusCode is not ({string.Join(" or ", jsonStatuses)})"
+            ? $"(int)response.StatusCode is not ({string.Join(" or ", bodyStatuses)})"
             : emptyStatuses.Count == 0 ? null : $"(int)response.StatusCode is {string.Join(" or ", emptyStatuses)}";
-        return new(emptyCondition is null ? jsonType.Declaration : AsNullable(jsonType.Declaration),
-            jsonType.Declaration, jsonType.IsReference && !jsonType.IsNullable, emptyCondition,
-            mediaTypes.Order(StringComparer.OrdinalIgnoreCase).Select(Literal).ToArray());
+        var owned = kind == ApiMediaKind.Binary && options.DownloadStrategy == DownloadStrategy.Owned;
+        var bodyType = kind switch
+        {
+            ApiMediaKind.Binary when owned => $"global::{options.TransferNamespace}.ApiEmmetTransfer.ApiEmmetDownload",
+            ApiMediaKind.Binary when options.IncludeDownloadMetadata => "(string? MediaType, long? ContentLength, string? FileName)",
+            ApiMediaKind.Binary => null,
+            ApiMediaKind.Text => "string",
+            _ => jsonType!.Declaration
+        };
+        return new(bodyType is null || emptyCondition is null ? bodyType : AsNullable(bodyType),
+            jsonType?.Declaration, jsonType is { IsReference: true, IsNullable: false }, emptyCondition,
+            mediaTypes.Order(StringComparer.OrdinalIgnoreCase).Select(Literal).ToArray())
+        {
+            Kind = kind.ToString().ToLowerInvariant(),
+            ReturnsOwned = owned,
+            IncludesMetadata = kind == ApiMediaKind.Binary && options.IncludeDownloadMetadata,
+            MediaNameLiterals = mediaTypes.Select(media => MediaTypeResolver.Parse(media).MediaType!.ToLowerInvariant())
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(Literal).ToArray()
+        };
+    }
+
+    private static void ValidateTransferOptions(CSharpGenerationOptions options)
+    {
+        if (!Enum.IsDefined(options.StreamOwnership) || !Enum.IsDefined(options.DownloadStrategy) ||
+            options.FileInputName is not { Length: > 0 and <= 64 } name ||
+            !(char.IsAsciiLetter(name[0]) || name[0] == '_') ||
+            name.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '_') || IsKeyword(name) ||
+            name is "ApiEmmetDownload" or "ApiEmmetUploadStream" or "ApiEmmetTransfer" or "Stream" or "FileName" or "ContentType")
+        {
+            throw new NotSupportedException("Choose supported transfer options and a valid unused C# file input type name.");
+        }
     }
 
     private CSharpAuthentication CreateAuthentication(ApiOperation operation, CSharpGenerationOptions options,
@@ -390,36 +465,6 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
         }
     }
 
-    internal static ApiMediaType? JsonContent(IReadOnlyList<ApiMediaType> mediaTypes)
-    {
-        ApiMediaType? vendorJson = null;
-        ApiMediaType? textJson = null;
-        foreach (var media in mediaTypes)
-        {
-            if (!MediaTypeHeaderValue.TryParse(media.ContentType, out var header) ||
-                header.MediaType is not { } type || type.Contains('*'))
-            {
-                continue;
-            }
-
-            if (type.Equals("application/json", StringComparison.OrdinalIgnoreCase))
-            {
-                return media;
-            }
-
-            if (type.EndsWith("+json", StringComparison.OrdinalIgnoreCase))
-            {
-                vendorJson ??= media;
-            }
-            else if (type.Equals("text/json", StringComparison.OrdinalIgnoreCase))
-            {
-                textJson ??= media;
-            }
-        }
-
-        return vendorJson ?? textJson;
-    }
-
     private static string UniqueParameterName(string wireName, HashSet<string> names)
     {
         var root = CSharpNames.Identifier(wireName, "parameter", camelCase: true);
@@ -431,9 +476,6 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
 
         return Keywords.Contains(name) ? $"@{name}" : name;
     }
-
-    private static bool IsSuccess(string status) => status.Equals("2XX", StringComparison.OrdinalIgnoreCase) ||
-        status.Length == 3 && status[0] == '2' && char.IsAsciiDigit(status[1]) && char.IsAsciiDigit(status[2]);
 
     private static bool StyleMatches(string? style, string expected) =>
         style is null || style.Equals(expected, StringComparison.OrdinalIgnoreCase);

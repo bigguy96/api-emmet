@@ -9,6 +9,8 @@ internal sealed record CliArguments(
     public bool Flag(string name) => Options.ContainsKey(name);
     public static IReadOnlyList<string> AuthenticationOptions { get; } =
         ["--auth", "--auth-alternative", "--credential-provider", "--omit-optional-headers"];
+    public static IReadOnlyList<string> TransferOptions { get; } =
+        ["--request-media", "--response-media", "--stream-ownership", "--download", "--download-metadata", "--file-input-name"];
 
     public static CliArguments Parse(Command command, IReadOnlyList<string> arguments)
     {
@@ -19,7 +21,7 @@ internal sealed record CliArguments(
             Command.List or Command.Validate or Command.Security or Command.SchemaList or Command.SchemaInspect => new[] { "--spec" },
             Command.Inspect => ["--spec", "--api-name"],
             Command.Expand => ["--spec", "--api-name", "--template", "--template-dir", "--output", "--with-dtos", .. dtoOptions,
-                .. AuthenticationOptions],
+                .. AuthenticationOptions, .. TransferOptions],
             Command.Dto or Command.DtoAll => ["--spec", "--output", .. dtoOptions],
             Command.DtoDependencies => ["--spec", "--api-name", "--scope", "--output", .. dtoOptions],
             Command.Templates => ["--template-dir"],
@@ -50,7 +52,8 @@ internal sealed record CliArguments(
                 throw new CliUsageException($"Unknown option '{parts[0]}' for {Name(command)}.");
             }
 
-            var flag = option is "--with-dtos" or "--overwrite" or "--no-xml" or "--no-attributes" or "--omit-optional-headers";
+            var flag = option is "--with-dtos" or "--overwrite" or "--no-xml" or "--no-attributes" or
+                "--omit-optional-headers" or "--download-metadata";
             if (flag && parts.Length != 1)
             {
                 throw new CliUsageException($"Option '{option}' takes no value.");

@@ -3,6 +3,10 @@
 
 ## Unreleased
 
+- Generate multipart, raw binary, URL-encoded, and text requests, plus streaming downloads to caller-owned destinations or disposable results.
+- Select media types and stream ownership from CLI flags, JSON-RPC generation options, or VS Code preview. Combined generation includes JSON DTOs and the shared transfer types.
+- Add a separate SampleApi transfer document with synthetic PDF, ZIP, multipart, form, raw, and authenticated transfer examples.
+
 - Generate required and optional request and content header arguments with simple-style serialization.
 - Generate per-request authentication for Bearer, Basic, API keys, OAuth access tokens, and OpenID Connect through an asynchronous application credential provider.
 - Inspect schemes, scopes, and security alternatives. Select authentication and optional headers in CLI expansion or VS Code preview.

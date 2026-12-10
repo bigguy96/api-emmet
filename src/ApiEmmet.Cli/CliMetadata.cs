@@ -32,6 +32,7 @@ internal static class CliMetadata
     public static void WriteOperation(TextWriter output, EndpointMatch match)
     {
         var operation = match.Operation;
+        var mediaTypes = new MediaTypeResolver(match.Api.Specification.Schemas);
         output.WriteLine($"{DescribeOperation(operation)} — {match.Api.Specification.Title}");
         if (operation.Summary is { Length: > 0 } summary)
         {
@@ -74,6 +75,7 @@ internal static class CliMetadata
             }
 
             output.WriteLine($"  {DescribeContent(body.Content)}");
+            WriteMedia(body.Content, request: true);
         }
 
         output.WriteLine("Responses");
@@ -81,6 +83,7 @@ internal static class CliMetadata
         {
             output.WriteLine($"  {response.StatusCode}  {response.Description}");
             output.WriteLine($"    {DescribeContent(response.Content)}");
+            WriteMedia(response.Content, request: false);
         }
 
         output.WriteLine("Authentication");
@@ -102,6 +105,21 @@ internal static class CliMetadata
         if (operation.Security.Count == 0)
         {
             output.WriteLine("  None");
+        }
+
+        void WriteMedia(IReadOnlyList<ApiMediaType> content, bool request)
+        {
+            foreach (var item in content)
+            {
+                var media = mediaTypes.Describe(item, request);
+                output.WriteLine($"    {media.Kind}  {media.ContentType}" + (media.Supported ? "" : $"  {media.Diagnostic}"));
+                foreach (var part in media.Fields)
+                {
+                    output.WriteLine($"      {part.Name}  {part.Kind}" + (part.Multiple ? " array" : "") +
+                        (part.Required ? " (required)" : " (optional)") +
+                        (part.ContentType is { } value ? $"  {value}" : ""));
+                }
+            }
         }
     }
 
@@ -125,7 +143,7 @@ internal static class CliMetadata
 
     private static string DescribeContent(IReadOnlyList<ApiMediaType> content) => content.Count == 0
         ? "No content"
-        : string.Join(", ", content.Select(media => $"{media.ContentType} ({DescribeSchema(media.Schema)})"));
+        : string.Join(", ", content.Select(media => $"{MediaTypeResolver.DisplayContentType(media.ContentType)} ({DescribeSchema(media.Schema)})"));
 
     private static string DescribeSchema(ApiSchema? schema)
     {

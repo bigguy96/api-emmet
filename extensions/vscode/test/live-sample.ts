@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 export const repository = resolve(__dirname, '../../../..');
 export const serverDll = join(repository, 'src', 'ApiEmmet.Server', 'bin', 'Debug', 'net10.0', 'ApiEmmet.Server.dll');
 
-export async function startSample(): Promise<{ spec: string; stop(): Promise<void> }> {
+export async function startSample(document: 'v1' | 'transfers' = 'v1'): Promise<{ spec: string; stop(): Promise<void> }> {
   const sample = join(repository, 'samples', 'SampleApi', 'bin', 'Debug', 'net10.0', 'SampleApi.dll');
   const child = spawn('dotnet', [sample, '--urls', 'http://127.0.0.1:0'], {
     cwd: repository, shell: false, windowsHide: true, stdio: 'pipe',
@@ -32,7 +32,7 @@ export async function startSample(): Promise<{ spec: string; stop(): Promise<voi
         }
       });
     });
-    const response = await fetch(origin + '/openapi/v1.json', { redirect: 'error', signal: AbortSignal.timeout(30_000) });
+    const response = await fetch(origin + '/openapi/' + document + '.json', { redirect: 'error', signal: AbortSignal.timeout(30_000) });
     if (!response.ok) {
       throw new Error('SampleApi returned HTTP ' + response.status + ' for its OpenAPI document.');
     }

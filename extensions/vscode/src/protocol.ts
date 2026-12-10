@@ -26,16 +26,26 @@ export interface Endpoint {
   summary?: string;
   tags: string[];
   generation: { supported: boolean; diagnostics: Diagnostic[] };
+  upload?: boolean;
+  download?: boolean;
+}
+
+export interface MediaDetails {
+  contentType: string;
+  transfer?: { kind: string; supported: boolean; diagnostic?: string;
+    fields: { name: string; kind: string; required: boolean; multiple: boolean; contentType?: string }[] };
 }
 
 export interface EndpointDetails {
   endpoint: Endpoint;
   description?: string;
   parameters: { name: string; location: string; required: boolean }[];
-  requestBody?: { required: boolean; content: { contentType: string }[] };
-  responses: { statusCode: string; description?: string; content: { contentType: string }[] }[];
+  requestBody?: { required: boolean; content: MediaDetails[] };
+  responses: { statusCode: string; description?: string; content: MediaDetails[] }[];
   authentication: AuthenticationAlternative[];
   authenticationStrategies?: AuthenticationStrategy[];
+  downloadStrategies?: ('destination' | 'owned')[];
+  streamOwnerships?: ('preserve' | 'transfer')[];
 }
 
 export type AuthenticationStrategy = 'requestCallback' | 'httpClientHandler' | 'credentialProvider';
@@ -52,6 +62,11 @@ export interface GenerationOptions {
   authenticationAlternative?: number;
   credentialProviderName?: string;
   includeOptionalHeaders?: boolean;
+  requestMediaType?: string;
+  responseMediaType?: string;
+  downloadStrategy?: 'destination' | 'owned';
+  streamOwnership?: 'preserve' | 'transfer';
+  includeDownloadMetadata?: boolean;
 }
 
 export interface Suggestion {
@@ -65,6 +80,7 @@ export interface Expansion {
   endpoint?: EndpointIdentity;
   diagnostics: Diagnostic[];
   files?: GeneratedFile[];
+  supportFiles?: GeneratedFile[];
 }
 
 export interface Schema {
@@ -108,7 +124,7 @@ type ApiResult = { api: ApiSummary; diagnostics: Diagnostic[] };
 export interface Protocol {
   initialize: Method<{ protocolVersion: number }, {
     protocolVersion: number;
-    capabilities: { remoteLoading: boolean; dtoGeneration?: boolean; authenticationGeneration?: boolean };
+    capabilities: { remoteLoading: boolean; dtoGeneration?: boolean; authenticationGeneration?: boolean; fileTransferGeneration?: boolean };
   }>;
   'api/load': Method<{ alias: string; path?: string; url?: string }, ApiResult>;
   'api/list': Method<undefined, { apis: ApiSummary[] }>;

@@ -58,8 +58,16 @@ public sealed partial class CSharpDtoGenerator
             return Task.FromResult(Failure("unsupportedTemplate", "Use the bundled csharp-service template for combined method and DTO generation."));
         }
 
-        return GenerateAsync(endpoint.Api.Specification, [EndpointRoots(endpoint, DtoEndpointScope.All, forMethod: true)],
-            options, new(endpoint, methodOptions), cancellationToken);
+        try
+        {
+            return GenerateAsync(endpoint.Api.Specification,
+                [EndpointRoots(endpoint, DtoEndpointScope.All, forMethod: true, methodOptions)],
+                options, new(endpoint, methodOptions), cancellationToken);
+        }
+        catch (NotSupportedException exception)
+        {
+            return Task.FromResult(Failure("unsupportedMedia", OpenApiDiagnosticRedactor.Redact(exception.Message)));
+        }
     }
 
     private static async Task<DtoResult> GenerateAsync(OpenApiSpecification specification, IEnumerable<Root[]> groups,
@@ -79,6 +87,7 @@ public sealed partial class CSharpDtoGenerator
         var declarations = new SortedDictionary<string, DtoDeclaration>(StringComparer.OrdinalIgnoreCase);
         List<DtoDiagnostic> diagnostics = [];
         string? methodCode = null;
+        string? supportDeclarations = null;
         foreach (var roots in groups)
         {
             var graph = new DtoDependencyResolver(specification, options, names, token);
@@ -102,17 +111,15 @@ public sealed partial class CSharpDtoGenerator
 
                 if (method is not null)
                 {
-                    var generated = await new CSharpCodeGenerator().GenerateAsync(method.Endpoint, null, method.Options,
+                    var methodOptions = (method.Options ?? new()) with { TransferNamespace = options.Namespace };
+                    var generated = await new CSharpCodeGenerator().GenerateAsync(method.Endpoint, null, methodOptions,
                         graph.Mapper, token).ConfigureAwait(false);
                     if (!generated.Success)
                     {
                         return new([], generated.Diagnostics.Select(ToDiagnostic).ToArray());
                     }
 
-                    var operation = method.Endpoint.Operation;
-                    var usesJson = operation.RequestBody is not null || operation.Responses.Any(response =>
-                        UsesMethodResponse(response) && response.Content.Count > 0);
-                    var wrapped = await RenderAsync("client.sbn", new MethodModel(generated.Code!, usesJson), token)
+                    var wrapped = await RenderAsync("client.sbn", new MethodModel(generated.Code!, generated.UsesJsonOptions), token)
                         .ConfigureAwait(false);
                     if (!wrapped.Success)
                     {
@@ -120,6 +127,7 @@ public sealed partial class CSharpDtoGenerator
                     }
 
                     methodCode = wrapped.Code;
+                    supportDeclarations = generated.SupportDeclarations;
                 }
             }
             catch (DtoProjectionException exception)
@@ -143,6 +151,10 @@ public sealed partial class CSharpDtoGenerator
         if (methodCode is not null)
         {
             parts.Insert(0, new("ApiClient.cs", methodCode));
+        }
+        if (supportDeclarations is not null)
+        {
+            parts.Add(new("ApiEmmetTransferSupport.cs", supportDeclarations));
         }
 
         if (parts.Count == 0 && diagnostics.Count == 0)
@@ -172,46 +184,55 @@ public sealed partial class CSharpDtoGenerator
         return new(files, diagnostics.Distinct().ToArray());
     }
 
-    private static Root[] EndpointRoots(EndpointMatch endpoint, DtoEndpointScope scope, bool forMethod)
+    private static Root[] EndpointRoots(EndpointMatch endpoint, DtoEndpointScope scope, bool forMethod,
+        CSharpGenerationOptions? options = null)
     {
         var operation = endpoint.Operation;
+        var resolver = new MediaTypeResolver(endpoint.Api.Specification.Schemas);
         var basis = CSharpNames.Identifier(operation.OperationId ?? operation.Method + " " + operation.Path, "Endpoint");
         var key = $"{operation.Method.Method.ToUpperInvariant()} {operation.Path}";
         List<Root> roots = [];
         if (scope != DtoEndpointScope.Response && operation.RequestBody is { } request)
         {
-            Add(request.Content, basis + "Request", key + "/request");
+            var content = forMethod ? new[] { resolver.Request(request, options?.RequestMediaType)!.Media } : request.Content;
+            Add(content, basis + "Request", key + "/request", request: true);
         }
 
         if (scope != DtoEndpointScope.Request)
         {
-            foreach (var response in operation.Responses.OrderBy(item => item.StatusCode, StringComparer.Ordinal))
+            var responses = forMethod ? resolver.Responses(operation.Responses, options?.ResponseMediaType)
+                : operation.Responses.Select(item => new SelectedResponse(item,
+                    item.Content.Select(media => new SelectedMedia(media, ApiMediaKind.Unsupported)).ToArray())).ToArray();
+            foreach (var response in responses.OrderBy(item => item.Response.StatusCode, StringComparer.Ordinal))
             {
-                if (!forMethod || UsesMethodResponse(response))
-                {
-                    Add(response.Content, basis + "Response", key + "/response/" + response.StatusCode);
-                }
+                Add(response.Content.Select(item => item.Media), basis + "Response",
+                    key + "/response/" + response.Response.StatusCode, request: false);
             }
         }
 
         return [.. roots];
 
-        void Add(IReadOnlyList<ApiMediaType> content, string hint, string location)
+        void Add(IEnumerable<ApiMediaType> content, string hint, string location, bool request)
         {
-            var selected = forMethod ? new[] { CSharpProjection.JsonContent(content) }.OfType<ApiMediaType>() :
-                content.OrderBy(item => item.ContentType, StringComparer.Ordinal);
-            foreach (var media in selected)
+            foreach (var media in content.OrderBy(item => item.ContentType, StringComparer.Ordinal))
             {
-                if (media.Schema is { } schema)
+                var capability = resolver.Describe(media, request);
+                if (capability is { Supported: true, Kind: ApiMediaKind.Json } && media.Schema is { } schema)
                 {
                     roots.Add(new(schema, hint, location + "/" + media.ContentType));
+                }
+                else if (capability is { Supported: true, Kind: ApiMediaKind.Multipart })
+                {
+                    foreach (var field in resolver.Fields(media, ApiMediaKind.Multipart).Where(item => item.Kind == "json"))
+                    {
+                        roots.Add(new(field.Schema, hint + CSharpNames.Identifier(field.Name, "Part"),
+                            location + "/" + media.ContentType + "/" + field.Name));
+                    }
                 }
             }
         }
     }
 
-    private static bool UsesMethodResponse(ApiResponse response) =>
-        response.StatusCode.StartsWith('2') && response.StatusCode is not ("204" or "205");
 
     private static Task<CodeGenerationResult> RenderAsync(string file, object model, CancellationToken token) =>
         CSharpCodeGenerator.RenderAsync(Templates, file, model, token);

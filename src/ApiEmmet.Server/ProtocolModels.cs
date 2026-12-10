@@ -6,7 +6,7 @@ internal sealed record InitializeRequest(int? ProtocolVersion);
 internal sealed record InitializeResponse(int ProtocolVersion, string ServerName, ServerCapabilities Capabilities);
 internal sealed record ServerCapabilities(
     bool RemoteLoading, int MaxSpecificationBytes, int MaxMessageBytes, int HttpTimeoutSeconds, int MaxApis,
-    bool DtoGeneration = true, bool AuthenticationGeneration = true);
+    bool DtoGeneration = true, bool AuthenticationGeneration = true, bool FileTransferGeneration = true);
 
 internal sealed record ApiLoadRequest(string? Alias, string? Path = null, string? Url = null);
 internal sealed record ApiAliasRequest(string? Alias);
@@ -22,19 +22,22 @@ internal sealed record EndpointInspectRequest(
 internal sealed record EndpointIdentity(string Alias, string Method, string Path, string? OperationId);
 internal sealed record GenerationCapability(bool Supported, IReadOnlyList<RpcDiagnostic> Diagnostics);
 internal sealed record EndpointSummary(
-    EndpointIdentity Identity, string? Summary, IReadOnlyList<string> Tags, GenerationCapability Generation);
+    EndpointIdentity Identity, string? Summary, IReadOnlyList<string> Tags, GenerationCapability Generation,
+    bool Upload = false, bool Download = false);
 internal sealed record EndpointListResponse(IReadOnlyList<EndpointSummary> Endpoints, int Total, int? NextOffset);
 internal sealed record EndpointSearchResponse(IReadOnlyList<EndpointSummary> Endpoints);
 internal sealed record EndpointInspectResponse(EndpointSummary Endpoint, string? Description,
     IReadOnlyList<ParameterMetadata> Parameters, RequestBodyMetadata? RequestBody,
     IReadOnlyList<ResponseMetadata> Responses, IReadOnlyList<AuthenticationAlternative> Authentication,
-    IReadOnlyList<CSharpAuthenticationMode> AuthenticationStrategies);
+    IReadOnlyList<CSharpAuthenticationMode> AuthenticationStrategies,
+    IReadOnlyList<DownloadStrategy> DownloadStrategies, IReadOnlyList<TransferStreamOwnership> StreamOwnerships);
 internal sealed record ParameterMetadata(string Name, string Location, bool Required, string? Style, bool Explode,
     SchemaMetadata? Schema, IReadOnlyList<MediaMetadata> Content);
 internal sealed record RequestBodyMetadata(bool Required, IReadOnlyList<MediaMetadata> Content);
 internal sealed record ResponseMetadata(string StatusCode, string? Description, IReadOnlyList<MediaMetadata> Content);
-internal sealed record MediaMetadata(string ContentType, SchemaMetadata? Schema);
-internal sealed record SchemaMetadata(string? Reference, IReadOnlyList<string> Types, string? Format);
+internal sealed record MediaMetadata(string ContentType, SchemaMetadata? Schema, MediaCapability? Transfer = null);
+internal sealed record SchemaMetadata(string? Reference, IReadOnlyList<string> Types, string? Format,
+    string? ContentEncoding = null, string? ContentMediaType = null);
 internal sealed record AuthenticationAlternative(IReadOnlyList<AuthenticationRequirement> Requirements,
     int Index, bool Anonymous, bool ProviderSupported, IReadOnlyList<RpcDiagnostic> Diagnostics);
 internal sealed record AuthenticationRequirement(
@@ -55,7 +58,7 @@ internal sealed record AbbreviationSuggestion(string Abbreviation, EndpointSumma
 internal sealed record AbbreviationSuggestResponse(IReadOnlyList<AbbreviationSuggestion> Suggestions);
 internal sealed record AbbreviationExpandResponse(
     string Code, string Template, EndpointIdentity? Endpoint, IReadOnlyList<RpcDiagnostic> Diagnostics,
-    IReadOnlyList<GeneratedDtoFile>? Files = null);
+    IReadOnlyList<GeneratedDtoFile>? Files = null, IReadOnlyList<GeneratedDtoFile>? SupportFiles = null);
 internal sealed record SchemaListRequest(string? Alias = null, string? Query = null, int Offset = 0, int Limit = 50);
 internal sealed record SchemaEntry(string Alias, string Name, string Key, string? Description, IReadOnlyList<string> Types,
     int PropertyCount, bool IsEnum);
