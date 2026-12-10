@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <None Update="Fixtures\SampleApi.openapi.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\Authentication.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures\Compatibility\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -39,15 +39,46 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
         var names = new HashSet<string>(StringComparer.Ordinal)
         {
             "httpClient", "request", "response", "requestPath", "queryParameters", "queryValue", "segment",
-            "body", "result", "cancellationToken", "authenticate", "EncodeApiParameter"
+            "body", "result", "cancellationToken", "authenticate", "EncodeApiParameter", "apiBaseAddress",
+            "apiClient", "apiCredential", "apiCredentialQuery", "apiCredentialCookies", "apiAuthPath",
+            "AddApiHeader", "FormatApiHeaderValue", "FormatApiHeaderPart", "FormatApiHeaderObject",
+            "SendApiRequest", "ReadApiResponse", "FetchApiCredential", "nameof"
         };
-        var required = new List<CSharpMethodArgument> { new("global::System.Net.Http.HttpClient", "httpClient") };
+        var authentication = CreateAuthentication(operation, options, names);
+        var required = new List<CSharpMethodArgument>
+        {
+            authentication.UsesCredentialProvider
+                ? new("global::System.Uri", "apiBaseAddress") : new("global::System.Net.Http.HttpClient", "httpClient")
+        };
         var optional = new List<CSharpMethodArgument>();
         var pathArguments = new Dictionary<string, string>(StringComparer.Ordinal);
         var query = new List<CSharpQueryParameter>();
+        var headers = new List<CSharpHeaderParameter>();
+        var headerNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var headerProjection = new CSharpHeaderProjection(specification.Schemas);
 
         foreach (var parameter in operation.Parameters)
         {
+            if (parameter.Location == ApiParameterLocation.Header)
+            {
+                if (HttpHeaderRules.IsIgnored(parameter.Name) || (!parameter.Required && !options.IncludeOptionalHeaders))
+                {
+                    continue;
+                }
+
+                if (!headerNames.Add(parameter.Name))
+                {
+                    throw new NotSupportedException($"Duplicate header parameter '{parameter.Name}'.");
+                }
+
+                var header = headerProjection.Create(parameter, UniqueParameterName(parameter.Name, names),
+                    operation.RequestBody is not null);
+                headers.Add(header);
+                (parameter.Required ? required : optional)
+                    .Add(new(header.Type, header.Name, header.Optional ? header.DefaultValue ?? "null" : null));
+                continue;
+            }
+
             var type = _parameterTypes.Map(parameter.Schema);
             var name = UniqueParameterName(parameter.Name, names);
             if (parameter.Location is not (ApiParameterLocation.Path or ApiParameterLocation.Query) ||
@@ -109,7 +140,6 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
             }
         }
 
-        var authentication = CreateAuthentication(operation, options);
         if (authentication.UseCallback)
         {
             const string callback = "global::System.Func<global::System.Net.Http.HttpRequestMessage, " +
@@ -123,13 +153,21 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
                 optional.Add(new($"{callback}?", "authenticate", "null"));
             }
         }
+        else if (authentication.ProviderName is { } provider)
+        {
+            const string providerType = "global::System.Func<global::System.Uri, string, " +
+                "global::System.Collections.Generic.IReadOnlyList<string>, global::System.Threading.CancellationToken, " +
+                "global::System.Threading.Tasks.ValueTask<(string? Value, string? Password)>>";
+            required.Add(new(providerType, provider));
+        }
 
         return new(includeMethodName ? GetMethodName(operation) : "", method,
             PathExpression(operation.Path, pathArguments), pathArguments.Count > 0, query,
             [.. required, .. optional, new("global::System.Threading.CancellationToken", "cancellationToken", "default")],
             body, CreateResponse(operation.Responses), authentication)
         {
-            UsesGeneratedDtos = types is not null
+            UsesGeneratedDtos = types is not null,
+            HeaderParameters = headers
         };
     }
 
@@ -231,11 +269,17 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
             mediaTypes.Order(StringComparer.OrdinalIgnoreCase).Select(Literal).ToArray());
     }
 
-    private static CSharpAuthentication CreateAuthentication(ApiOperation operation, CSharpGenerationOptions options)
+    private CSharpAuthentication CreateAuthentication(ApiOperation operation, CSharpGenerationOptions options,
+        HashSet<string> names)
     {
-        if (options.Authentication is not (CSharpAuthenticationMode.RequestCallback or CSharpAuthenticationMode.HttpClientHandler))
+        if (!Enum.IsDefined(options.Authentication))
         {
-            throw new NotSupportedException($"Authentication mode '{options.Authentication}' is unsupported.");
+            throw new NotSupportedException("Select a supported authentication strategy.");
+        }
+
+        if (options.AuthenticationAlternative is not null && options.Authentication != CSharpAuthenticationMode.CredentialProvider)
+        {
+            throw new NotSupportedException("An authentication alternative can be selected with the credential provider strategy.");
         }
 
         var alternatives = operation.Security.Select(alternative => (IReadOnlyList<CSharpAuthenticationRequirement>)
@@ -243,7 +287,59 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
             .ToArray();
         var hasSchemes = alternatives.Any(alternative => alternative.Count > 0);
         var required = hasSchemes && alternatives.All(alternative => alternative.Count > 0);
-        return new(hasSchemes && options.Authentication == CSharpAuthenticationMode.RequestCallback, required, alternatives);
+        var legacy = new CSharpAuthentication(hasSchemes && options.Authentication == CSharpAuthenticationMode.RequestCallback,
+            required, alternatives);
+        if (options.Authentication != CSharpAuthenticationMode.CredentialProvider)
+        {
+            return legacy;
+        }
+
+        var choices = AuthenticationResolver.Resolve(specification, operation, options.IncludeOptionalHeaders);
+        if (choices.Count == 0 && options.AuthenticationAlternative is null)
+        {
+            return legacy;
+        }
+
+        if (choices.Count > 1 && options.AuthenticationAlternative is null)
+        {
+            throw new NotSupportedException("Select a zero-based authentication alternative from endpoint inspection.");
+        }
+
+        var selected = options.AuthenticationAlternative ?? 0;
+        if (selected < 0 || selected >= choices.Count)
+        {
+            throw new NotSupportedException("The authentication alternative is outside the operation's declared range.");
+        }
+
+        var choice = choices[selected];
+        if (!choice.ProviderSupported)
+        {
+            throw new NotSupportedException(string.Join(" ", choice.ProviderDiagnostics));
+        }
+
+        if (choice.Anonymous)
+        {
+            return legacy with { Required = false };
+        }
+
+        var provider = options.CredentialProviderName;
+        if (provider is not { Length: > 0 and <= 64 } ||
+            !(char.IsAsciiLetter(provider[0]) || provider[0] == '_') ||
+            provider.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '_') ||
+            IsKeyword(provider) || provider is "credential" or "scheme" or "scopes" || !names.Add(provider))
+        {
+            throw new NotSupportedException("Choose an unused ASCII C# identifier for the credential provider.");
+        }
+
+        return legacy with
+        {
+            ProviderName = provider,
+            Required = true,
+            Credentials = choice.Requirements.Select(item => new CSharpCredentialRequirement(item.Scheme.Kind.ToString(),
+                Literal(item.Scheme.Id), item.Scheme.Name is { } name
+                    ? Literal(item.Scheme.Kind == ApiCredentialKind.ApiKeyQuery ? Uri.EscapeDataString(name) : name) : null,
+                "[" + string.Join(", ", item.Scopes.Select(Literal)) + "]")).ToArray()
+        };
     }
 
     private static string PathExpression(string path, IReadOnlyDictionary<string, string> arguments)

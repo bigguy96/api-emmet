@@ -43,6 +43,10 @@ export class ApiSession {
     return this.backend?.alive === true && this.backend.dtoGeneration;
   }
 
+  get authenticationGeneration(): boolean {
+    return this.backend?.alive === true && this.backend.authenticationGeneration;
+  }
+
   private requireTrust(): void {
     if (!this.options.trusted()) {
       throw new ClientError('Trust this workspace before using API Emmet.');

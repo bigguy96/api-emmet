@@ -85,4 +85,9 @@ public sealed record ApiSecurityScheme(
     ApiParameterLocation? Location,
     string? Scheme,
     string? BearerFormat,
-    Uri? OpenIdConnectUrl);
+    Uri? OpenIdConnectUrl)
+{
+    public IReadOnlyList<ApiOAuthFlow> Flows { get; init; } = [];
+}
+
+public sealed record ApiOAuthFlow(string Kind, Uri? AuthorizationUrl, Uri? TokenUrl, IReadOnlyList<string> Scopes);

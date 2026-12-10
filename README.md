@@ -27,6 +27,17 @@ dotnet run --project src/ApiEmmet.Cli -- expand --spec tests/ApiEmmet.UnitTests/
 
 [DTO workflow and options](docs/dto-generation.md) · [C# schema mappings](docs/schema-type-mapping.md) · [DTO validation](docs/dto-validation-report.md)
 
+## Generate headers and authentication
+
+API Emmet generates required and optional header arguments from the specification. In VS Code, select **Preview Generated Code** or **Generate Method with DTOs** to choose header and authentication options. Use **Inspect Endpoint** to see effective security alternatives and OAuth scopes.
+
+~~~sh
+dotnet run --project src/ApiEmmet.Cli -- security --spec tests/ApiEmmet.UnitTests/Fixtures/Authentication.yaml
+dotnet run --project src/ApiEmmet.Cli -- expand --spec tests/ApiEmmet.UnitTests/Fixtures/Authentication.yaml api:POST:Publish --with-dtos --auth CredentialProvider --auth-alternative 0
+~~~
+
+The generated application supplies credentials through a callback, its configured `HttpClient`, or an asynchronous provider. [Authentication workflows](docs/authentication.md) · [Header serialization](docs/header-parameters.md) · [Scheme support](docs/security-scheme-support.md) · [Validation](docs/authentication-validation-report.md)
+
 ## Run the CLI
 
 From the repository root, use the .NET 10 SDK to run the help or tests.

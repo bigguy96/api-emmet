@@ -35,8 +35,11 @@ internal sealed class OpenApiNormalizer(
             if (CheckReference(scheme, $"#/components/securitySchemes/{EscapePointerSegment(name)}"))
             {
                 securitySchemes.Add(name, new(scheme.Type?.ToString(),
-                    (scheme as IOpenApiDescribedElement)?.Description, scheme.Name,
-                    MapLocation(scheme.In), scheme.Scheme, scheme.BearerFormat, scheme.OpenIdConnectUrl));
+                    SafeText((scheme as IOpenApiDescribedElement)?.Description), scheme.Name,
+                    MapLocation(scheme.In), scheme.Scheme, scheme.BearerFormat, PublicSecurityUri(scheme.OpenIdConnectUrl))
+                {
+                    Flows = MapFlows(scheme.Flows)
+                });
             }
         }
 
@@ -68,7 +71,7 @@ internal sealed class OpenApiNormalizer(
                 var security = operation.Security is null
                     ? documentSecurity
                     : MapSecurity(operation.Security, securitySchemes, $"{pointer}/security");
-                operations.Add(new(operation.OperationId, method, path, operation.Summary, operation.Description,
+                operations.Add(new(operation.OperationId, method, path, SafeText(operation.Summary), SafeText(operation.Description),
                     tags, parameters.Values.Select(parameter => parameter.Model).ToArray(),
                     MapRequestBody(operation.RequestBody, $"{pointer}/requestBody"),
                     MapResponses(operation.Responses, $"{pointer}/responses"), security));
@@ -135,9 +138,20 @@ internal sealed class OpenApiNormalizer(
                 continue;
             }
 
+            if (location == ApiParameterLocation.Header && HttpHeaderRules.IsIgnored(parameter.Name))
+            {
+                continue;
+            }
+
+            if (location == ApiParameterLocation.Header && !HttpHeaderRules.IsToken(parameter.Name))
+            {
+                AddError("A header parameter name must be a valid HTTP token.", parameterPointer);
+                continue;
+            }
+
             var name = location == ApiParameterLocation.Header ? parameter.Name.ToUpperInvariant() : parameter.Name;
             var model = new ApiParameter(parameter.Name, location,
-                    (parameter as IOpenApiDescribedElement)?.Description, parameter.Required,
+                    SafeText((parameter as IOpenApiDescribedElement)?.Description), parameter.Required,
                     parameter.Style?.ToString(), parameter.Explode, parameter.AllowReserved,
                     MapSchema(parameter.Schema, $"{parameterPointer}/schema"),
                     MapContent(parameter.Content, $"{parameterPointer}/content"));
@@ -152,13 +166,13 @@ internal sealed class OpenApiNormalizer(
 
     private ApiRequestBody? MapRequestBody(IOpenApiRequestBody? body, string pointer) =>
         body is not null && CheckReference(body, pointer)
-            ? new((body as IOpenApiDescribedElement)?.Description, body.Required,
+            ? new(SafeText((body as IOpenApiDescribedElement)?.Description), body.Required,
                 MapContent(body.Content, $"{pointer}/content"))
             : null;
 
     private ApiResponse[] MapResponses(OpenApiResponses? responses, string pointer) =>
         responses?.Where(pair => CheckReference(pair.Value, $"{pointer}/{EscapePointerSegment(pair.Key)}"))
-            .Select(pair => new ApiResponse(pair.Key, (pair.Value as IOpenApiDescribedElement)?.Description,
+            .Select(pair => new ApiResponse(pair.Key, SafeText((pair.Value as IOpenApiDescribedElement)?.Description),
                 MapContent(pair.Value.Content, $"{pointer}/{EscapePointerSegment(pair.Key)}/content")))
             .ToArray() ?? [];
 
@@ -182,6 +196,36 @@ internal sealed class OpenApiNormalizer(
 
             return new ApiSecurityRequirement(id, pair.Value?.ToArray() ?? []);
         }).ToArray())).ToArray() ?? [];
+
+    private static ApiOAuthFlow[] MapFlows(OpenApiOAuthFlows? flows) =>
+        new (string Name, OpenApiOAuthFlow? Flow)[]
+        {
+            ("authorizationCode", flows?.AuthorizationCode), ("clientCredentials", flows?.ClientCredentials),
+            ("implicit", flows?.Implicit), ("password", flows?.Password)
+        }.Where(item => item.Flow is not null)
+         .Select(item => new ApiOAuthFlow(item.Name, PublicSecurityUri(item.Flow!.AuthorizationUrl),
+             PublicSecurityUri(item.Flow.TokenUrl), item.Flow.Scopes?.Keys.Order(StringComparer.Ordinal).ToArray() ?? []))
+         .ToArray();
+
+    private static string? SafeText(string? text) => text is null ? null : OpenApiDiagnosticRedactor.Redact(text);
+
+    private static Uri? PublicSecurityUri(Uri? uri)
+    {
+        if (uri is null)
+        {
+            return null;
+        }
+
+        if (uri.IsAbsoluteUri)
+        {
+            return uri.Scheme is "https" or "http"
+                ? new UriBuilder(uri) { UserName = "", Password = "", Query = "", Fragment = "" }.Uri : null;
+        }
+
+        var relative = uri.OriginalString.Split('?', '#')[0];
+        return relative.StartsWith("//", StringComparison.Ordinal) || relative.Length == 0
+            ? null : new Uri(relative, UriKind.Relative);
+    }
 
     private void RegisterSchema(string key, IOpenApiSchema schema)
     {

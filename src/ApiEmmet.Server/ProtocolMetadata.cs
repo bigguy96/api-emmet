@@ -11,10 +11,10 @@ internal static class ProtocolMetadata
         new(endpoint.Api.Name, endpoint.Operation.Method.Method, endpoint.Operation.Path, endpoint.Operation.OperationId);
 
     public static EndpointSummary Summarize(
-        EndpointMatch endpoint, CSharpCodeGenerator generator, CancellationToken token)
+        EndpointMatch endpoint, CSharpCodeGenerator generator, CancellationToken token, CSharpGenerationOptions? options = null)
     {
         token.ThrowIfCancellationRequested();
-        var reason = generator.CheckSupport(endpoint);
+        var reason = generator.CheckSupport(endpoint, options);
         return new(Identity(endpoint), endpoint.Operation.Summary, endpoint.Operation.Tags,
             new(reason is null, reason is null ? [] : [Diagnostic(reason)]));
     }
@@ -23,19 +23,20 @@ internal static class ProtocolMetadata
         EndpointMatch endpoint, CSharpCodeGenerator generator, CancellationToken token)
     {
         var operation = endpoint.Operation;
-        var schemes = endpoint.Api.Specification.SecuritySchemes;
         return new(Summarize(endpoint, generator, token), operation.Description,
             operation.Parameters.Select(parameter => new ParameterMetadata(parameter.Name, Name(parameter.Location),
                 parameter.Required, parameter.Style, parameter.Explode, Schema(parameter.Schema), Media(parameter.Content))).ToArray(),
             operation.RequestBody is { } body ? new(body.Required, Media(body.Content)) : null,
             operation.Responses.Select(response => new ResponseMetadata(response.StatusCode, response.Description,
                 Media(response.Content))).ToArray(),
-            operation.Security.Select(alternative => new AuthenticationAlternative(alternative.Requirements.Select(item =>
-            {
-                var scheme = schemes.GetValueOrDefault(item.SchemeId);
-                return new AuthenticationRequirement(item.SchemeId, scheme?.Type, scheme?.Scheme, scheme?.Name,
-                    scheme?.Location is { } location ? Name(location) : null, item.Scopes);
-            }).ToArray())).ToArray());
+            AuthenticationResolver.Resolve(endpoint).Select(alternative => new AuthenticationAlternative(
+                alternative.Requirements.Select(item => new AuthenticationRequirement(item.Scheme.Id,
+                    item.Scheme.Type, item.Scheme.Scheme, item.Scheme.Name,
+                    item.Scheme.Location is { } location ? Name(location) : null, item.Scopes,
+                    item.Scheme.Kind, item.Scheme.BearerFormat)).ToArray(), alternative.Index, alternative.Anonymous,
+                alternative.ProviderSupported, alternative.ProviderDiagnostics.Select(message =>
+                    new RpcDiagnostic("unsupportedAuthentication", "error", message)).ToArray())).ToArray(),
+            AuthenticationResolver.Strategies);
     }
 
     public static RpcDiagnostic Diagnostic(OpenApiParseDiagnostic diagnostic) =>

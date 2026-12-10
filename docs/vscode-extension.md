@@ -77,6 +77,12 @@ In a multi-root workspace, folder settings resolve relative to their respective 
 | **API Emmet: Restart Backend** | Restart the child process and restore local specifications. |
 | **API Emmet: Show Output** | Open the API Emmet diagnostics channel. |
 
+## Headers and authentication in the editor
+
+Use **Inspect Endpoint** to read effective headers, required scopes, available security alternatives, and provider diagnostics. In **Browse Endpoints**, choose **Preview Generated Code** and choose a template. The extension offers optional-header and authentication choices when they apply. **Generate Method with DTOs** offers the same choices. If the provider strategy has several alternatives, choose the required combination or an explicit anonymous alternative.
+
+Abbreviation expansion and autocomplete retain their existing syntax and use the callback strategy by default. The editor sends strategy, alternative index, and header options to the server. The generated application supplies credentials through its own provider or configured HTTP client. [Authentication workflows](authentication.md) · [Header serialization](header-parameters.md)
+
 ## Security and troubleshooting
 
 - In Restricted Mode, **Show Output** is available. Trust the workspace before using the backend, autocomplete, or configured specifications.

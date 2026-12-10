@@ -13,6 +13,43 @@ public sealed class ServerProtocolTests
     private static readonly string SampleSpec = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
     [Fact]
+    public async Task NegotiatesAuthenticationMetadataAndGenerationOptionsOverStdio()
+    {
+        await using var server = new ServerProcess();
+        var rpc = server.Client;
+        var initialized = Result(await rpc.CallAsync("initialize", new { protocolVersion = 1 }));
+        Assert.True(initialized.GetProperty("capabilities").GetProperty("authenticationGeneration").GetBoolean());
+        Result(await rpc.CallAsync("api/load", new { alias = "registry", path = AuthenticationGenerationTests.Fixture }));
+        var schemes = Result(await rpc.CallAsync("security/list", new { alias = "registry", limit = 20 }));
+        Assert.Contains(schemes.GetProperty("strategies").EnumerateArray(), item => item.GetString() == "credentialProvider");
+        var oauth = schemes.GetProperty("schemes").EnumerateArray().Single(item =>
+            item.GetProperty("scheme").GetProperty("id").GetString() == "oauth");
+        Assert.Equal(4, oauth.GetProperty("scheme").GetProperty("flows").GetArrayLength());
+        Assert.DoesNotContain("SYNTHETIC_", schemes.GetRawText());
+        var endpoint = Result(await rpc.CallAsync("endpoint/inspect",
+            new { alias = "registry", method = "POST", operationId = "Publish" }));
+        Assert.True(endpoint.GetProperty("authentication")[2].GetProperty("anonymous").GetBoolean());
+        Assert.Contains(endpoint.GetProperty("parameters").EnumerateArray(), parameter =>
+            parameter.GetProperty("name").GetString() == "x-correlation-id" && parameter.GetProperty("required").GetBoolean());
+        Assert.DoesNotContain("SYNTHETIC_", endpoint.GetRawText());
+        const string abbreviation = "api:registry:POST:Publish:csharp-service";
+        var legacy = Result(await rpc.CallAsync("abbreviation/expand", new { abbreviation }));
+        Assert.Contains("await authenticate(", legacy.GetProperty("code").GetString());
+        var opts = new { authentication = "credentialProvider", authenticationAlternative = 0, includeOptionalHeaders = false };
+        var generated = Result(await rpc.CallAsync("schema/generateDependencies",
+            new { abbreviation, includeMethod = true, generationOptions = opts }));
+        var code = generated.GetProperty("files")[0].GetProperty("code").GetString();
+        Assert.Contains("AllowAutoRedirect = false", code);
+        Assert.Contains("x-correlation-id", code);
+        Assert.DoesNotContain("X-Trace", code);
+        Assert.Equal("generationFailed", ErrorData(await rpc.CallAsync("abbreviation/expand",
+            new { abbreviation = "api:registry:GET:Digest:csharp-service",
+                generationOptions = new { authentication = "credentialProvider" } })));
+        await server.AssertShutdownAsync();
+        Assert.Empty(await server.Stderr);
+    }
+
+    [Fact]
     public async Task DiscoversAndGeneratesDtosOverStdioWithoutWritingToTheWorkspace()
     {
         await using var server = new ServerProcess();

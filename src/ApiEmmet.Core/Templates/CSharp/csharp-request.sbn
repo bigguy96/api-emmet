@@ -1,3 +1,13 @@
+{{ if model.authentication.uses_credential_provider -}}
+global::System.ArgumentNullException.ThrowIfNull(apiBaseAddress);
+if (!apiBaseAddress.IsAbsoluteUri || apiBaseAddress.Scheme != "https" ||
+    !apiBaseAddress.AbsolutePath.EndsWith('/') || apiBaseAddress.UserInfo.Length != 0 ||
+    apiBaseAddress.Query.Length != 0 || apiBaseAddress.Fragment.Length != 0)
+{
+    throw new global::System.ArgumentException("Use an absolute HTTPS API base address ending in '/' with no embedded credentials.");
+}
+
+{{ end -}}
 {{ if model.has_path_parameters || model.query_parameters.size > 0 -}}
 static string EncodeApiParameter(object? value)
 {
@@ -73,6 +83,12 @@ request.Content = global::System.Net.Http.Json.JsonContent.Create(body,
     mediaType: global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ model.body.media_type_literal }}){{ if model.uses_generated_dtos }}, options: DtoJsonOptions{{ end }});
 {{ end -}}
 {{ end -}}
+{{ if model.header_code }}
+{{ model.header_code ~}}
+{{ end -}}
+{{ if model.provider_code }}
+{{ model.provider_code ~}}
+{{ end -}}
 {{ if model.authentication.use_callback -}}
 {{ if model.authentication.required -}}
 global::System.ArgumentNullException.ThrowIfNull(authenticate);
@@ -85,15 +101,77 @@ if (authenticate is not null)
 {{ end -}}
 {{ end -}}
 
+{{ if model.authentication.uses_credential_provider -}}
+using var apiClient = new global::System.Net.Http.HttpClient(new global::System.Net.Http.SocketsHttpHandler
+{
+    AllowAutoRedirect = false,
+    UseCookies = false,
+    UseProxy = false
+}) { BaseAddress = apiBaseAddress };
+
+static async global::System.Threading.Tasks.Task<global::System.Net.Http.HttpResponseMessage> SendApiRequest(
+    global::System.Net.Http.HttpClient client, global::System.Net.Http.HttpRequestMessage message,
+    global::System.Threading.CancellationToken token)
+{
+    try
+    {
+        return await client.SendAsync(message, global::System.Net.Http.HttpCompletionOption.ResponseHeadersRead, token)
+            .ConfigureAwait(false);
+    }
+    catch (global::System.OperationCanceledException) when (token.IsCancellationRequested)
+    {
+        throw new global::System.OperationCanceledException(token);
+    }
+    catch (global::System.Exception exception) when (exception is global::System.Net.Http.HttpRequestException or
+        global::System.OperationCanceledException or global::System.InvalidOperationException)
+    {
+        throw new global::System.Net.Http.HttpRequestException("The authenticated API request failed.");
+    }
+}
+
+using var response = await SendApiRequest(apiClient, request, cancellationToken).ConfigureAwait(false);
+if (!response.IsSuccessStatusCode)
+{
+    throw new global::System.Net.Http.HttpRequestException("The authenticated API request returned an unsuccessful status.",
+        null, response.StatusCode);
+}
+{{ else -}}
 using var response = await httpClient.SendAsync(request,
     global::System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
 response.EnsureSuccessStatusCode();
+{{ end -}}
 {{ if model.response.has_body }}
+{{ if model.authentication.uses_credential_provider -}}
+static async global::System.Threading.Tasks.Task<T?> ReadApiResponse<T>(global::System.Net.Http.HttpContent content,
+    global::System.Text.Json.JsonSerializerOptions? options, global::System.Threading.CancellationToken token)
+{
+    try
+    {
+        return await global::System.Net.Http.Json.HttpContentJsonExtensions.ReadFromJsonAsync<T>(content, options, token)
+            .ConfigureAwait(false);
+    }
+    catch (global::System.OperationCanceledException) when (token.IsCancellationRequested)
+    {
+        throw new global::System.OperationCanceledException(token);
+    }
+    catch (global::System.Exception exception) when (exception is global::System.Text.Json.JsonException or
+        global::System.IO.IOException or global::System.Net.Http.HttpRequestException or global::System.NotSupportedException)
+    {
+        throw new global::System.Text.Json.JsonException("The authenticated API response could not be decoded.");
+    }
+}
+{{ end -}}
 {{ model.response.type }} result =
 {{ if model.response.condition_for_empty_response -}}
     {{ model.response.condition_for_empty_response }} ? null :
 {{ end -}}
+{{ if model.authentication.uses_credential_provider -}}
+    (await ReadApiResponse<{{ model.response.json_type }}>(response.Content,
+        {{ if model.uses_generated_dtos }}DtoJsonOptions{{ else }}null{{ end }}, cancellationToken).ConfigureAwait(false)){{ if model.response.reject_null }}
+    ?? throw new global::System.Text.Json.JsonException("The response body was null."){{ end }};
+{{ else -}}
     (await global::System.Net.Http.Json.HttpContentJsonExtensions.ReadFromJsonAsync<{{ model.response.json_type }}>(
         response.Content, {{ if model.uses_generated_dtos }}options: DtoJsonOptions, {{ end }}cancellationToken: cancellationToken).ConfigureAwait(false)){{ if model.response.reject_null }}
     ?? throw new global::System.Text.Json.JsonException("The response body was null."){{ end }};
+{{ end -}}
 {{ end -}}

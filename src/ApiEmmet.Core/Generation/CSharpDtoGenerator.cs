@@ -109,8 +109,11 @@ public sealed partial class CSharpDtoGenerator
                         return new([], generated.Diagnostics.Select(ToDiagnostic).ToArray());
                     }
 
-                    var wrapped = await RenderAsync("client.sbn", new MethodModel(generated.Code!,
-                        generated.Code!.Contains("options: DtoJsonOptions", StringComparison.Ordinal)), token).ConfigureAwait(false);
+                    var operation = method.Endpoint.Operation;
+                    var usesJson = operation.RequestBody is not null || operation.Responses.Any(response =>
+                        UsesMethodResponse(response) && response.Content.Count > 0);
+                    var wrapped = await RenderAsync("client.sbn", new MethodModel(generated.Code!, usesJson), token)
+                        .ConfigureAwait(false);
                     if (!wrapped.Success)
                     {
                         return new([], wrapped.Diagnostics.Select(ToDiagnostic).ToArray());
@@ -184,7 +187,7 @@ public sealed partial class CSharpDtoGenerator
         {
             foreach (var response in operation.Responses.OrderBy(item => item.StatusCode, StringComparer.Ordinal))
             {
-                if (!forMethod || response.StatusCode.StartsWith('2') && response.StatusCode is not ("204" or "205"))
+                if (!forMethod || UsesMethodResponse(response))
                 {
                     Add(response.Content, basis + "Response", key + "/response/" + response.StatusCode);
                 }
@@ -206,6 +209,9 @@ public sealed partial class CSharpDtoGenerator
             }
         }
     }
+
+    private static bool UsesMethodResponse(ApiResponse response) =>
+        response.StatusCode.StartsWith('2') && response.StatusCode is not ("204" or "205");
 
     private static Task<CodeGenerationResult> RenderAsync(string file, object model, CancellationToken token) =>
         CSharpCodeGenerator.RenderAsync(Templates, file, model, token);

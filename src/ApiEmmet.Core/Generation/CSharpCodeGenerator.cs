@@ -73,6 +73,30 @@ public sealed partial class CSharpCodeGenerator
             return new(null, [diagnostic!]);
         }
 
+        var fragments = Path.Combine(BundledDirectory, "Request");
+        if (model.HeaderParameters.Count > 0 || model.Authentication.HasHeaderKey || model.Authentication.HasCookieKey)
+        {
+            var headers = await RenderAsync(fragments, "headers.sbn", model, cancellationToken).ConfigureAwait(false);
+            if (!headers.Success)
+            {
+                return headers;
+            }
+
+            model = model with { HeaderCode = headers.Code };
+        }
+
+        if (model.Authentication.UsesCredentialProvider)
+        {
+            var provider = await RenderAsync(fragments, "credentials.sbn", model.Authentication, cancellationToken)
+                .ConfigureAwait(false);
+            if (!provider.Success)
+            {
+                return provider;
+            }
+
+            model = model with { ProviderCode = provider.Code };
+        }
+
         var request = await RenderAsync(BundledDirectory, RequestTemplate, model, cancellationToken).ConfigureAwait(false);
         if (!request.Success)
         {

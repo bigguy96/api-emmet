@@ -1,12 +1,14 @@
 namespace ApiEmmet.Cli;
 
-internal enum Command { List, Inspect, Expand, Validate, Templates, SchemaList, SchemaInspect, Dto, DtoDependencies, DtoAll }
+internal enum Command { List, Inspect, Expand, Validate, Templates, Security, SchemaList, SchemaInspect, Dto, DtoDependencies, DtoAll }
 
 internal sealed record CliArguments(
     Command Command, IReadOnlyList<string> Operands, IReadOnlyDictionary<string, string> Options)
 {
     public string? Option(string name) => Options.GetValueOrDefault(name);
     public bool Flag(string name) => Options.ContainsKey(name);
+    public static IReadOnlyList<string> AuthenticationOptions { get; } =
+        ["--auth", "--auth-alternative", "--credential-provider", "--omit-optional-headers"];
 
     public static CliArguments Parse(Command command, IReadOnlyList<string> arguments)
     {
@@ -14,9 +16,10 @@ internal sealed record CliArguments(
             "--no-xml", "--no-attributes", "--overwrite"];
         var allowed = command switch
         {
-            Command.List or Command.Validate or Command.SchemaList or Command.SchemaInspect => new[] { "--spec" },
+            Command.List or Command.Validate or Command.Security or Command.SchemaList or Command.SchemaInspect => new[] { "--spec" },
             Command.Inspect => ["--spec", "--api-name"],
-            Command.Expand => ["--spec", "--api-name", "--template", "--template-dir", "--output", "--with-dtos", .. dtoOptions],
+            Command.Expand => ["--spec", "--api-name", "--template", "--template-dir", "--output", "--with-dtos", .. dtoOptions,
+                .. AuthenticationOptions],
             Command.Dto or Command.DtoAll => ["--spec", "--output", .. dtoOptions],
             Command.DtoDependencies => ["--spec", "--api-name", "--scope", "--output", .. dtoOptions],
             Command.Templates => ["--template-dir"],
@@ -47,7 +50,7 @@ internal sealed record CliArguments(
                 throw new CliUsageException($"Unknown option '{parts[0]}' for {Name(command)}.");
             }
 
-            var flag = option is "--with-dtos" or "--overwrite" or "--no-xml" or "--no-attributes";
+            var flag = option is "--with-dtos" or "--overwrite" or "--no-xml" or "--no-attributes" or "--omit-optional-headers";
             if (flag && parts.Length != 1)
             {
                 throw new CliUsageException($"Option '{option}' takes no value.");

@@ -1,0 +1,130 @@
+openapi: 3.1.0
+info: { title: Document Registry, version: '1' }
+security:
+  - bearer: []
+paths:
+  /records:
+    parameters:
+      - { in: header, name: X-Correlation-Id, schema: { type: string } }
+      - { in: header, name: X-Trace, schema: { type: boolean, default: true } }
+    post:
+      operationId: Publish
+      summary: 'Publish a document (token=SYNTHETIC_DESCRIPTION_TOKEN)'
+      parameters:
+        - { in: header, name: x-correlation-id, required: true, schema: { type: string } }
+        - { in: header, name: If-Match, schema: { type: string } }
+        - { in: header, name: If-Modified-Since, schema: { type: string, format: date-time } }
+        - { in: header, name: Content-Language, schema: { type: string } }
+        - { in: header, name: X-Scales, explode: true, schema: { type: array, items: { type: number } } }
+        - { in: header, name: X-Options, explode: true, schema: { $ref: '#/components/schemas/HeaderOptions' } }
+        - { in: header, name: X-Compact, explode: false, schema: { $ref: '#/components/schemas/HeaderOptions' } }
+        - { in: header, name: X-Nullable, schema: { type: [integer, 'null'] } }
+        - { in: header, name: AUTHORIZATION, required: true, schema: { type: string, default: SYNTHETIC_AUTH_DEFAULT } }
+        - { in: header, name: Accept, required: true, schema: { type: string } }
+        - { in: header, name: Content-Type, required: true, schema: { type: string } }
+        - { in: query, name: locale, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Document' }
+      responses:
+        '201':
+          description: Record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+      security:
+        - { bearer: [], headerKey: [], queryKey: [], cookieKey: [], secondCookie: [] }
+        - { basic: [] }
+        - {}
+  /oauth:
+    get:
+      operationId: ReadOAuth
+      security: [{ oauth: [documents.read] }]
+      responses: { '204': { description: Available } }
+  /oidc:
+    get:
+      operationId: ReadOidc
+      security: [{ oidc: [openid] }]
+      responses: { '204': { description: Available } }
+  /inherited:
+    get:
+      operationId: Inherited
+      responses: { '204': { description: Available } }
+  /anonymous:
+    get:
+      operationId: NoSecurity
+      security: []
+      responses: { '204': { description: Available } }
+  /explicit-alternative:
+    get:
+      operationId: ExplicitAnonymous
+      security: [{}]
+      responses: { '204': { description: Available } }
+  /collision:
+    get:
+      operationId: HeaderCollision
+      security: [{ headerKey: [] }]
+      parameters: [{ in: header, name: x-registry-key, schema: { type: string } }]
+      responses: { '204': { description: Available } }
+  /double-authorization:
+    get:
+      operationId: DoubleAuthorization
+      security: [{ bearer: [], basic: [] }]
+      responses: { '204': { description: Available } }
+  /unsupported:
+    get:
+      operationId: Digest
+      security: [{ digest: [] }]
+      responses: { '204': { description: Available } }
+  /restricted:
+    get:
+      operationId: Restricted
+      security: []
+      parameters: [{ in: header, name: Host, schema: { type: string } }]
+      responses: { '204': { description: Available } }
+  /unsupported-header:
+    get:
+      operationId: UnsupportedHeader
+      security: []
+      parameters:
+        - in: header
+          name: X-Unsupported
+          content:
+            application/json:
+              schema: { type: string }
+      responses: { '204': { description: Available } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: opaque }
+    basic: { type: http, scheme: basic }
+    headerKey: { type: apiKey, in: header, name: X-Registry-Key, x-example-token: SYNTHETIC_KEY_EXAMPLE }
+    queryKey: { type: apiKey, in: query, name: 'registry key' }
+    cookieKey: { type: apiKey, in: cookie, name: registry_session }
+    secondCookie: { type: apiKey, in: cookie, name: second_session }
+    digest: { type: http, scheme: digest }
+    oidc: { type: openIdConnect, openIdConnectUrl: 'https://identity.example.invalid/discover?token=SYNTHETIC_DISCOVERY_TOKEN' }
+    oauth:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://identity.example.invalid/authorize
+          tokenUrl: 'https://identity.example.invalid/token?key=SYNTHETIC_TOKEN_ENDPOINT'
+          scopes: { documents.read: Read documents }
+        clientCredentials:
+          tokenUrl: https://identity.example.invalid/token
+          scopes: { documents.read: Read documents }
+        implicit:
+          authorizationUrl: https://identity.example.invalid/authorize
+          scopes: { documents.read: Read documents }
+        password:
+          tokenUrl: https://identity.example.invalid/token
+          scopes: { documents.read: Read documents }
+  schemas:
+    HeaderOptions:
+      type: object
+      additionalProperties: { type: string }
+    Document:
+      type: object
+      properties: { title: { type: string } }

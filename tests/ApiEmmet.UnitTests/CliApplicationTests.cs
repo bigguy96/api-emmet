@@ -10,6 +10,34 @@ public sealed class CliApplicationTests
     private static readonly string Sample = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
     [Fact]
+    public async Task DisplaysAuthMetadataAndGeneratesHeadersWithAnExplicitAlternative()
+    {
+        var path = AuthenticationGenerationTests.Fixture;
+        var schemes = await RunAsync(["security", "--spec", path]);
+        Assert.Equal(0, schemes.ExitCode);
+        Assert.Contains("authorizationCode", schemes.Output);
+        Assert.Contains("documents.read", schemes.Output);
+        Assert.Contains("CredentialProvider", schemes.Output);
+        Assert.DoesNotContain("SYNTHETIC_", schemes.Output);
+        var inspected = await RunAsync(["inspect", "--spec", path, "POST", "Publish"]);
+        Assert.Equal(0, inspected.ExitCode);
+        Assert.Contains("Alternative 2", inspected.Output);
+        Assert.Contains("x-correlation-id (required)", inspected.Output);
+        Assert.DoesNotContain("SYNTHETIC_", inspected.Output);
+        var generated = await RunAsync(["expand", "--spec", path, "api:POST:Publish", "--with-dtos",
+            "--auth", "CredentialProvider", "--auth-alternative", "0", "--credential-provider", "lookup", "--omit-optional-headers"]);
+        Assert.Equal(0, generated.ExitCode);
+        Assert.Contains("class Document", generated.Output);
+        Assert.Contains("await lookup(", generated.Output);
+        Assert.Contains("x-correlation-id", generated.Output);
+        Assert.DoesNotContain("X-Trace", generated.Output);
+        Assert.DoesNotContain("SYNTHETIC_", generated.Output);
+        var ambiguous = await RunAsync(["expand", "--spec", path, "api:POST:Publish", "--auth", "CredentialProvider"]);
+        Assert.Equal(1, ambiguous.ExitCode);
+        Assert.Contains("zero-based", ambiguous.Error);
+    }
+
+    [Fact]
     public async Task DiscoversAndGeneratesSchemasAndRequiresOptInToOverwrite()
     {
         var folder = Directory.CreateTempSubdirectory("api-emmet dto ");

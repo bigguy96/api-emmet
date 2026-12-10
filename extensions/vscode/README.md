@@ -11,4 +11,6 @@ Local specifications work offline. Each HTTPS download requires approval. The ex
 
 Use **API Emmet: Generate DTO** to pick a model, or **Generate Method with DTOs** for a complete C# service file and its dependencies. In an empty C# editor, try `api:weather:dto:WeatherForecast:model`. The DTO commands can preview code and save one or more files to a local output directory.
 
+Use **Inspect Endpoint** to view headers, security alternatives, and OAuth scopes. **Preview Generated Code** and **Generate Method with DTOs** offer header and authentication choices for the generated application.
+
 See the [installation guide](https://github.com/bigguy96/api-emmet/blob/main/docs/installation.md) for prerequisites, installation, and uninstall steps.

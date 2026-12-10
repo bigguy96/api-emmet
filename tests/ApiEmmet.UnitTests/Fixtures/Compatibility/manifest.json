@@ -8,8 +8,7 @@
         "method": "GET",
         "path": "/dispatches/{tracking_id}",
         "id": "fetch_dispatch",
-        "supported": false,
-        "diagnostic": "Header parameter"
+        "supported": true
       },
       {
         "method": "POST",
@@ -54,8 +53,7 @@
         "method": "GET",
         "path": "/reports/{report_no}",
         "id": "read.ledger-entry",
-        "supported": false,
-        "diagnostic": "Header parameter"
+        "supported": true
       },
       {
         "method": "GET",

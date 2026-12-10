@@ -103,6 +103,7 @@ exports.run = async () => {
 
     const { ApiSession } = require(join(extension.extensionPath, 'out', 'src', 'session.js'));
     const { RequestCanceled } = require(join(extension.extensionPath, 'out', 'src', 'backend.js'));
+    const { pickGenerationOptions } = require(join(extension.extensionPath, 'out', 'src', 'generation.js'));
     const session = new ApiSession({
       trusted: () => true, localSpecs: () => [], backendPath: () => backend, timeoutMs: () => 30000,
       cwd: vscode.workspace.workspaceFolders[0].uri.fsPath, log: () => {}, changed: () => {}
@@ -123,6 +124,25 @@ exports.run = async () => {
       const inline = await session.request('schema/generateAll', { alias: 'inline' });
       assert.match(inline.files[0]?.code ?? '', /class GetInventoryResponse_/u);
       checks.push('bundled generate-all mode discovers anonymous endpoint DTOs');
+      await session.load({ alias: 'registry', path: join(vscode.workspace.workspaceFolders[0].uri.fsPath,
+        'authentication.yaml') }, async () => false);
+      const auth = await session.request('endpoint/inspect', { alias: 'registry', method: 'POST', operationId: 'Publish' });
+      assert.equal(session.authenticationGeneration, true);
+      const options = pickGenerationOptions(auth);
+      await selectQuickPick(1);
+      await selectQuickPick(2);
+      await selectQuickPick(0);
+      const generationOptions = await Promise.race([options, delay(8000, null, { ref: false })]);
+      assert.deepEqual(generationOptions, {
+        includeOptionalHeaders: false, authentication: 'credentialProvider', authenticationAlternative: 0
+      });
+      const authenticated = await session.request('abbreviation/expand', {
+        abbreviation: 'api:registry:POST:Publish:csharp-service', includeDtos: true, generationOptions
+      });
+      assert.match(authenticated.code, /AllowAutoRedirect = false/u);
+      assert.match(authenticated.code, /x-correlation-id/u);
+      assert.doesNotMatch(authenticated.code, /X-Trace|SYNTHETIC_/u);
+      checks.push('native header and authentication strategy and alternative pickers with bundled DTO generation');
       const url = process.env.API_EMMET_TEST_REMOTE_URL;
       if (url) {
         const source = { alias: 'remote', url };
@@ -142,6 +162,14 @@ exports.run = async () => {
   }
   await writeFile(process.env.API_EMMET_INSTALL_RESULT, JSON.stringify({ mode, backend, checks }));
 };
+
+async function selectQuickPick(index) {
+  await delay(500);
+  for (let step = 0; step < index; step++) {
+    await vscode.commands.executeCommand('workbench.action.quickOpenSelectNext');
+  }
+  await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+}
 
 async function openAt(text) {
   const document = await vscode.workspace.openTextDocument({ language: 'csharp', content: text + '\n' });

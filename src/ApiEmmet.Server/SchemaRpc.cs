@@ -68,7 +68,7 @@ internal sealed partial class ServerRpc
         }
 
         return DtoResponse(request.IncludeMethod
-            ? await _dto.GenerateMethodAsync(match, request.Options, template, cancellationToken: token).ConfigureAwait(false)
+            ? await _dto.GenerateMethodAsync(match, request.Options, template, request.GenerationOptions, token).ConfigureAwait(false)
             : await _dto.GenerateEndpointAsync(match, request.Scope, request.Options, token).ConfigureAwait(false));
     }
 

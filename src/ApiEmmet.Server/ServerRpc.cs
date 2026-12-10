@@ -133,8 +133,37 @@ internal sealed partial class ServerRpc(ServerOptions options, SpecificationLoad
         }
 
         var (match, template, diagnostics, candidates) = ResolveAbbreviation(request);
-        return new(match is not null, match is null ? null : ProtocolMetadata.Summarize(match, generator, token),
+        return new(match is not null, match is null ? null : ProtocolMetadata.Summarize(match, generator, token, request?.GenerationOptions),
             template, diagnostics, candidates);
+    }
+
+    [JsonRpcMethod("security/list", UseSingleObjectParameterDeserialization = true)]
+    public SecurityListResponse ListSecurity(SecurityListRequest? request, CancellationToken token)
+    {
+        RequireReady(token);
+        request ??= new();
+        ValidateLimit(request.Limit);
+        if (request.Offset < 0)
+        {
+            throw RpcErrors.Invalid("offset must be nonnegative.");
+        }
+
+        var snapshot = _catalog.Snapshot;
+        var alias = OptionalAlias(request.Alias);
+        if (alias is not null && snapshot.Find(alias) is null)
+        {
+            throw RpcErrors.Failure("apiNotFound", "That API alias is not loaded.");
+        }
+
+        var catalog = snapshot.Select(alias).SelectMany(api =>
+        {
+            token.ThrowIfCancellationRequested();
+            return AuthenticationResolver.Schemes(api.Document.Specification)
+                .Select(scheme => new SecurityCatalogEntry(api.Document.Name, scheme));
+        }).ToArray();
+        var page = catalog.Skip(request.Offset).Take(request.Limit).ToArray();
+        var next = request.Offset < catalog.Length - page.Length ? request.Offset + page.Length : (int?)null;
+        return new(page, catalog.Length, next, AuthenticationResolver.Strategies);
     }
 
     [JsonRpcMethod("abbreviation/suggest", UseSingleObjectParameterDeserialization = true)]
@@ -186,11 +215,11 @@ internal sealed partial class ServerRpc(ServerOptions options, SpecificationLoad
         if (includeDtos || request?.IncludeDtos == true)
         {
             var dto = DtoResponse(await _dto.GenerateMethodAsync(match, request?.DtoOptions, template,
-                cancellationToken: token).ConfigureAwait(false));
+                request?.GenerationOptions, token).ConfigureAwait(false));
             return new(dto.Files.FirstOrDefault()?.Code ?? "", template!, ProtocolMetadata.Identity(match), dto.Diagnostics, dto.Files);
         }
 
-        var result = await generator.GenerateAsync(match, template, cancellationToken: token).ConfigureAwait(false);
+        var result = await generator.GenerateAsync(match, template, request?.GenerationOptions, token).ConfigureAwait(false);
         var generationDiagnostics = result.Diagnostics.Select(ProtocolMetadata.Diagnostic).ToArray();
         if (result.Code is not { } code)
         {

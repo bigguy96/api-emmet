@@ -9,7 +9,7 @@ import yauzl from 'yauzl';
 
 const root = 'extension/';
 const templates = ['csharp-inline.sbn', 'csharp-request.sbn', 'csharp-service.sbn',
-  'Dto/class.sbn', 'Dto/enum.sbn', 'Dto/document.sbn', 'Dto/client.sbn'];
+  'Dto/class.sbn', 'Dto/enum.sbn', 'Dto/document.sbn', 'Dto/client.sbn', 'Request/headers.sbn', 'Request/credentials.sbn'];
 
 export async function verifyVsix(path, name, target) {
   const archive = await new Promise((done, fail) =>
@@ -105,7 +105,7 @@ function allowed(file) {
     /^out\/src\/[\w-]+\.js$/u.test(name) ||
     /^node_modules\/vscode-jsonrpc\/(?:[\w./-]+\.js|package\.json|licen[cs]e(?:\.txt|\.md)?|thirdpartynotices\.txt)$/iu.test(name) ||
     /^ThirdPartyNotices\/[\w./-]+\.(?:txt|md|json)$/iu.test(name) ||
-    /^backend\/(?:ApiEmmet\.Server(?:\.exe|\.deps\.json|\.runtimeconfig\.json)?|createdump(?:\.exe)?|[\w./+-]+\.(?:dll|dylib|so(?:\.\d+)*|dat)|Templates\/CSharp\/(?:Dto\/)?[\w-]+\.sbn)$/u.test(name);
+    /^backend\/(?:ApiEmmet\.Server(?:\.exe|\.deps\.json|\.runtimeconfig\.json)?|createdump(?:\.exe)?|[\w./+-]+\.(?:dll|dylib|so(?:\.\d+)*|dat)|Templates\/CSharp\/(?:(?:Dto|Request)\/)?[\w-]+\.sbn)$/u.test(name);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

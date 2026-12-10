@@ -6,7 +6,7 @@ internal sealed record InitializeRequest(int? ProtocolVersion);
 internal sealed record InitializeResponse(int ProtocolVersion, string ServerName, ServerCapabilities Capabilities);
 internal sealed record ServerCapabilities(
     bool RemoteLoading, int MaxSpecificationBytes, int MaxMessageBytes, int HttpTimeoutSeconds, int MaxApis,
-    bool DtoGeneration = true);
+    bool DtoGeneration = true, bool AuthenticationGeneration = true);
 
 internal sealed record ApiLoadRequest(string? Alias, string? Path = null, string? Url = null);
 internal sealed record ApiAliasRequest(string? Alias);
@@ -27,19 +27,26 @@ internal sealed record EndpointListResponse(IReadOnlyList<EndpointSummary> Endpo
 internal sealed record EndpointSearchResponse(IReadOnlyList<EndpointSummary> Endpoints);
 internal sealed record EndpointInspectResponse(EndpointSummary Endpoint, string? Description,
     IReadOnlyList<ParameterMetadata> Parameters, RequestBodyMetadata? RequestBody,
-    IReadOnlyList<ResponseMetadata> Responses, IReadOnlyList<AuthenticationAlternative> Authentication);
+    IReadOnlyList<ResponseMetadata> Responses, IReadOnlyList<AuthenticationAlternative> Authentication,
+    IReadOnlyList<CSharpAuthenticationMode> AuthenticationStrategies);
 internal sealed record ParameterMetadata(string Name, string Location, bool Required, string? Style, bool Explode,
     SchemaMetadata? Schema, IReadOnlyList<MediaMetadata> Content);
 internal sealed record RequestBodyMetadata(bool Required, IReadOnlyList<MediaMetadata> Content);
 internal sealed record ResponseMetadata(string StatusCode, string? Description, IReadOnlyList<MediaMetadata> Content);
 internal sealed record MediaMetadata(string ContentType, SchemaMetadata? Schema);
 internal sealed record SchemaMetadata(string? Reference, IReadOnlyList<string> Types, string? Format);
-internal sealed record AuthenticationAlternative(IReadOnlyList<AuthenticationRequirement> Requirements);
+internal sealed record AuthenticationAlternative(IReadOnlyList<AuthenticationRequirement> Requirements,
+    int Index, bool Anonymous, bool ProviderSupported, IReadOnlyList<RpcDiagnostic> Diagnostics);
 internal sealed record AuthenticationRequirement(
-    string SchemeId, string? Type, string? Scheme, string? Name, string? Location, IReadOnlyList<string> Scopes);
+    string SchemeId, string? Type, string? Scheme, string? Name, string? Location, IReadOnlyList<string> Scopes,
+    ApiCredentialKind Kind, string? BearerFormat);
+internal sealed record SecurityListRequest(string? Alias = null, int Offset = 0, int Limit = 50);
+internal sealed record SecurityCatalogEntry(string Alias, AuthenticationScheme Scheme);
+internal sealed record SecurityListResponse(IReadOnlyList<SecurityCatalogEntry> Schemes, int Total, int? NextOffset,
+    IReadOnlyList<CSharpAuthenticationMode> Strategies);
 
 internal sealed record AbbreviationRequest(string? Abbreviation, string? Alias = null, string? Template = null,
-    bool IncludeDtos = false, DtoOptions? DtoOptions = null);
+    bool IncludeDtos = false, DtoOptions? DtoOptions = null, CSharpGenerationOptions? GenerationOptions = null);
 internal sealed record AbbreviationSuggestRequest(
     string? Query = null, string? Alias = null, string? Method = null, string? Template = null, int Limit = 25);
 internal sealed record AbbreviationValidationResponse(bool Valid, EndpointSummary? Endpoint, string? Template,
@@ -56,7 +63,8 @@ internal sealed record SchemaListResponse(IReadOnlyList<SchemaEntry> Schemas, in
 internal sealed record SchemaRequest(string? Alias, string? Schema, DtoOptions? Options = null);
 internal sealed record SchemaAllRequest(string? Alias, DtoOptions? Options = null);
 internal sealed record SchemaDependenciesRequest(string? Abbreviation, string? Alias = null,
-    DtoEndpointScope Scope = DtoEndpointScope.All, DtoOptions? Options = null, bool IncludeMethod = false);
+    DtoEndpointScope Scope = DtoEndpointScope.All, DtoOptions? Options = null, bool IncludeMethod = false,
+    CSharpGenerationOptions? GenerationOptions = null);
 internal sealed record SchemaInspection(SchemaEntry Schema, IReadOnlyList<SchemaProperty> Properties,
     bool HasAllOf, bool HasPolymorphism, string? Reference, bool AdditionalPropertiesAllowed);
 internal sealed record SchemaProperty(string Name, bool Required, SchemaMetadata Schema);

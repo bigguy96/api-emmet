@@ -3,6 +3,10 @@
 
 ## Unreleased
 
+- Generate required and optional request and content header arguments with simple-style serialization.
+- Generate per-request authentication for Bearer, Basic, API keys, OAuth access tokens, and OpenID Connect through an asynchronous application credential provider.
+- Inspect schemes, scopes, and security alternatives. Select authentication and optional headers in CLI expansion or VS Code preview.
+
 - Generate C# DTOs from named schemas and endpoint requests and responses, including compatible compositions, recursive references, and enums with exact JSON values.
 - Generate a service method with its DTOs. Choose a namespace and a combined document or individual files.
 - Discover and inspect schemas through the CLI, JSON-RPC, and VS Code. Use schema abbreviations and completions, preview output, or save files with overwrite confirmation.

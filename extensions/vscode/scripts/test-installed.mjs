@@ -46,6 +46,8 @@ try {
   }
   await copyFile(join(repository, 'tests', 'ApiEmmet.UnitTests', 'Fixtures', 'Compatibility', 'archive.yaml'),
     join(workspace, 'archive.yaml'));
+  await copyFile(join(repository, 'tests', 'ApiEmmet.UnitTests', 'Fixtures', 'Authentication.yaml'),
+    join(workspace, 'authentication.yaml'));
   await writeFile(join(workspace, '.vscode', 'settings.json'), JSON.stringify({
     'apiEmmet.specifications': [{ alias: 'sample', path: 'sample.json' }, { alias: 'archive', path: 'archive.yaml' }]
   }));

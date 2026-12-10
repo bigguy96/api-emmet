@@ -35,6 +35,10 @@ internal static class CliHelp
               --output, -o <file>    Write a new file. With no option, code goes to stdout.
               --with-dtos            Generate the service method and its DTO dependencies.
               --overwrite            Allow replacing an existing output file.
+              --auth <strategy>      RequestCallback (default), HttpClientHandler, or CredentialProvider.
+              --auth-alternative <n> Zero-based index from inspect for CredentialProvider.
+              --credential-provider <name>  Name the generated provider parameter.
+              --omit-optional-headers       Generate only required header parameters.
 
             See dto --help for DTO generation options.
             """,
@@ -47,6 +51,12 @@ internal static class CliHelp
             Usage  api-emmet templates [--template-dir <dir>]
 
             List bundled templates or selectable .sbn files in the specified directory.
+            """,
+        Command.Security => """
+            Usage  api-emmet security --spec <path-or-url>
+
+            List declared schemes, supported strategies, OAuth flows and scopes.
+            Use inspect to see effective security alternatives for an operation.
             """,
         Command.SchemaList => "Usage  api-emmet schema-list --spec <path-or-url>",
         Command.SchemaInspect => "Usage  api-emmet schema-inspect --spec <path-or-url> <schema-name-or-pointer>",
@@ -79,6 +89,7 @@ internal static class CliHelp
               expand     Generate code from an abbreviation.
               validate   Validate a specification.
               templates  List available generation templates.
+              security   Show authentication schemes and OAuth flow metadata.
               schema-list, schema-inspect  Discover and inspect component schemas.
               dto, dto-dependencies, dto-all  Generate C# DTOs.
 

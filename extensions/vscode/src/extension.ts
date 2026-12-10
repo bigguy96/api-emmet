@@ -7,6 +7,7 @@ import { backendPath, configuredSpecs, timeoutMs } from './configuration';
 import { dtoCommands, dtoNamespace } from './dto';
 import { expandAt, insert } from './editor-edit';
 import { abbreviationAt, completions, endpointAbbreviation } from './editor-model';
+import { pickGenerationOptions } from './generation';
 import type { Diagnostic, Endpoint } from './protocol';
 import { ApiSession } from './session';
 import { remoteUrl, validAlias, type LocalSpec, type Spec } from './sources';
@@ -225,7 +226,8 @@ export function activate(context: vscode.ExtensionContext): void {
       return;
     }
     const action = await vscode.window.showQuickPick(
-      endpoint.generation.supported ? ['Inspect Endpoint', 'Preview Generated Code'] : ['Inspect Endpoint', 'Show Generation Diagnostics'],
+      ['Inspect Endpoint', ...(endpoint.generation.supported || client.authenticationGeneration ? ['Preview Generated Code'] : []),
+        ...(!endpoint.generation.supported ? ['Show Generation Diagnostics'] : [])],
       { title: endpoint.identity.method + ' ' + endpoint.identity.path }
     );
     if (action === 'Inspect Endpoint') {
@@ -238,8 +240,12 @@ export function activate(context: vscode.ExtensionContext): void {
       if (!template) {
         return;
       }
+      const generationOptions = client.authenticationGeneration ? await pickGenerationOptions(
+        await progress('Reading header and authentication options', signal => inspect(client, endpoint, signal))
+      ) : undefined;
+      if (generationOptions === null) { return; }
       const result = await progress('Generating C#', signal => client.request('abbreviation/expand', {
-        abbreviation: endpointAbbreviation(endpoint, template)
+        abbreviation: endpointAbbreviation(endpoint, template), generationOptions
       }, signal));
       await openPreview('.cs', 'Generated', result.code);
       showDiagnostics(result.diagnostics);

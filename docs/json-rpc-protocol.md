@@ -47,12 +47,13 @@ Aliases, operation IDs, and route matching follow Core's case-insensitive lookup
 | `endpoint/inspect` | `method`, one of `operationId` or `path`, optional `alias` | `endpoint` summary, description, parameters, request-body metadata, responses, and authentication alternatives |
 | `abbreviation/validate` | `abbreviation`, optional `alias` and `template` | `valid`, optional `endpoint` and `template`, `diagnostics`, and ambiguous `candidates` |
 | `abbreviation/suggest` | Optional `query`, `alias`, `method`, `template`, `limit` | `suggestions` with complete replacement `abbreviation` strings and endpoint summaries |
-| `abbreviation/expand` | `abbreviation`, optional `alias`, `template`, `includeDtos`, and `dtoOptions` | `code`, `template`, optional `endpoint` identity, `diagnostics`, and `files` for DTO modes |
+| `abbreviation/expand` | `abbreviation`, optional `alias`, `template`, `includeDtos`, `dtoOptions`, and `generationOptions` | `code`, `template`, optional `endpoint` identity, `diagnostics`, and `files` for DTO modes |
+| `security/list` | Optional `alias`, `offset`, `limit` | `schemes` with API aliases, scheme metadata, OAuth flows and scopes, `strategies`, `total`, and optional `nextOffset` |
 | `schema/list` | Optional `alias`, `offset`, `limit` | `schemas`, `total`, and optional `nextOffset` |
 | `schema/search` | Optional `alias`, `query`, `offset`, `limit` | Same page shape as `schema/list`, filtered by exact, prefix, or substring name match |
 | `schema/inspect` | `alias`, `schema` name or pointer | Component metadata, declared property names and required flags, and composition flags |
 | `schema/generate` | `alias`, `schema`, optional `options` | `files` and `diagnostics` |
-| `schema/generateDependencies` | `abbreviation`, optional `alias`, `scope`, `options`, and `includeMethod` | `files` and `diagnostics` |
+| `schema/generateDependencies` | `abbreviation`, optional `alias`, `scope`, `options`, `includeMethod`, and method `generationOptions` | `files` and `diagnostics` |
 | `schema/generateAll` | `alias`, optional `options` | `files` for supported named and inline DTOs and `diagnostics` for unsupported schemas |
 | `template/list` | Omit | `templates` and `defaultTemplate` |
 | `shutdown` | Omit | `shuttingDown: true`, then process exit |
@@ -64,6 +65,17 @@ The default list limit is 50, and the default search and suggestion limit is 25.
 Endpoint summaries include `generation.supported` and `generation.diagnostics`. These describe the bundled C# projection for the operation, independent of which template is chosen. A successful `abbreviation/validate` means syntax, template selection, and endpoint resolution passed. Check `endpoint.generation.supported` before offering an expansion. Schema metadata reports declared types, format, and reference pointers when present.
 
 The `template` parameter overrides a template embedded in the abbreviation. If both are omitted, the server uses `csharp-service`. Select names from `template/list`. A separate `alias` may scope an unqualified abbreviation and must agree with an alias already in the abbreviation.
+
+### Header and authentication capability
+
+Servers advertising `capabilities.authenticationGeneration: true` support `security/list` and method generation options. `endpoint/inspect` includes effective header parameters and each security alternative's zero-based `index`, `anonymous`, `providerSupported`, `requirements`, and `diagnostics`. Requirements contain scheme IDs and required scopes. Security catalogs include OAuth authorization and token URLs with sensitive URI parts removed.
+
+`generationOptions.authentication` accepts `requestCallback` (default), `httpClientHandler`, or `credentialProvider`. In provider mode, use `authenticationAlternative` for the zero-based alternative index and `credentialProviderName` for an optional generated C# identifier. `includeOptionalHeaders` defaults to true. These options configure generated code. Credential values are supplied by the generated application outside RPC. Protocol version 1 and previously valid requests continue to work.
+
+~~~json
+{"jsonrpc":"2.0","id":11,"method":"security/list","params":{"alias":"registry"}}
+{"jsonrpc":"2.0","id":12,"method":"abbreviation/expand","params":{"abbreviation":"api:registry:POST:Publish:csharp-service","includeDtos":true,"generationOptions":{"authentication":"credentialProvider","authenticationAlternative":0,"includeOptionalHeaders":false}}}
+~~~
 
 ### DTO capability
 

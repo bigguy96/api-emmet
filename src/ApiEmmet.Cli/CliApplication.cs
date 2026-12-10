@@ -121,6 +121,12 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
             return 0;
         }
 
+        if (arguments.Command == Command.Security)
+        {
+            CliMetadata.WriteSecuritySchemes(output, specification);
+            return 0;
+        }
+
         if (arguments.Command == Command.SchemaList)
         {
             foreach (var schema in DtoSchemaCatalog.List(specification))
@@ -152,6 +158,11 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
         var alias = apiName ?? AliasFromTitle(specification.Title);
         if (arguments.Command is Command.Dto or Command.DtoAll || schemaAbbreviation)
         {
+            if (schemaAbbreviation && CliArguments.AuthenticationOptions.Any(arguments.Flag))
+            {
+                throw new CliUsageException("Authentication and header options apply to generated methods.");
+            }
+
             var schemaName = abbreviation;
             if (schemaAbbreviation && DtoAbbreviation.TryParseSchema(abbreviation, out var requestedAlias, out schemaName) &&
                 !alias.Equals(requestedAlias, StringComparison.OrdinalIgnoreCase))
@@ -190,18 +201,19 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
             var resultWithDtos = arguments.Command == Command.DtoDependencies
                 ? await dto.GenerateEndpointAsync(match, ReadEnum(arguments, "--scope", DtoEndpointScope.All), options, cancellationToken)
                 : await dto.GenerateMethodAsync(match, options, arguments.Option("--template") ?? request!.Template,
-                    cancellationToken: cancellationToken);
+                    ReadGenerationOptions(arguments), cancellationToken);
             return await WriteDtoResultAsync(resultWithDtos, arguments, cancellationToken);
         }
 
-        if (arguments.Options.Keys.Any(option => option is not ("--api-name" or "--spec" or "--template" or "--template-dir" or "--output" or "--overwrite")))
+        if (arguments.Options.Keys.Any(option => option is not ("--api-name" or "--spec" or "--template" or "--template-dir" or "--output" or "--overwrite") &&
+            !CliArguments.AuthenticationOptions.Contains(option)))
         {
             throw new CliUsageException("Use --with-dtos to configure DTO output for an endpoint.");
         }
 
         var generator = new CSharpCodeGenerator(arguments.Option("--template-dir"));
         var result = await generator.GenerateAsync(match, arguments.Option("--template") ?? request!.Template,
-            cancellationToken: cancellationToken);
+            ReadGenerationOptions(arguments), cancellationToken);
         if (result.Code is not { } code)
         {
             foreach (var diagnostic in result.Diagnostics)
@@ -383,6 +395,27 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
         ReadEnum(arguments, "--naming", DtoNaming.PascalCase), arguments.Option("--suffix") ?? "",
         ReadEnum(arguments, "--collection", DtoCollection.Array), !arguments.Flag("--no-xml"),
         !arguments.Flag("--no-attributes"), ReadEnum(arguments, "--layout", DtoLayout.SingleFile));
+
+    private static CSharpGenerationOptions ReadGenerationOptions(CliArguments arguments)
+    {
+        int? alternative = null;
+        if (arguments.Option("--auth-alternative") is { } text)
+        {
+            if (!int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value))
+            {
+                throw new CliUsageException("--auth-alternative requires a zero-based index from inspect.");
+            }
+
+            alternative = value;
+        }
+
+        return new(ReadEnum(arguments, "--auth", CSharpAuthenticationMode.RequestCallback))
+        {
+            AuthenticationAlternative = alternative,
+            CredentialProviderName = arguments.Option("--credential-provider") ?? "getCredential",
+            IncludeOptionalHeaders = !arguments.Flag("--omit-optional-headers")
+        };
+    }
 
     private static T ReadEnum<T>(CliArguments arguments, string option, T fallback) where T : struct, Enum
     {

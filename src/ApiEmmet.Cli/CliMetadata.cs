@@ -1,4 +1,5 @@
 using ApiEmmet.Core.Abbreviations;
+using ApiEmmet.Core.Generation;
 using ApiEmmet.Core.OpenApi;
 
 namespace ApiEmmet.Cli;
@@ -83,22 +84,42 @@ internal static class CliMetadata
         }
 
         output.WriteLine("Authentication");
-        foreach (var alternative in operation.Security)
+        foreach (var alternative in AuthenticationResolver.Resolve(match))
         {
             var requirements = alternative.Requirements.Select(requirement =>
             {
-                var metadata = match.Api.Specification.SecuritySchemes.GetValueOrDefault(requirement.SchemeId);
-                var kind = metadata?.Scheme ?? metadata?.Type;
-                var type = kind is null ? "" : $" ({kind})";
                 var scopes = requirement.Scopes.Count == 0 ? "" : $" [{string.Join(", ", requirement.Scopes)}]";
-                return $"{requirement.SchemeId}{type}{scopes}";
+                return $"{requirement.Scheme.Id} ({requirement.Scheme.Kind}){scopes}";
             }).ToArray();
-            output.WriteLine(requirements.Length == 0 ? "  Anonymous access allowed" : $"  {string.Join(" and ", requirements)}");
+            output.WriteLine($"  Alternative {alternative.Index}  " +
+                (alternative.Anonymous ? "Anonymous access allowed" : string.Join(" and ", requirements)));
+            foreach (var diagnostic in alternative.ProviderDiagnostics)
+            {
+                output.WriteLine($"    {diagnostic}");
+            }
         }
 
         if (operation.Security.Count == 0)
         {
             output.WriteLine("  None");
+        }
+    }
+
+    public static void WriteSecuritySchemes(TextWriter output, OpenApiSpecification specification)
+    {
+        output.WriteLine($"Strategies  {string.Join(", ", AuthenticationResolver.Strategies)}");
+        foreach (var scheme in AuthenticationResolver.Schemes(specification))
+        {
+            output.WriteLine($"{scheme.Id}  {scheme.Kind}" + (scheme.Name is null ? "" : $"  {scheme.Name}"));
+            if (scheme.BearerFormat is { } format) { output.WriteLine($"  Bearer format  {format}"); }
+            if (scheme.OpenIdConnectUrl is { } discovery) { output.WriteLine($"  Discovery  {discovery}"); }
+            if (scheme.ProviderDiagnostic is { } problem) { output.WriteLine($"  {problem}"); }
+            foreach (var flow in scheme.Flows)
+            {
+                output.WriteLine($"  {flow.Kind}  Scopes {string.Join(", ", flow.Scopes)}");
+                if (flow.AuthorizationUrl is { } authorization) { output.WriteLine($"    Authorization  {authorization}"); }
+                if (flow.TokenUrl is { } token) { output.WriteLine($"    Token endpoint  {token}"); }
+            }
         }
     }
 
@@ -125,7 +146,7 @@ internal static class CliMetadata
 
         if (schema.Types.Count == 0)
         {
-            return schema.EnumValuesJson.Count > 0 ? $"enum {string.Join(", ", schema.EnumValuesJson)}" : "schema";
+            return schema.EnumValuesJson.Count > 0 ? $"enum ({schema.EnumValuesJson.Count} values)" : "schema";
         }
 
         var types = string.Join(" | ", schema.Types.Select(type => type.ToString().ToLowerInvariant()));

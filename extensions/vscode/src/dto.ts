@@ -3,6 +3,8 @@ import { ClientError, RequestCanceled } from './backend';
 import { endpointAbbreviation } from './editor-model';
 import { insert } from './editor-edit';
 import { saveGeneratedFiles, validateGeneratedFiles } from './dto-files';
+import { inspect as inspectEndpoint } from './browser';
+import { pickGenerationOptions } from './generation';
 import type { ApiSession } from './session';
 import type { Diagnostic, DtoOptions, DtoResult, Endpoint, Schema } from './protocol';
 
@@ -98,8 +100,12 @@ export function dtoCommands(
     ], { title: 'API Emmet: Endpoint DTO Scope' }))?.value;
     if (scope) {
       const abbreviation = endpointAbbreviation(selected, 'csharp-service');
+      const generationOptions = includeMethod && client.authenticationGeneration ? await pickGenerationOptions(
+        await progress('Reading header and authentication options', signal => inspectEndpoint(client, selected, signal))
+      ) : undefined;
+      if (generationOptions === null) { return; }
       return (options, signal) => client.request('schema/generateDependencies',
-        { abbreviation, options, scope, includeMethod }, signal);
+        { abbreviation, options, scope, includeMethod, generationOptions }, signal);
     }
   });
   register('generateEndpointDtos', () => endpoint(false));
