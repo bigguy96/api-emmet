@@ -9,6 +9,18 @@ public sealed class CliApplicationTests
 {
     private static readonly string Sample = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
+    [Theory]
+    [InlineData("validate", "--template-dir")]
+    [InlineData("list", "--profile")]
+    [InlineData("reload", "--output-dir")]
+    public async Task RejectsIgnoredPackOptions(string action, string option)
+    {
+        var result = await RunAsync(["templates", action, option, "missing"]);
+        Assert.Equal(2, result.ExitCode);
+        Assert.Empty(result.Output);
+        Assert.Contains("--pack-dir", result.Error);
+    }
+
     [Fact]
     public async Task SelectsLegacyAndScaffoldsWithoutOverwrite()
     {

@@ -1,6 +1,24 @@
 
 # API Emmet API compatibility report
 
+## Current compatibility matrix · 2026-12-27
+
+The original results below predate several generators. The current [fixture manifest](../tests/ApiEmmet.UnitTests/Fixtures/Compatibility/manifest.json) describes five unrelated contracts. CLI discovery and real protocol tests cover all 13 operations. The first output column counts modern standalone operations compiled in both entry templates with supplied models. The second counts legacy service operations compiled with generated dependencies.
+
+| Fixture | Contract | Modern standalone | Legacy combined | Evidence and boundary |
+| --- | --- | ---: | ---: | --- |
+| Courier | 3.0.3 JSON | 2/2 | 2/2 | Required headers, unusual operation IDs and nested models |
+| Archive | 3.1.0 YAML | 2/3 | 2/3 | Missing ID resolved by route. Recursive object supported. Direct recursive collection rejected. |
+| Ledger | Swagger 2.0 YAML | 2/2 | 2/2 | Optional headers and OAuth metadata |
+| Imaging | 3.0.3 YAML | 3/3 | 3/3 | Multipart and TIFF. Legacy file parameter collision fixed. |
+| Policy | 3.1.0 JSON | 3/3 | 1/3 | Object allOf supported. Standalone opaque JSON values for unions. Typed oneOf and anyOf declarations rejected. |
+| SampleApi | 3.1 JSON | 27/27 | 27/27 | Live modern calls and captured legacy compilation |
+| Transfer document | Live JSON | 11/11 | 11/11 | Explicit alternative media selection. Both profiles also compile transfer snippets. |
+
+The 2,000-operation generated transit contract exercised loading, indexing, suggestions and representative expansion. It did not undergo exhaustive compilation. The public Swagger Petstore HTTPS document exercised opt-in loading and reload only. Duplicate IDs, malformed contracts, reference failures and ambiguity use separate deterministic tests. See [framework evidence](framework-validation-report.md) for differences in scope.
+
+## Historical run
+
 The later file-transfer phase extends the Imaging Station coverage with file-backed multipart request generation and TIFF downloads. The compatibility tests now compile both templates for those operations. [File-transfer validation](file-transfer-validation-report.md)
 
 ## Summary

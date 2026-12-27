@@ -56,7 +56,7 @@ async function detect(client: ApiSession): Promise<string> {
           projects.push(xml);
         }
       }
-      if (projects.length) {
+      if (projects.length && Buffer.byteLength(JSON.stringify({ projects })) < 1024 * 1024 - 256) {
         const result = await client.request('profile/detect', { projects });
         if (result.suggested) { return result.suggested; }
         if (result.diagnostics.length) { void vscode.window.showWarningMessage(result.diagnostics.join(' ')); }

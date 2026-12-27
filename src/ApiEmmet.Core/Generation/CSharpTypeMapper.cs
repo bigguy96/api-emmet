@@ -22,7 +22,18 @@ internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> sc
     };
     private readonly HashSet<string> _activeReferences = new(StringComparer.Ordinal);
 
+    private int _depth;
+
     public CSharpType Map(ApiSchema? schema)
+    {
+        if (_depth >= 128)
+            throw new NotSupportedException("Reduce the schema type nesting or alias chain to at most 128 levels.");
+        _depth++;
+        try { return MapCore(schema); }
+        finally { _depth--; }
+    }
+
+    private CSharpType MapCore(ApiSchema? schema)
     {
         if (schema is null)
         {

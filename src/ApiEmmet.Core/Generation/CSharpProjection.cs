@@ -46,6 +46,14 @@ internal sealed class CSharpProjection(OpenApiSpecification specification, CShar
             "FormatApiFormValue", "JoinApiFormValues", "AddApiFilePart", "ReadApiDownloadMetadata", "apiDownloadMetadata",
             "apiDownloadStream", "apiResponseType"
         };
+        // C# 7.3 disallows shadowing outer parameters even inside local functions.
+        if (options.Selection?.Profile == GenerationProfiles.Legacy)
+        {
+            names.UnionWith(["value", "text", "flag", "date", "client", "message", "token", "exception", "error",
+                "scheme", "scopes", "credential", "headers", "name", "character", "httpDate", "bytes", "span",
+                "f", "d", "equalsIsDelimiter", "part", "fields", "explode", "field", "values", "form", "file",
+                "declaredMedia", "allowOverride", "media", "chosen", "candidate", "jsonPart"]);
+        }
         var authentication = CreateAuthentication(operation, options, names);
         var required = new List<CSharpMethodArgument>
         {

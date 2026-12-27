@@ -36,7 +36,11 @@ internal sealed partial class ServerRpc
     public Task<PackCatalog> ValidatePacks(PackRequest? request, CancellationToken token) => Packs(request, token);
 
     [JsonRpcMethod("template/reload", UseSingleObjectParameterDeserialization = true)]
-    public Task<PackCatalog> ReloadPacks(PackRequest? request, CancellationToken token) => Packs(request, token);
+    public Task<PackCatalog> ReloadPacks(PackRequest? request, CancellationToken token)
+    {
+        RequireReady(token);
+        return TemplatePacks.ReloadAsync(request?.Directories, token);
+    }
 
     [JsonRpcMethod("template/preview", UseSingleObjectParameterDeserialization = true)]
     public Task<AbbreviationExpandResponse> Preview(AbbreviationRequest? request, CancellationToken token) =>

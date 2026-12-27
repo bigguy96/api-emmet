@@ -1,0 +1,31 @@
+# Security assessment · 2026-12-27
+
+Scope includes source review, controlled negative tests, loopback HTTP, a public opt-in specification and local packaging. All credential fixtures were synthetic. This is a targeted defensive assessment. It does not establish safety for arbitrary code, arbitrary remote destinations or malicious local processes.
+
+## Confirmed gaps
+
+The [defect register](defect-register.md) records the loose directory link inconsistency (D4), permissive default redirect and cookie configuration (D5), ignored validation flags (D2) and avoidable oversized request disconnect (D6). Each was corrected. No disclosure of a real secret, successful sandbox escape or critical vulnerability was observed. Additional depth guards and reduced template exception text are preventive.
+
+## Trust boundaries
+
+| Input | Control and evidence | Residual responsibility |
+| --- | --- | --- |
+| Specification files and URLs | Default RPC is local. Remote server mode requires explicit startup permission, HTTPS and no embedded user info, query or fragment. VS Code approval and failure tests cover both policies. Local fixtures work with remote loading off. Core's owned HTTP handler disables cookies and automatic redirects. TLS verification stayed on. | CLI accepts explicitly supplied HTTP sources. Injected clients own transport policy. No general DNS or private network block. Restrict egress and approved origins in managed environments. Paths and source text can themselves be sensitive. |
+| OpenAPI data | Invalid names, unresolved references, duplicate identifiers, recursive collections, unsupported projections and credential-bearing reader errors have negative tests. Projection allocates C# names separately from wire strings. Generated models compile with unusual names. | Review generated code before execution. Descriptions and examples are untrusted data. No proof for all comment or string contexts in custom templates. |
+| Resource use | RPC defaults include 16 MiB source, 1 MiB input frame, 15 s HTTP timeout and 32 aliases. Excessive depth checks in normalization and type mapping use 128 levels. DTO traversal has separate depth and model limits. Deep synthetic type and protocol size tests pass. | Output buffers, normalized graphs, concurrent operations and synchronous parsing still consume host resources. Use child process budgets and cancellation. |
+| Authentication and headers | Metadata, scopes and strategy choices cross RPC. Runtime callbacks supply values. Handler tests cover header injection, collisions, missing values, parallel tokens, provider cancellation and Basic encoding. Redaction tests check diagnostic pointers. | Keep credentials out of specs, selection options, URLs and templates. A host can always send arbitrary strings. Application-controlled clients must constrain redirects and logging, especially query keys, cookies and custom headers. |
+| Files and paths | CLI overwrite requires opt-in. Extension preflights conflicts and checks unchanged destinations. Traversal, reserved names, case collisions, linked paths and Unicode paths tested. Download helpers write to caller streams without opening response-supplied filenames. | Use a stable trusted destination. Path checks alone cannot exclude a concurrent filesystem change. Multi-file output has no general transactional guarantee. |
+| Workspace and child process | Restricted development host does not start the server. Backend override has machine scope. Launch uses separate arguments. Missing DLL, wrong capabilities, malformed output, timeout, disconnect and stale response cases tested. | Preserve [Workspace Trust](https://code.visualstudio.com/api/extension-guides/workspace-trust) checks before activation and on configuration changes. A user-specified executable is privileged. Keep stdio private. |
+| Logs and state | RPC stdout is framed separately from diagnostics. Synthetic URL redaction tests, local run output and VSIX content checks found no unexpected credential material. CLI and benchmark temporary folders use cleanup blocks. Catalog resides in the child. | Test logs contain local paths. Keep ignored artifacts private. No packet capture, forensic disk scan or proof of erasure from OS caches. |
+
+## Template restrictions
+
+**Only explicitly trusted local sources are supported.** CLI paths are explicit. VS Code additionally requires session consent for workspace pack directories. An RPC host must authorize its own directories. Treat changes to those directories as code changes.
+
+The [pack limits](template-packs.md#configuration-and-trust) constrain files, literal includes, nested blocks, iterations, output, total generation and render time. Source validation restricts expressions and the runtime receives projected data without a general host object bridge. Profile tests reject filesystem, environment, network, process, reflection and credential expressions, imports, invalid paths, circular includes, unbounded syntax and oversized output. Nested valid loops without output exercise bounded termination. Concurrent renders and reloads check state isolation. Windows junction tests cover both pack and loose roots. Other link implementations were not exercised here.
+
+A two-second cooperative render deadline and checks across stages are not an OS-level memory or execution boundary. A finite failing render can trip a different guard before the deadline. Generated source can contain arbitrary literal text. Keep unreviewed packs disabled.
+
+## Dependencies and distribution
+
+NuGet vulnerable-package checks including transitive dependencies reported no known findings for the seven projects. See [NuGet audit coverage](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages) for advisory limitations. Locked npm install audited 210 packages and npm audit returned zero vulnerabilities. Production npm tree contained only vscode-jsonrpc 8.2.1. Legacy xUnit packages and the deprecated Secretlint preset are test or packaging concerns. Microsoft.OpenApi 3.11.1 and SampleApi's 2.13.0 run in separate processes. No conflicting runtime binding or unnecessary production dependency was identified. No major upgrade was applied. The [package review](packaging.md) covers third-party notices. Resolve project licensing before publication.

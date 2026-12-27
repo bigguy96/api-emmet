@@ -86,9 +86,18 @@ internal sealed class PackRenderer(TemplatePack pack, GenerationProfile profile,
         {
             if (System.Diagnostics.Stopwatch.GetElapsedTime(started) > TimeSpan.FromSeconds(15))
                 throw new InvalidDataException("Generation time limit exceeded.");
-            var source = loose == null ? pack.Sources.GetValueOrDefault(file) ?? throw new FileNotFoundException($"Missing template {file}.") : await TemplatePacks.ReadFileAsync(loose, file, token);
+            Scriban.Template template;
+            if (loose == null)
+            {
+                template = pack.Parsed.GetValueOrDefault(file) ?? throw new FileNotFoundException($"Missing template {file}.");
+            }
+            else
+            {
+                var source = await TemplatePacks.ReadFileAsync(TemplatePacks.CheckDirectory(loose), file, token);
+                stage = CodeGenerationErrorCode.TemplateRender;
+                template = TemplatePacks.Parse(source, path);
+            }
             stage = CodeGenerationErrorCode.TemplateRender;
-            var template = TemplatePacks.Parse(source, path);
             if (template.HasErrors)
                 return new(null, template.Messages.Select(m => new CodeGenerationDiagnostic(
                     CodeGenerationErrorCode.TemplateParse, m.ToString(), file)).ToArray());
@@ -112,7 +121,7 @@ internal sealed class PackRenderer(TemplatePack pack, GenerationProfile profile,
         catch (Exception e) when (IsConfigurationError(e) || e is ScriptRuntimeException or OperationCanceledException or InvalidOperationException)
         {
             token.ThrowIfCancellationRequested();
-            return new(null, [new(stage, $"{path}: {e.Message}", file)]);
+            return new(null, [new(stage, OpenApiDiagnosticRedactor.Redact($"{path}: {e.Message}"), file)]);
         }
     }
 }

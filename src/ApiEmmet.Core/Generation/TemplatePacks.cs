@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ApiEmmet.Core.OpenApi;
 using Scriban;
 
 namespace ApiEmmet.Core.Generation;
@@ -8,6 +10,7 @@ public sealed record PackManifest(string Id, string DisplayName, string Version,
     string[] Profiles, string[] Modes, string[] Capabilities, string[] Dependencies);
 public sealed record TemplatePack(PackManifest Manifest, string Directory)
 {
+    internal Dictionary<string, Template> Parsed { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> Sources { get; init; } = new(StringComparer.Ordinal);
 }
 public sealed record PackCatalog(List<TemplatePack> Packs, List<string> Diagnostics);
@@ -15,6 +18,16 @@ public sealed record PackCatalog(List<TemplatePack> Packs, List<string> Diagnost
 public static class TemplatePacks
 {
     public const int ContextVersion = 1;
+
+    // Only the two installation-owned profiles can reach this cache. Custom roots are always revalidated.
+    private static readonly ConcurrentDictionary<string, TemplatePack> Bundled = new(StringComparer.Ordinal);
+
+    public static Task<PackCatalog> ReloadAsync(string[]? directories = null, CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        Bundled.Clear();
+        return DiscoverAsync(directories, token);
+    }
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
         { WriteIndented = true, AllowDuplicateProperties = false };
     private static readonly string[] Files = ["csharp-service.sbn", "csharp-inline.sbn", "csharp-request.sbn",
@@ -36,13 +49,16 @@ public static class TemplatePacks
             try
             {
                 var pack = await ReadAsync(root, token);
+                if (GenerationProfiles.All.Any(p => p.Id.Equals(pack.Manifest.Id, StringComparison.OrdinalIgnoreCase)
+                    && BuiltIn(p.Id) != root))
+                    throw new InvalidDataException("Duplicate pack identifier. Built-in names are reserved.");
                 if (!ids.Add(pack.Manifest.Id)) throw new InvalidDataException($"Duplicate pack identifier '{pack.Manifest.Id}'.");
                 catalog.Packs.Add(pack);
             }
             catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or
                 ArgumentException or JsonException or NotSupportedException)
             {
-                catalog.Diagnostics.Add($"{root}/manifest.json: {e.Message}");
+                catalog.Diagnostics.Add(OpenApiDiagnosticRedactor.Redact($"{root}/manifest.json: {e.Message}"));
             }
         }
         return catalog;
@@ -63,7 +79,14 @@ public static class TemplatePacks
         else
         {
             if (id != profile.TemplatePack) throw new InvalidDataException($"Select {profile.TemplatePack} or configure a compatible custom pack directory.");
-            pack = await ReadAsync(BuiltIn(id), token);
+            token.ThrowIfCancellationRequested();
+            if (!Bundled.TryGetValue(id, out var loaded))
+            {
+                loaded = await ReadAsync(BuiltIn(id), token);
+                if (loaded.Manifest.Id != id) throw new InvalidDataException($"Expected bundled pack {id}.");
+                Bundled.TryAdd(id, loaded);
+            }
+            pack = loaded;
         }
         if (!pack.Manifest.Profiles.Contains(profile.Id) || !pack.Manifest.Modes.Contains(mode))
             throw new InvalidDataException($"Pack '{id}' does not support {profile.Id} / {mode}.");
@@ -82,12 +105,7 @@ public static class TemplatePacks
 
     private static async Task<TemplatePack> ReadAsync(string directory, CancellationToken token)
     {
-        if (string.IsNullOrWhiteSpace(directory) || !Path.IsPathFullyQualified(directory) ||
-            directory.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal))
-            throw new InvalidDataException("Use an absolute local pack directory.");
-        var root = Path.GetFullPath(directory);
-        for (var parent = new DirectoryInfo(root); parent != null; parent = parent.Parent)
-            if (parent.Attributes.HasFlag(FileAttributes.ReparsePoint)) throw new InvalidDataException("Missing or linked pack directory.");
+        var root = CheckDirectory(directory);
         var manifest = JsonSerializer.Deserialize<PackManifest>(await ReadFileAsync(root, "manifest.json", token), Json);
         if (manifest == null || !ValidId(manifest.Id) || string.IsNullOrWhiteSpace(manifest.DisplayName) ||
             string.IsNullOrWhiteSpace(manifest.Description) || !Version.TryParse(manifest.Version, out _) ||
@@ -128,9 +146,21 @@ public static class TemplatePacks
             }
             var parsed = Parse(source, Path.Combine(root, file));
             if (parsed.HasErrors) throw new InvalidDataException(string.Join("\n", parsed.Messages));
+            pack.Parsed.Add(file, parsed);
             stack.Remove(file);
             return pack.Sources[file] = source;
         }
+    }
+
+    internal static string CheckDirectory(string directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory) || !Path.IsPathFullyQualified(directory) ||
+            directory.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal))
+            throw new InvalidDataException("Use an absolute local pack directory.");
+        var root = Path.GetFullPath(directory);
+        for (var parent = new DirectoryInfo(root); parent != null; parent = parent.Parent)
+            if (parent.Attributes.HasFlag(FileAttributes.ReparsePoint)) throw new InvalidDataException("Missing or linked pack directory.");
+        return root;
     }
 
     internal static async Task<string> ReadFileAsync(string root, string name, CancellationToken token)
@@ -143,7 +173,7 @@ public static class TemplatePacks
                 throw new InvalidDataException($"Linked template forbidden: {name}");
         }
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        if (stream.Length > 65536) throw new InvalidDataException($"Template too large: {name}");
+        if (!stream.CanSeek || stream.Length > 65536) throw new InvalidDataException($"Template too large: {name}");
         using var reader = new StreamReader(stream);
         return await reader.ReadToEndAsync(token);
     }

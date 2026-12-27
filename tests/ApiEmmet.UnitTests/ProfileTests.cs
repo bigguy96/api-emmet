@@ -9,6 +9,104 @@ namespace ApiEmmet.UnitTests;
 
 public sealed class ProfileTests
 {
+    [Theory]
+    [InlineData("courier.json")]
+    [InlineData("archive.yaml")]
+    [InlineData("ledger.yaml")]
+    [InlineData("imaging.yaml")]
+    [InlineData("policy.json")]
+    public async Task CompilesIndependentLegacyContracts(string file)
+    {
+        var spec = (await new OpenApiParser().ParseFileAsync(Path.Combine(AppContext.BaseDirectory,
+            "Fixtures", "Compatibility", file))).Specification!;
+        var accepted = new List<ApiOperation>();
+        foreach (var operation in spec.Operations)
+        {
+            if (operation.OperationId is "list_folder_chains" or "pick-policy" or "pick_policy")
+            {
+                var result = await new CSharpDtoGenerator().GenerateMethodAsync(
+                    new(new("api", spec), operation), new(Selection: new(GenerationProfiles.Legacy)));
+                Assert.False(result.Success);
+                Assert.NotEmpty(result.Diagnostics);
+            }
+            else accepted.Add(operation);
+        }
+        await VerifyLegacyAsync(spec with { Operations = accepted });
+    }
+
+    [Fact]
+    public async Task IsolatesParallelRendersAndReloadsWithoutLeakingState()
+    {
+        var api = await CargoAsync();
+        var endpoint = new EndpointMatch(new("api", api), api.Operations.Single());
+        var generator = new CSharpCodeGenerator();
+        var tasks = Enumerable.Range(0, 16).Select(i => generator.GenerateAsync(endpoint, options:
+            new() { Selection = new(i % 2 == 0 ? GenerationProfiles.Legacy : GenerationProfiles.Modern) }));
+        var results = await Task.WhenAll(tasks);
+        Assert.All(results, result => Assert.True(result.Success));
+        Assert.Equal(2, results.Select(result => result.Code).Distinct().Count());
+        Assert.Empty((await TemplatePacks.ReloadAsync()).Diagnostics);
+        Assert.Equal(results[1].Code, (await generator.GenerateAsync(endpoint)).Code);
+    }
+
+    [Fact]
+    public async Task RejectsUnsafeExpressionsAndBoundsWorkEvenWithoutOutput()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var api = await CargoAsync();
+            var endpoint = new EndpointMatch(new("api", api), api.Operations.Single());
+            var generator = new CSharpCodeGenerator(directory.FullName);
+            var file = Path.Combine(directory.FullName, "test.sbn");
+            foreach (var expression in new[] { "model.get_type", "model.method_name.get_type", "environment",
+                "process.start", "file.read_all_text", "http.get", "credentials", "import model", "include '/outside.sbn'" })
+            {
+                await File.WriteAllTextAsync(file, "{{ " + expression + " }}");
+                var result = await generator.GenerateAsync(endpoint, "test");
+                Assert.False(result.Success, expression);
+                Assert.Null(result.Code);
+            }
+            var loops = string.Concat(Enumerable.Range(0, 20).Select(i => $"{{{{ for arg{i} in model.method_arguments }}}}"));
+            await File.WriteAllTextAsync(file, loops + "{{ x = model.http_method }}" +
+                string.Concat(Enumerable.Repeat("{{ end }}", 20)) + "complete");
+            using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(40));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                generator.GenerateAsync(endpoint, "test", cancellationToken: cancel.Token).WaitAsync(TimeSpan.FromSeconds(6)));
+            var bounded = await generator.GenerateAsync(endpoint, "test").WaitAsync(TimeSpan.FromSeconds(7));
+            Assert.False(bounded.Success);
+            Assert.Equal(CodeGenerationErrorCode.TemplateRender, Assert.Single(bounded.Diagnostics).Code);
+        }
+        finally { directory.Delete(true); }
+    }
+
+    [Fact]
+    public async Task CompilesOrdinaryParameterNamesInLegacyHelpers()
+    {
+        const string yaml = """
+            openapi: 3.0.3
+            info: { title: Query, version: '1' }
+            paths:
+              /lookup:
+                get:
+                  operationId: lookup
+                  parameters:
+                    - { in: query, name: value, schema: { type: string } }
+                    - { in: query, name: error, schema: { type: string } }
+                    - { in: query, name: text, schema: { type: string } }
+                    - { in: query, name: date, schema: { type: string, format: date } }
+                  responses:
+                    '200':
+                      description: Reply
+                      content:
+                        application/json:
+                          schema: { type: string }
+            """;
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(yaml));
+        var api = (await new OpenApiParser().ParseAsync(stream)).Specification!;
+        await VerifyLegacyAsync(api);
+    }
+
     [Fact]
     public async Task PreservesLegacyRequirednessAndValueTypes()
     {
@@ -74,6 +172,8 @@ public sealed class ProfileTests
             Assert.True(result.Success, string.Join("\n", result.Diagnostics));
             var code = Assert.Single(result.Files).Code;
             Assert.DoesNotContain("System.Text.Json", code);
+            if (operation.OperationId == "lookup") Assert.Contains("\"value\" + \"=\"", code);
+            if (operation.OperationId == "upload-scan") Assert.Contains("\"file\"", code);
             Add(code);
             if (operation.Path.StartsWith("/transfers/", StringComparison.Ordinal))
             {
@@ -119,7 +219,8 @@ public sealed class ProfileTests
             await File.WriteAllTextAsync(Path.Combine(root.FullName, "prefix.sbn"), "// {{ profile.id }} {{ endpoint.path }}");
             Assert.Equal("// csharp-net10 /cargo\n", (await generator.GenerateAsync(endpoint, options: options)).Code);
             Assert.NotEmpty((await TemplatePacks.DiscoverAsync([root.FullName, root.FullName])).Diagnostics);
-            foreach (var bad in new[] { "{{ include '../other.sbn' }}", "{{ include 'missing.sbn' }}",
+            foreach (var bad in new[] { "{{ include '../other.sbn' }}", "{{ include '/outside.sbn' }}",
+                "{{ include 'C:/outside.sbn' }}", "{{ include 'https://example.invalid/part.sbn' }}", "{{ include 'missing.sbn' }}",
                 "{{ include 'csharp-service.sbn' }}", "{{ if }}", "{{ model.get_type }}", "{{ env.HOME }}",
                 "{{ while true }}x{{ end }}", "{{ for i in 1..999999 }}x{{ end }}", new string('x', 66000) })
             {

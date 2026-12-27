@@ -1,5 +1,9 @@
 # API Emmet implementation plan
 
+## Stabilization checkpoint · 2026-12-27
+
+The original assessment below is historical. The solution now contains seven projects, including the stdio server and a net472 consumer. The DTO, authentication, transfer and template work is covered in the [current validation](comprehensive-validation-report.md). The next decision concerns a second host. Follow the [readiness assessment](visual-studio-readiness-assessment.md) before writing adapter code. Preserve protocol v1 and the existing Core boundary.
+
 ## Assessment basis
 
 Reviewed the five projects in [ApiEmmet.sln](../ApiEmmet.sln), their project files and restored NuGet graph, all four [SampleApi controllers](../samples/SampleApi/Controllers), the request and response models, and [the sample HTTP requests](../samples/SampleApi/SampleApi.http). Compared the controller routes and annotations with the running sample's `/openapi/v1.json` document, which reports OpenAPI 3.1.1. The document contains 25 unique paths and 27 operations. The collection path supports GET and POST, and the subscription item path supports GET and DELETE. The OpenAPI and Swagger UI routes are development tooling and sit outside the operation inventory.

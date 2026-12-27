@@ -6,7 +6,7 @@ import {
   CancellationTokenSource, createMessageConnection, type MessageConnection, ParameterStructures,
   ResponseError, StreamMessageReader, StreamMessageWriter
 } from 'vscode-jsonrpc/node';
-import type { Call, Diagnostic } from './protocol';
+import type { Call, Diagnostic, DtoOptions, GenerationOptions } from './protocol';
 
 export class ClientError extends Error {
   constructor(message: string, readonly diagnostics: readonly Diagnostic[] = []) {
@@ -50,6 +50,8 @@ export class Backend {
   private closed = false;
   private supportsDtos = false;
   private supportsAuthentication = false;
+  private supportsProfiles = false;
+  private messageLimit = 1024 * 1024;
 
   private constructor(
     private readonly child: ChildProcessWithoutNullStreams, private readonly timeoutMs: number,
@@ -112,6 +114,8 @@ export class Backend {
       if (result.protocolVersion !== protocolVersion || result.capabilities?.remoteLoading !== allowRemote) {
         throw new ClientError('The backend is incompatible with API Emmet protocol version 1 or its loading policy.');
       }
+      backend.supportsProfiles = result.capabilities.generationProfiles === true && result.capabilities.templatePacks === true;
+      backend.messageLimit = result.capabilities.maxMessageBytes ?? backend.messageLimit;
       backend.supportsDtos = result.capabilities.dtoGeneration === true;
       backend.supportsAuthentication = result.capabilities.authenticationGeneration === true;
       log('Backend initialized with API Emmet protocol version 1.');
@@ -141,6 +145,18 @@ export class Backend {
   readonly request: Call = (method, params, signal) => {
     if (!this.alive) {
       return Promise.reject(new ClientError('The backend stopped. Retry the command to reconnect.'));
+    }
+    if (!this.supportsProfiles) {
+      const input = params as { generationOptions?: GenerationOptions; dtoOptions?: DtoOptions; options?: DtoOptions } | undefined;
+      const selections = [input?.generationOptions?.selection, input?.dtoOptions?.selection, input?.options?.selection];
+      if (method.startsWith('profile/') || method.startsWith('template/') && method !== 'template/list' ||
+          selections.some(s => s && (s.profile || s.pack || s.serializer || s.directories?.length || Object.keys(s.options ?? {}).length))) {
+        return Promise.reject(new ClientError('Update the API Emmet backend to use generation profiles and template packs.'));
+      }
+    }
+    // Oversize frames close the transport and discard the entire backend catalog.
+    if (params && Buffer.byteLength(JSON.stringify(params)) + method.length + 96 > this.messageLimit) {
+      return Promise.reject(new ClientError('Request exceeds the backend message limit. Reduce the input or select a profile explicitly.'));
     }
     return this.send(method, params, this.timeoutMs, signal);
   };

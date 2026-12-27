@@ -179,3 +179,11 @@ Pass the following parameters to preview a loaded endpoint. Use the same `select
 ~~~
 
 See [template packs](template-packs.md) for limits and the authorization model.
+
+## Host interoperability · 2026-12-27
+
+Negotiate version 1 and check generationProfiles, templatePacks and templateContextVersion before sending explicit choices. Older clients can continue to omit them. Before sending a request count UTF-8 bytes of the serialized envelope, including escaped XML and request ID, against capabilities.maxMessageBytes. This limit applies to input. Over-limit framing terminates the connection. Keep responses correlated by ID even when previews complete out of order. Bound output in the receiving host separately.
+
+A new process starts with an empty catalog. Do not assume remote approval persists across restarts. Check the diagnostics on successful DTO responses, which can have partial files. A valid abbreviation denotes resolution. Endpoint support summarizes the default projection and does not guarantee a custom pack or DTO graph will render.
+
+The server remains stateless about selected packs. Reload clears cached installation templates for future requests. Custom directories are read again on each generation. Supply only explicitly trusted local directories. Never include credential values in generation options. Project detection receives project XML through the local pipe, so only send approved project files to a trusted backend.

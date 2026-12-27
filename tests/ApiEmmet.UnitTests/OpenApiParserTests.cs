@@ -114,6 +114,17 @@ public sealed class OpenApiParserTests
         """;
 
     [Fact]
+    public async Task RejectsRedirectResponsesWithoutEchoingQuery()
+    {
+        using var client = new HttpClient(new StubHttpHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.Redirect))));
+        var response = await new OpenApiParser(client).ParseUrlAsync(new("https://example.invalid/test?key=TEST_ONLY"));
+        Assert.False(response.Success);
+        Assert.Contains("redirect", Assert.Single(response.Diagnostics).Message);
+        Assert.DoesNotContain("TEST_ONLY", response.Source);
+    }
+
+    [Fact]
     public async Task ReadsTheCapturedSampleApiContract()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");

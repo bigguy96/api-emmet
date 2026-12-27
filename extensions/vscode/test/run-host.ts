@@ -1,9 +1,9 @@
 
 import { spawn } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { startSample } from './live-sample';
+import { repository, startSample } from './live-sample';
 import { compatibilityFixtures, compatibilityRoot, timetableSpecification } from './compat-fixtures';
 
 async function main(): Promise<void> {
@@ -16,6 +16,9 @@ async function main(): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), 'API Emmet VS Code host '));
   try {
     const workspace = join(directory, 'workspace');
+    const profiles = process.env.API_EMMET_TEST_PROFILES === '1';
+    const target = profiles ? join(directory, 'multi.code-workspace') : workspace;
+    const pack = join(directory, 'trusted pack');
     const profile = join(directory, 'profile');
     const result = join(directory, 'result');
     await mkdir(join(workspace, '.vscode'), { recursive: true });
@@ -40,7 +43,24 @@ async function main(): Promise<void> {
       'apiEmmet.backendPath': 'untrusted-workspace-backend.dll',
       'apiEmmet.requestTimeoutMs': 45_000
     }));
+    if (profiles) {
+      const sibling = join(directory, 'other');
+      await mkdir(sibling);
+      await writeFile(target, JSON.stringify({ folders: [{ path: workspace }, { path: sibling }] }));
+      await writeFile(join(sibling, 'modern.csproj'),
+        '<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>');
+      await writeFile(join(workspace, 'legacy.csproj'),
+        '<Project><PropertyGroup><TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion></PropertyGroup></Project>');
+      await writeFile(join(workspace, 'client.cs'), 'api:weather:GET:GetAlertSeverities:csharp-service');
+      await cp(join(repository, 'src/ApiEmmet.Core/Templates/CSharp472'), pack, { recursive: true });
+      const manifest = join(pack, 'manifest.json');
+      await writeFile(manifest, JSON.stringify({ ...JSON.parse(await readFile(manifest, 'utf8')), id: 'validation' }));
+      const service = join(pack, 'csharp-service.sbn');
+      await writeFile(service, '// verified {{ profile.id }}\n' + await readFile(service, 'utf8'));
+    }
     await writeFile(join(profile, 'User', 'settings.json'), JSON.stringify({
+      ...(profiles ? { 'apiEmmet.detectFramework': true, 'apiEmmet.templateDirectories': [pack],
+        'apiEmmet.templatePack': 'validation' } : {}),
       'telemetry.telemetryLevel': 'off', 'update.mode': 'none', 'extensions.autoCheckUpdates': false,
       'security.workspace.trust.startupPrompt': 'never', 'security.workspace.trust.banner': 'never',
       'editor.wordBasedSuggestions': 'off', 'chat.disableAIFeatures': true
@@ -48,7 +68,7 @@ async function main(): Promise<void> {
     const environment: NodeJS.ProcessEnv = { ...process.env, API_EMMET_HOST_RESULT: result };
     delete environment.ELECTRON_RUN_AS_NODE;
     const child = spawn(executable, [
-      workspace, '--extensionDevelopmentPath=' + extension, '--extensionTestsPath=' + join(__dirname, 'host.js'),
+      target, '--extensionDevelopmentPath=' + extension, '--extensionTestsPath=' + join(__dirname, 'host.js'),
       '--user-data-dir=' + profile, '--extensions-dir=' + join(directory, 'extensions'),
       '--disable-extensions', ...(restricted ? [] : ['--disable-workspace-trust']), '--skip-welcome', '--skip-release-notes'
     ], { shell: false, windowsHide: true, stdio: 'inherit', env: environment });

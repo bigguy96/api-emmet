@@ -332,6 +332,18 @@ public sealed class CSharpCodeGeneratorTests
     }
 
     [Fact]
+    public async Task RejectsExcessiveTypeDepthBeforeRendering()
+    {
+        var schema = new ApiSchema { Types = [ApiSchemaType.Integer] };
+        for (var i = 0; i < 140; i++)
+            schema = new() { Types = [ApiSchemaType.Array], Items = schema };
+        var endpoint = Endpoint("Deep", HttpMethod.Get, "/deep", [], [Response("200", schema)]);
+        var result = await new CSharpCodeGenerator().GenerateAsync(endpoint);
+        Assert.Null(result.Code);
+        Assert.Contains("128", Assert.Single(result.Diagnostics).Message);
+    }
+
+    [Fact]
     public async Task ReportsAmbiguousDtoNamesBeforeEmittingCode()
     {
         const string first = "#/components/schemas/pet-item";

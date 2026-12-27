@@ -1,5 +1,9 @@
 # API Emmet
 
+[December 2026 platform validation](docs/comprehensive-validation-report.md) · [Compatibility](docs/api-compatibility-report.md) · [Visual Studio readiness](docs/visual-studio-readiness-assessment.md)
+
+Use a final URL for CLI specification downloads. The default client declines redirects. Only enable custom template directories you trust. Review generated code before building it.
+
 API Emmet turns OpenAPI specifications into C# HTTP client code and DTOs through a VS Code extension and a .NET 10 CLI.
 
 The default output targets .NET 10. Use `--profile csharp-net472` or **API Emmet: Select Generation Profile** for C# 7.3 and Newtonsoft.Json. See [profiles, pack authoring and sample consumers](docs/template-packs.md) for dependencies, framework detection and the rendering context.

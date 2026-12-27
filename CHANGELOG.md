@@ -3,6 +3,12 @@
 
 ## Unreleased
 
+### Platform stabilization, December 27, 2026
+
+- Validate custom packs and both C# output profiles across the CLI, server and extension. Reuse parsed installation templates until reload and revalidate configured roots per request.
+- Avoid C# 7.3 helper naming collisions, bound schema traversal and reject linked loose-template roots. The default Core and CLI HTTP client now requires a final URL without redirects.
+- Reject misapplied template CLI options, oversized editor requests and explicit profile choices on incompatible servers. Preserve the existing abbreviation grammar and protocol version 1.
+
 - Generate multipart, raw binary, URL-encoded, and text requests, plus streaming downloads to caller-owned destinations or disposable results.
 - Select media types and stream ownership from CLI flags, JSON-RPC generation options, or VS Code preview. Combined generation includes JSON DTOs and the shared transfer types.
 - Add a separate SampleApi transfer document with synthetic PDF, ZIP, multipart, form, raw, and authenticated transfer examples.

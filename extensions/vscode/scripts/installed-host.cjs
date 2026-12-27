@@ -191,9 +191,11 @@ exports.run = async () => {
       if (url) {
         const source = { alias: 'remote', url };
         const localBackend = await session.ready();
+        const beforeDenial = await session.request('api/list', undefined);
+        assert.ok(beforeDenial.apis.length > 0 && beforeDenial.apis.every(api => api.alias !== source.alias));
         await assert.rejects(localBackend.request('api/load', source), /--allow-remote/u);
         await assert.rejects(session.load(source, async () => false), RequestCanceled);
-        assert.equal((await session.request('api/list', undefined)).apis.length, 0);
+        assert.deepEqual(await session.request('api/list', undefined), beforeDenial);
         const remote = await session.load(source, async origin => origin.href === new URL(url).href);
         assert.ok(remote.api.endpointCount > 0 && remote.api.sourceKind === 'url');
         checks.push('installed HTTPS downloader with denied and approved client decisions');

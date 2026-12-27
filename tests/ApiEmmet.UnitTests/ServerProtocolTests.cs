@@ -13,6 +13,37 @@ public sealed class ServerProtocolTests
     private static readonly string SampleSpec = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
     [Fact]
+    public async Task PreservesConcurrentIdsAndLargeResponsesThenHandlesClientEof()
+    {
+        await using var server = new ServerProcess("--max-message-bytes", "512");
+        var rpc = server.Client;
+        Result(await rpc.CallAsync("initialize", new { protocolVersion = 1 }));
+        Result(await rpc.CallAsync("api/load", new { alias = "sample", path = SampleSpec }));
+        for (int i = 0; i < 8; i++)
+            await rpc.SendRequestAsync("template/preview", new
+            {
+                abbreviation = "api:sample:GET:GetAlertSeverities:csharp-service",
+                generationOptions = new { selection = new { profile = i % 2 == 0 ? "csharp-net472" : "csharp-net10" } }
+            }, 100 + i);
+
+        var seen = new HashSet<int>();
+        for (int i = 0; i < 8; i++)
+        {
+            var response = await rpc.ReceiveAsync();
+            var id = response.GetProperty("id").GetInt32();
+            Assert.InRange(id, 100, 107);
+            Assert.True(seen.Add(id));
+            var code = Result(response).GetProperty("code").GetString()!;
+            Assert.True(code.Length > 512);
+            Assert.Equal(id % 2 == 0, code.Contains("Newtonsoft.Json"));
+        }
+        server.CloseInput();
+        Assert.Equal(0, await server.WaitForExitAsync());
+        Assert.True(await rpc.IsAtEndAsync());
+        Assert.Empty(await server.Stderr);
+    }
+
+    [Fact]
     public async Task ExposesTransferMetadataAndReturnsSupportSourceWithoutFileData()
     {
         await using var server = new ServerProcess();
@@ -466,6 +497,7 @@ public sealed class ServerProtocolTests
             Stderr = _process.StandardError.ReadToEndAsync();
         }
 
+        public void CloseInput() => _process.StandardInput.Close();
         public WireClient Client { get; }
         public Task<string> Stderr { get; }
 

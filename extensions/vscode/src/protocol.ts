@@ -137,7 +137,7 @@ type ApiResult = { api: ApiSummary; diagnostics: Diagnostic[] };
 export interface Protocol {
   initialize: Method<{ protocolVersion: number }, {
     protocolVersion: number;
-    capabilities: { remoteLoading: boolean; dtoGeneration?: boolean; authenticationGeneration?: boolean; fileTransferGeneration?: boolean; templatePacks?: boolean; templateContextVersion?: number };
+    capabilities: { remoteLoading: boolean; maxMessageBytes?: number; generationProfiles?: boolean; dtoGeneration?: boolean; authenticationGeneration?: boolean; fileTransferGeneration?: boolean; templatePacks?: boolean; templateContextVersion?: number };
   }>;
   'api/load': Method<{ alias: string; path?: string; url?: string }, ApiResult>;
   'api/list': Method<undefined, { apis: ApiSummary[] }>;

@@ -31,6 +31,8 @@ test('discovers profiles, validates packs and previews legacy source over stdio'
   const files = await backend.request('template/scaffold', { id: 'custom', profile: detected.suggested });
   assert.equal(JSON.parse(files['manifest.json']!).id, 'custom');
   await backend.request('api/load', { alias: 'weather', path: fixture });
+  await assert.rejects(backend.request('profile/detect', { projects: ['é'.repeat(530000)] }), /message limit/);
+  assert.equal((await backend.request('api/list', undefined)).apis.length, 1);
   const result = await backend.request('template/preview', {
     abbreviation: 'api:weather:GET:GetAlertSeverities:csharp-service',
     generationOptions: { selection: { profile: detected.suggested } }

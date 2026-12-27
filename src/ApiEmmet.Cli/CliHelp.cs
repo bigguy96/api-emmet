@@ -60,7 +60,8 @@ internal static class CliHelp
         Command.Templates => """
             Usage  api-emmet templates [--template-dir <dir>]
 
-                   api-emmet templates list|reload|validate|inspect <id> [--pack-dir <directory>]
+                   api-emmet templates list|reload|validate [--pack-dir <directory>]
+                   api-emmet templates inspect <id> [--pack-dir <directory>]
                    api-emmet templates scaffold <id> --output-dir <new-directory> [--profile <id>]
 
             List bundled templates or selectable .sbn files in the specified directory.
@@ -77,6 +78,8 @@ internal static class CliHelp
             Usage  api-emmet dto --spec <path-or-url> <schema-name-or-pointer> [options]
                    api-emmet dto-dependencies --spec <path-or-url> <method> <operation-id-or-route> [options]
                    api-emmet dto-all --spec <path-or-url> [options]
+
+            --profile <id> --pack <id> --pack-dir <directory> --serializer <name> --template-options <json>
 
             DTO options
               --namespace <name>      Defaults to ApiEmmet.Generated.

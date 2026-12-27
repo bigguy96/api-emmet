@@ -123,3 +123,9 @@ Use **API Emmet: Select Generation Profile** to choose .NET 10 or .NET Framework
 **Create Custom Template Pack** copies a built-in pack into a new folder. Add the absolute path of that folder to `apiEmmet.templateDirectories`. Workspace paths require trust and a separate prompt. Use **Validate Custom Templates**, **Reload Templates**, **Browse Templates**, **Inspect Template**, **Select Template Pack** and **Preview Generated Code** from the command palette. Clear `apiEmmet.templatePack` to follow profile defaults again. Validation checks templates. Review the output and compile it in your target project before using it.
 
 Set `apiEmmet.dtoNamespace`, `dtoNaming`, `dtoSuffix`, `dtoCollection`, `dtoDocumentation`, `serializer` and `templateOptions` under the same prefix. Keep secrets out of template options. The legacy profile requires System.Net.Http and Newtonsoft.Json 13.0.4.
+
+## Stabilization checks · 2026-12-27
+
+Explicit generation targets require a profile-aware backend. If your configured backend is older, update it or clear the override to use the packaged backend. Large detection payloads fall back to manual selection when the encoded XML would exceed the default request budget. The transport also checks the negotiated limit before writing.
+
+Set API_EMMET_TEST_PROFILES=1 for the isolated multi-root Development Host test. It opens a saved C# document under a classic 4.7.2 project alongside a separate .NET 10 root and renders with a synthetic user-approved custom pack. Run with the other host mode flags cleared. See [editor coverage and manual gaps](regression-test-matrix.md).

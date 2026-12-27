@@ -243,14 +243,24 @@ internal sealed class OpenApiNormalizer(
         }
     }
 
+    private int _schemaDepth;
+
     private ApiSchema? MapSchema(IOpenApiSchema? schema, string pointer)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (schema is null)
+        if (schema == null) return null;
+        if (_schemaDepth >= 128)
         {
-            return null;
+            AddError("Reduce the nested schema or reference depth to at most 128 levels.", pointer);
+            return new();
         }
+        _schemaDepth++;
+        try { return MapShape(schema, pointer); }
+        finally { _schemaDepth--; }
+    }
 
+    private ApiSchema MapShape(IOpenApiSchema schema, string pointer)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         if (schema is OpenApiSchemaReference reference)
         {
             var key = reference.Reference.ReferenceV3;

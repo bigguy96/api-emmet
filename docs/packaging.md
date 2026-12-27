@@ -49,3 +49,12 @@ The shared runtime and managed assemblies account for most of the size. Trimming
 ## Continuous integration
 
 The [workflow](../.github/workflows/vscode-packages.yml) runs the Windows validation gate, then builds the six target VSIX files on the corresponding OS families. It uploads workflow artifacts with read-only repository permissions. Marketplace publication, signing, and GitHub releases are outside the workflow.
+
+
+## Windows validation · 2026-12-27
+
+The local Windows x64 run used Node 22.22.0 and SDK 10.0.405. After a separate clean test gate, npm run package -- --target win32-x64 --skip-tests rebuilt the production stage. The resulting artifacts/vsix/api-emmet-0.1.0-win32-x64.vsix has 336 entries, 39,677,148 bytes and SHA-256 9dbf73e53478c8cb6c7a1d5f4d2a0abdd9933bdc5d8f7d59fd5c95410cce2692. The pre-change build was 39,675,433 bytes with the same entry count.
+
+The allowlist and inventory checks passed for the win-x64 self-contained .NET 10 runtime, backend executable, both CSharp and CSharp472 manifests and template sets, extension metadata and third-party notices. A separate text-entry scan found no private key marker, long GitHub PAT pattern, sample transfer token or local user path. Production npm dependencies consisted of vscode-jsonrpc 8.2.1.
+
+An isolated VS Code installation outside the repository loaded SampleApi JSON and Archive YAML with the public test disabled. Native pickers, previews, legacy selection, combined generation, auth and media choices, restart, Restricted Mode, uninstall and process cleanup passed. The test removed dotnet from PATH and redirected runtime roots on a machine with .NET installed. Network access was not physically disconnected. A separate run with the public Petstore URL passed the installed denial and approval checks after [D9](defect-register.md) corrected the test fixture expectation. Other target configurations and the GitHub workflow were reviewed only. No extension was published.

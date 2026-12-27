@@ -58,3 +58,15 @@ test('a timed-out catalog mutation retires its backend to avoid uncertain cache 
   await assert.rejects(backend.request('api/load', { alias: 'stall', path: 'ignored' }), /timed out/u);
   assert.equal(backend.alive, false);
 });
+
+test('explicit generation targets require capable peers while basic calls remain available', async t => {
+  const backend = await connect('commit', () => {});
+  t.after(() => backend.stop());
+  await assert.rejects(backend.request('abbreviation/expand', {
+    abbreviation: 'api:GET:Lookup', generationOptions: { selection: { profile: 'csharp-net472' } }
+  }), /Update the API Emmet backend/);
+  await assert.rejects(backend.request('schema/generateAll', {
+    alias: 'test', options: { selection: { pack: 'custom' } }
+  }), /Update the API Emmet backend/);
+  assert.equal((await backend.request('api/load', { alias: 'committed', path: 'ignored' })).api.alias, 'committed');
+});

@@ -69,6 +69,15 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
 
     private async Task<int> ExecuteAsync(CliArguments arguments, CancellationToken cancellationToken)
     {
+        if (arguments.Command == Command.Templates)
+        {
+            var action = arguments.Operands.FirstOrDefault();
+            if (action == null && arguments.Options.Keys.Any(key => key != "--template-dir") ||
+                action != null && arguments.Flag("--template-dir") ||
+                action != "scaffold" && (arguments.Flag("--output-dir") || arguments.Flag("--profile")) ||
+                action == "scaffold" && arguments.Flag("--pack-dir"))
+                throw new CliUsageException("Use templates validate --pack-dir <directory> for a pack, or templates --template-dir <directory> to list loose files.");
+        }
         if (arguments.Command == Command.Profiles || arguments.Command == Command.Templates && arguments.Operands.Count > 0)
             return await CatalogAsync(arguments, cancellationToken);
         if (arguments.Command == Command.Templates)

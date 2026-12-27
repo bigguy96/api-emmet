@@ -6,7 +6,7 @@ namespace ApiEmmet.Core.OpenApi;
 
 public sealed class OpenApiParser(HttpClient? httpClient = null) : IOpenApiParser
 {
-    private static readonly HttpClient DefaultHttpClient = new()
+    private static readonly HttpClient DefaultHttpClient = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
     {
         MaxResponseContentBufferSize = 16 * 1024 * 1024
     };
@@ -42,6 +42,8 @@ public sealed class OpenApiParser(HttpClient? httpClient = null) : IOpenApiParse
         try
         {
             using var response = await _httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
+            if ((int)response.StatusCode is >= 300 and < 400)
+                return Failure(source, "Specification redirects are disabled. Supply the final URL explicitly.");
             if (!response.IsSuccessStatusCode)
             {
                 return Failure(source, $"Could not download the OpenAPI document (HTTP {(int)response.StatusCode}).");

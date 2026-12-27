@@ -14,6 +14,17 @@ export async function run(): Promise<void> {
   const restricted = process.env.API_EMMET_TEST_RESTRICTED === '1';
   assert.equal(vscode.workspace.isTrusted, !restricted);
   await extension.activate();
+  if (process.env.API_EMMET_TEST_PROFILES === '1') {
+    assert.equal(vscode.workspace.workspaceFolders?.length, 2);
+    const uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0]!.uri, 'client.cs');
+    const editor = await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
+    const end = editor.document.lineAt(0).range.end;
+    editor.selection = new vscode.Selection(end, end);
+    await vscode.commands.executeCommand('apiEmmet.expandAbbreviation');
+    assert.match(editor.document.getText(), /^\/\/ verified csharp-net472[\s\S]*Newtonsoft\.Json/u);
+    await markPassed();
+    return;
+  }
   if (process.env.API_EMMET_TEST_COMPATIBILITY === '1') {
     await runCompatibility();
     await markPassed();
