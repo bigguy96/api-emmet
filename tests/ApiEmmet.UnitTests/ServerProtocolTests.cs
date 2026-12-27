@@ -12,6 +12,45 @@ public sealed class ServerProtocolTests
 {
     private static readonly string SampleSpec = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
+    private static JsonElement Contract() => JsonSerializer.Deserialize<JsonElement>(
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "protocol-v1.json")));
+
+    private static void AssertContract(JsonElement expected, JsonElement actual)
+    {
+        Assert.Equal(expected.ValueKind, actual.ValueKind);
+        if (expected.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var field in expected.EnumerateObject())
+            {
+                Assert.True(actual.TryGetProperty(field.Name, out var value), $"{field.Name} missing in {actual}");
+                AssertContract(field.Value, value);
+            }
+        }
+        else if (expected.ValueKind == JsonValueKind.Array)
+        {
+            Assert.Equal(expected.GetArrayLength(), actual.GetArrayLength());
+            for (int i = 0; i < expected.GetArrayLength(); i++) AssertContract(expected[i], actual[i]);
+        }
+        else Assert.True(JsonElement.DeepEquals(expected, actual), $"Expected {expected}, got {actual}");
+    }
+
+    [Fact]
+    public async Task ReplaysSharedProtocolV1()
+    {
+        await using var server = new ServerProcess();
+        foreach (var exchange in Contract().GetProperty("exchanges").EnumerateArray())
+        {
+            await server.Client.SendBodyAsync(exchange.GetProperty("request").GetRawText());
+            var actual = await server.Client.ReceiveAsync();
+            AssertContract(exchange.GetProperty("response"), actual);
+            if (exchange.TryGetProperty("contains", out var marker))
+                Assert.Contains(marker.GetString()!, Result(actual).GetRawText());
+        }
+        Assert.Equal(0, await server.WaitForExitAsync());
+        Assert.True(await server.Client.IsAtEndAsync());
+        Assert.Empty(await server.Stderr);
+    }
+
     [Fact]
     public async Task PreservesConcurrentIdsAndLargeResponsesThenHandlesClientEof()
     {
@@ -413,10 +452,12 @@ public sealed class ServerProtocolTests
             Assert.Equal("redirectRejected", ErrorData(await client.CallAsync("api/load",
                 new { alias = "redirected", url = "https://example.invalid/redirect" })));
 
-            await client.SendRequestAsync("api/load", new { alias = "canceled", url = "https://example.invalid/cancel" }, 41);
+            var cancel = Contract().GetProperty("cancellation");
+            await client.SendBodyAsync(cancel.GetProperty("request").GetRawText());
             await received.Task.WaitAsync(deadline.Token);
-            await client.SendNotificationAsync("$/cancelRequest", new { id = 41 });
+            await client.SendBodyAsync(cancel.GetProperty("notification").GetRawText());
             var canceled = await client.ReceiveAsync();
+            AssertContract(cancel.GetProperty("response"), canceled);
             Assert.Equal(41, canceled.GetProperty("id").GetInt32());
             Assert.Equal(-32800, ErrorCode(canceled));
 
@@ -554,9 +595,6 @@ public sealed class ServerProtocolTests
             request["id"] = id;
             return SendBodyAsync(JsonSerializer.Serialize(request));
         }
-
-        public Task SendNotificationAsync(string method, object parameters) =>
-            SendBodyAsync(JsonSerializer.Serialize(Envelope(method, parameters)));
 
         public async Task SendBodyAsync(string json)
         {

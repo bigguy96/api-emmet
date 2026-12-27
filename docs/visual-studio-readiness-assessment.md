@@ -1,5 +1,9 @@
 # Visual Studio 2026 readiness · 2026-12-27
 
+## 13A update · 2026-12-27
+
+**CONDITIONAL GO for 13B.** Start with the headless v1 client and an isolated VSSDK host probe. Validate MEF participation, guarded edits, trust, package loading and process containment before enabling them. See [feasibility](visual-studio-feasibility-report.md) and [architecture](visual-studio-architecture.md). The original assessment follows.
+
 **CONDITIONAL GO for starting integration.** The [validation report](comprehensive-validation-report.md) establishes a working engine and transport, real target compilation, a Windows runtime comparison and a packaged second-process deployment in VS Code. No open critical or high defect blocks a new client. Visual Studio itself has not been implemented or tested.
 
 ## Proposed host design

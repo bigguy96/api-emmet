@@ -26,7 +26,7 @@ Content-Length: 77
 ~~~
 
 - Use `"jsonrpc":"2.0"` and a unique request ID. IDs are strings or signed 64-bit integers. Responses can arrive out of order, so clients must correlate by ID.
-- All parameters are named JSON objects. Use `{}` when calling an operation with only optional object fields. Omit `params` for `api/list`, `template/list`, and `shutdown`. Property names use camelCase, and optional values may be omitted. The server omits null result fields. Arrays such as `diagnostics` are present even when empty.
+- All parameters are named JSON objects. Use `{}` when calling an operation with only optional object fields. Omit `params` for `api/list`, `profile/list`, `template/list`, and `shutdown`. Property names use camelCase, and optional values may be omitted. The server omits null result fields. Arrays such as `diagnostics` are present even when empty.
 - Send `initialize` as a request with `protocolVersion: 1` and wait for its response before using other methods. Send `shutdown` as a request and wait for the acknowledgment. The server flushes it before exiting. EOF on stdin also ends the session.
 - Cancel outstanding work with the `$/cancelRequest` notification and `{"id":<request-id>}` in `params`. Cancellation can race with successful completion. When cancellation is acknowledged, the original request receives error `-32800`.
 - Malformed JSON in a correctly framed body returns `-32700`, and an invalid envelope returns `-32600`. The server can read the next frame. Invalid, incomplete, or oversized framing ends the connection and reports the transport failure on stderr. Protocol v1 uses one request or notification per frame. Batch arrays return `-32600`.
@@ -45,7 +45,7 @@ Aliases, operation IDs, and route matching follow Core's case-insensitive lookup
 | `endpoint/list` | Optional `alias`, `offset`, `limit` | `endpoints`, `total`, and `nextOffset` when another page exists |
 | `endpoint/search` | Optional `query`, `alias`, `method`, `limit` | Ranked `endpoints` |
 | `endpoint/inspect` | `method`, one of `operationId` or `path`, optional `alias` | `endpoint` summary, description, parameters, request-body metadata, responses, and authentication alternatives |
-| `abbreviation/validate` | `abbreviation`, optional `alias` and `template` | `valid`, optional `endpoint` and `template`, `diagnostics`, and ambiguous `candidates` |
+| `abbreviation/validate` | `abbreviation`, optional `alias`, `template`, `includeDtos` and `generationOptions` | `valid`, optional `endpoint` and `template`, `diagnostics`, and ambiguous `candidates` |
 | `abbreviation/suggest` | Optional `query`, `alias`, `method`, `template`, `limit` | `suggestions` with complete replacement `abbreviation` strings and endpoint summaries |
 | `abbreviation/expand` | `abbreviation`, optional `alias`, `template`, `includeDtos`, `dtoOptions`, and `generationOptions` | `code`, `template`, optional `endpoint` identity, `diagnostics`, and `files` for DTO modes |
 | `security/list` | Optional `alias`, `offset`, `limit` | `schemes` with API aliases, scheme metadata, OAuth flows and scopes, `strategies`, `total`, and optional `nextOffset` |
@@ -60,7 +60,7 @@ Aliases, operation IDs, and route matching follow Core's case-insensitive lookup
 
 The API summary contains `alias`, `title`, `version`, `sourceKind` (`file` or `url`), `endpointCount`, and `revision`. Revisions increase on each successful load or reload in a session. Relative `path` values resolve from the server's working directory. Alias names cannot contain colons, whitespace, or control characters.
 
-The default list limit is 50, and the default search and suggestion limit is 25. Limits range from 1 to 200, and offset defaults to 0. Keep an offset only while the API inventory is unchanged. For autocomplete, send the operation ID or route fragment as `query` along with any method or alias already selected. Suggestions may be fewer than the requested limit if a selector cannot be encoded or would be ambiguous.
+Lists default to 50. Endpoint search and abbreviation suggestions default to 25. For schema/search, specify the limit explicitly as described in the interoperability checklist. Limits range from 1 to 200, and offset defaults to 0. Keep an offset only while the API inventory is unchanged. For autocomplete, send the operation ID or route fragment as `query` along with any method or alias already selected. Suggestions may be fewer than the requested limit if a selector cannot be encoded or would be ambiguous.
 
 Endpoint summaries include `generation.supported` and `generation.diagnostics`. These describe the bundled C# projection for the operation, independent of which template is chosen. A successful `abbreviation/validate` means syntax, template selection, and endpoint resolution passed. Check `endpoint.generation.supported` before offering an expansion. Schema metadata reports declared types, format, and reference pointers when present.
 
@@ -106,7 +106,7 @@ The examples below show JSON bodies. Clients must frame each body before writing
 **Initialize response**
 
 ~~~json
-{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"serverName":"ApiEmmet.Server","capabilities":{"remoteLoading":false,"maxSpecificationBytes":16777216,"maxMessageBytes":1048576,"httpTimeoutSeconds":15,"maxApis":32}}}
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"serverName":"ApiEmmet.Server","capabilities":{"remoteLoading":false,"maxSpecificationBytes":16777216,"maxMessageBytes":1048576,"httpTimeoutSeconds":15,"maxApis":32,"dtoGeneration":true,"authenticationGeneration":true,"fileTransferGeneration":true,"generationProfiles":true,"templatePacks":true,"templateContextVersion":1}}}
 ~~~
 
 **Load the captured SampleApi specification**
@@ -163,7 +163,7 @@ Protocol version 1 advertises `generationProfiles`, `templatePacks` and `templat
 | --- | --- | --- |
 | `profile/list` | Omit | Array of complete profile descriptors, including mappings, capabilities, framework references and dependencies |
 | `profile/detect` | `projects` array of literal project XML strings | Optional `suggested` profile ID, `candidates` and string `diagnostics` |
-| `template/packs`, `template/validate`, `template/reload` | Optional `directories` array of authorized absolute local pack roots | Fresh `packs` array of directory and manifest pairs plus string `diagnostics`. These calls are stateless. Send the directories again when generating. |
+| `template/packs`, `template/validate`, `template/reload` | Optional `directories` array of authorized absolute local pack roots | `packs` array of directory and manifest pairs plus string `diagnostics`. Reload invalidates the built-in cache. Send the directories again when generating. |
 | `template/scaffold` | New `id`, optional source `profile` | Object mapping pack-relative filenames to text. Clients must validate paths and create files exclusively. |
 | `template/preview` | Same as `abbreviation/expand` | Same generated text, diagnostics and optional supporting files. No server-side writes or execution. |
 
@@ -187,3 +187,22 @@ Negotiate version 1 and check generationProfiles, templatePacks and templateCont
 A new process starts with an empty catalog. Do not assume remote approval persists across restarts. Check the diagnostics on successful DTO responses, which can have partial files. A valid abbreviation denotes resolution. Endpoint support summarizes the default projection and does not guarantee a custom pack or DTO graph will render.
 
 The server remains stateless about selected packs. Reload clears cached installation templates for future requests. Custom directories are read again on each generation. Supply only explicitly trusted local directories. Never include credential values in generation options. Project detection receives project XML through the local pipe, so only send approved project files to a trusted backend.
+
+## Shared v1 contract cases
+
+The [fixture](../tests/ApiEmmet.UnitTests/Fixtures/protocol-v1.json) contains ordered exchanges for one fresh default process. Resolve paths from tests/ApiEmmet.UnitTests. Send only each request as compact UTF-8 JSON framed with its actual byte count. Match the response recursively on specified fields with exact array order and primitive types. Extra object members are allowed. An optional contains marker must occur in the serialized result. Preserve request ID type. The separate cancellation exchange requires an initialized remote-enabled **stub** with a pending download. Wait for handler entry, send the notification without an ID, then correlate the error with request 41. Never contact the placeholder host.
+
+[ServerProtocolTests](../tests/ApiEmmet.UnitTests/ServerProtocolTests.cs) checks raw envelopes and cancellation. [The TypeScript client](../extensions/vscode/test/backend.test.ts) manages lifecycle and IDs internally, exercises result projections and maps the application error. Future clients should run both envelope and adapter assertions. The fixture samples the wire contract, not complete generated source.
+
+### Interoperability checklist
+
+The methods and profiles tables inventory all 27 registered RPC names. Initialization and shutdown bound a session. Basic clients require api load/list/reload/unload, endpoint list/search/inspect, template/list and abbreviation suggest/validate/expand for the full basic workflow. Gate schema operations and combined output on dtoGeneration, security/list and provider options on authenticationGeneration, media and ownership options on fileTransferGeneration, profile operations on generationProfiles and pack operations on templatePacks and a compatible templateContextVersion. The current editor requires both profile and pack flags for explicit selections. Missing optional support disables that UI. Never silently downgrade an explicit request. Pass explicit page limits, particularly for schema/search where a supplied object uses the schema list record default of 50 and omitted parameters use 25.
+
+Default incoming body 1 MiB, header 4096 bytes, spec 16 MiB, aliases 32, HTTP 15 s. Read advertised limits on every start. There is no negotiated response ceiling or per-request deadline field. Hosts enforce their own deadlines and receive limits. Cancel superseded reads and ignore late responses. If a mutation times out, retire the uncertain session. Cancellation is best effort.
+
+Common symbolic errors by recovery action are listed below. Treat unknown codes as failures and preserve sanitized diagnostics.
+
+- Reinitialize or replace the process for notInitialized, protocolVersionUnsupported or shuttingDown.
+- Correct inputs for invalidParams, invalidAbbreviation, endpointResolutionFailed, schemaNotFound, generationFailed or templatesUnavailable.
+- Refresh inventory for apiNotFound, aliasInUse or apiLimitReached.
+- Review policy or source for remoteDisabled, remoteUrlRejected, redirectRejected, sourceUnreadable, downloadFailed, downloadTimeout, specificationTooLarge or invalidSpecification. Never widen permissions automatically.

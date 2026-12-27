@@ -1,5 +1,9 @@
 # Technical debt register · 2026-12-27
 
+## 13A follow-up
+
+TD1 is partially addressed by the [shared v1 fixture](json-rpc-protocol.md#shared-v1-contract-cases). Add a Visual Studio harness in 13B. TD2 now has a [proposed receive budget](visual-studio-backend-lifecycle.md), pending implementation and large-output checks. TD7 still needs evidence from actual project hierarchies. Other entries remain open.
+
 This review separates recommendations from [implemented fixes](defect-register.md). Priorities refer to integration planning. They are not newly demonstrated security incidents.
 
 ## Architecture observed

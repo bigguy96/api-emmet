@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Document the proposed Visual Studio 2026 adapter and add shared JSON-RPC v1 contract fixtures for .NET and TypeScript. No production extension or protocol version change.
+
 ### Platform stabilization, December 27, 2026
 
 - Validate custom packs and both C# output profiles across the CLI, server and extension. Reuse parsed installation templates until reload and revalidate configured roots per request.

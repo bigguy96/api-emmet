@@ -22,18 +22,31 @@ Baseline on 2026-12-27 was a clean `148d120`. Only [the separate 12E tracker](va
 
 Reviewed Git delta, solution and project references, profile identifiers, DTO syntax, RPC declarations, contribution manifest and documentation. Reused prior results of 167 .NET and 26 extension tests. No builds or tests rerun for this documentation checkpoint. No runtime, fixture, SDK or installation changes.
 
-## Current checkpoint and remaining work
+## Execution log since d362110
 
-Paused after preparation. No blocker to research. **Resume with section 2** using current official Microsoft documentation for Visual Studio 2026. Record compatibility, editor commit constraints, SDK requirements and uncertainty in the comparison and model ADR. Treat the selection as provisional until local checks.
+**Sections 1–23 complete · CONDITIONAL GO for 13B.** Earlier 12E results remain historical. Next work starts with 13B milestones 1 and 2. Visual Studio host evidence requires an authorized development environment.
 
-| Pending sections | Work |
+| Section | Result |
 | --- | --- |
-| 2–3 | Extensibility research and read-only development environment assessment |
-| 4–5 | Shared architecture diagrams, v1 inventory, language-independent fixtures and targeted tests |
-| 6–10 | Project boundaries, lifecycle, editor, commands and explorer |
-| 11–15 | Configuration, framework resolution, trust, response budgets and Visual Studio packaging |
-| 16–17 | Isolated experiments and test strategy |
-| 18–20 | Complete seven ADRs, 13B milestones, 13C validation plan and documentation index |
-| 21–23 | Regression checks, exit criteria and implementation readiness decision |
-
-On continuation, check the Git delta, reuse unchanged evidence, update this tracker and stop at the next phase boundary.
+| 2 | Selected VSSDK and MEF subject to a C# host test. See [comparison](visual-studio-extensibility-comparison.md) and ADR 001. |
+| 3 | Environment assessed read-only. SDK 10.0.405 available. No Visual Studio host detected. |
+| 4 | Mapped host, process and authorization boundaries in [architecture](visual-studio-architecture.md). |
+| 5 | Added [v1 exchanges](../tests/ApiEmmet.UnitTests/Fixtures/protocol-v1.json) and wired both clients. Build clean, 26 .NET tests and 15 TypeScript tests passed after correcting fixture typing. |
+| 6 | Proposed a single VSIX project and one headless test project. Deferred a separate SDK. |
+| 7 | Designed single-owner session lifecycle, bounded restart and orphan prevention. |
+| 8 | Specified explicit expansion, conditional completion, cancellation and undo. |
+| 9 | Mapped all 23 VS Code command contributions to native surfaces. |
+| 10 | Deferred persistent explorer. Reuse the paged picker and preview. |
+| 11 | Defined scoped overrides and invalidation. No new portable settings schema. |
+| 12 | Specified minimal XML detection and ambiguity handling for both profiles. |
+| 13 | Defined explicit opt-in, fail-closed policy and residual risks. |
+| 14 | Recorded proposed latency, concurrency and memory budgets separately from 12E timings. |
+| 15 | Defined x64 packaging, manifest floor, payload checks and signing gates. |
+| 16 | Two self-contained backend processes passed isolation, both serializers and shutdown/EOF probes. IDE experiments deferred. |
+| 17 | Separated headless, provisioned Windows and manual 13C release tests. |
+| 18 | Seven ADRs complete. Host-dependent decisions remain provisional. |
+| 19 | Added [13B roadmap](visual-studio-implementation-plan.md) with dependencies, tests and 13C handoff. |
+| 20 | Linked design documents, ADRs and shared fixtures from current guides. Preserved 12E history. |
+| 21 | Final clean compilation, 26/26 targeted .NET and 15/15 targeted TypeScript passed. See [test chronology](visual-studio-testing-strategy.md#reproduction-and-timing-issue) for the cancellation race and five isolated passes. No production change requiring a full rerun. |
+| 22 | All 27 RPC declarations matched the inventory. Conditional go for the host probe and headless work. IDE-dependent release checks remain open. |
+| 23 | Delivered [architecture and decisions](visual-studio-architecture.md), [feasibility evidence](visual-studio-feasibility-report.md) and [implementation handoff](visual-studio-implementation-plan.md). |

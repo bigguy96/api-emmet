@@ -1,5 +1,7 @@
 # API Emmet
 
+[Visual Studio 2026 design](docs/visual-studio-architecture.md) · [13B implementation plan](docs/visual-studio-implementation-plan.md). The available VSIX is for VS Code only.
+
 [December 2026 platform validation](docs/comprehensive-validation-report.md) · [Compatibility](docs/api-compatibility-report.md) · [Visual Studio readiness](docs/visual-studio-readiness-assessment.md)
 
 Use a final URL for CLI specification downloads. The default client declines redirects. Only enable custom template directories you trust. Review generated code before building it.

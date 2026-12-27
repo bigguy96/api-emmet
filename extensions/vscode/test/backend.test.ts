@@ -1,18 +1,45 @@
 
 import { strict as assert } from 'node:assert';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { Backend, ClientError, RequestCanceled } from '../src/backend';
 import { completions } from '../src/editor-model';
-import type { Call } from '../src/protocol';
+import type { Call, Protocol } from '../src/protocol';
 import { ApiSession } from '../src/session';
 
 const root = resolve(__dirname, '../../../..');
 const backendPath = join(root, 'src', 'ApiEmmet.Server', 'bin', 'Debug', 'net10.0', 'ApiEmmet.Server.dll');
 const fixture = join(root, 'tests', 'ApiEmmet.UnitTests', 'Fixtures', 'SampleApi.openapi.json');
 const settings = { path: backendPath, cwd: root, allowRemote: false, timeoutMs: 20_000, log: () => {}, onLost: () => {} };
+
+test('replays shared v1 requests with the extension transport', async t => {
+  const cwd = join(root, 'tests', 'ApiEmmet.UnitTests');
+  const { exchanges } = JSON.parse(await readFile(join(cwd, 'Fixtures', 'protocol-v1.json'), 'utf8')) as {
+    exchanges: {
+      request: { [M in keyof Protocol]: { method: M; params: Protocol[M]['params'] } }[keyof Protocol];
+      response: { result?: object; error?: { code: number } };
+      contains?: string;
+    }[];
+  };
+  // Backend owns initialization, request IDs and shutdown. The server test checks raw envelopes.
+  const backend = await Backend.start({ ...settings, cwd });
+  t.after(() => backend.stop());
+  for (const { request, response, contains } of exchanges) {
+    if (request.method === 'initialize' || request.method === 'shutdown') { continue; }
+    const pending = backend.request(request.method, request.params);
+    if (response.error) {
+      assert.equal(response.error.code, -32000);
+      await assert.rejects(pending, ClientError);
+      continue;
+    }
+    const result = await pending;
+    assert.ok(response.result);
+    assert.partialDeepStrictEqual(result, response.result);
+    if (contains) { assert.ok(JSON.stringify(result).includes(contains)); }
+  }
+});
 
 test('discovers profiles, validates packs and previews legacy source over stdio', async t => {
   const backend = await Backend.start(settings);

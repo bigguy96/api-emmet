@@ -1,5 +1,9 @@
 # API Emmet implementation plan
 
+## Prompt 13A · 2026-12-27
+
+Follow the [architecture](visual-studio-architecture.md), [13B milestones](visual-studio-implementation-plan.md) and [13C gates](visual-studio-testing-strategy.md). Keep Visual Studio tooling separate from the existing cross-platform solution build.
+
 ## Stabilization checkpoint · 2026-12-27
 
 The original assessment below is historical. The solution now contains seven projects, including the stdio server and a net472 consumer. The DTO, authentication, transfer and template work is covered in the [current validation](comprehensive-validation-report.md). The next decision concerns a second host. Follow the [readiness assessment](visual-studio-readiness-assessment.md) before writing adapter code. Preserve protocol v1 and the existing Core boundary.

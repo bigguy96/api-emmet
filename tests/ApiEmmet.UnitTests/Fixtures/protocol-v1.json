@@ -1,0 +1,95 @@
+{
+  "exchanges": [
+    {
+      "request": {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1}},
+      "response": {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"serverName":"ApiEmmet.Server","capabilities":{"remoteLoading":false,"maxSpecificationBytes":16777216,"maxMessageBytes":1048576,"httpTimeoutSeconds":15,"maxApis":32,"dtoGeneration":true,"authenticationGeneration":true,"fileTransferGeneration":true,"generationProfiles":true,"templatePacks":true,"templateContextVersion":1}}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":"load-é","method":"api/load","params":{"alias":"courier","path":"Fixtures/Compatibility/courier.json"}},
+      "response": {"jsonrpc":"2.0","id":"load-é","result":{"api":{"alias":"courier","sourceKind":"file","endpointCount":2,"revision":1}}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":3,"method":"endpoint/search","params":{"alias":"courier","method":"GET","query":"fetch"}},
+      "response": {"jsonrpc":"2.0","id":3,"result":{"endpoints":[{"identity":{"alias":"courier","method":"GET","operationId":"fetch_dispatch","path":"/dispatches/{tracking_id}"},"generation":{"supported":true}}]}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":4,"method":"endpoint/inspect","params":{"alias":"courier","method":"GET","operationId":"fetch_dispatch"}},
+      "response": {"jsonrpc":"2.0","id":4,"result":{"endpoint":{"identity":{"alias":"courier","method":"GET","operationId":"fetch_dispatch","path":"/dispatches/{tracking_id}"},"generation":{"supported":true}},"authentication":[{"anonymous":false,"requirements":[{"schemeId":"dispatchKey","name":"X-Dispatch-Key"}]}],"responses":[{"statusCode":"200","content":[{"contentType":"application/json"}]}]}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":5,"method":"schema/search","params":{"alias":"courier","query":"Cargo"}},
+      "response": {"jsonrpc":"2.0","id":5,"result":{"schemas":[{"alias":"courier","name":"CargoAddress"}],"total":1}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":6,"method":"schema/inspect","params":{"alias":"courier","schema":"CargoAddress"}},
+      "response": {"jsonrpc":"2.0","id":6,"result":{"schema":{"name":"CargoAddress"},"properties":[{"name":"postalCode","required":true}]}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":7,"method":"abbreviation/suggest","params":{"alias":"courier","method":"GET","query":"fetch","template":"csharp-service"}},
+      "response": {"jsonrpc":"2.0","id":7,"result":{"suggestions":[{"abbreviation":"api:courier:GET:fetch_dispatch:csharp-service","endpoint":{"identity":{"alias":"courier","method":"GET","operationId":"fetch_dispatch","path":"/dispatches/{tracking_id}"},"generation":{"supported":true}}}]}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":8,"method":"abbreviation/validate","params":{"abbreviation":"api:courier:GET:fetch_dispatch:csharp-service"}},
+      "response": {"jsonrpc":"2.0","id":8,"result":{"valid":true,"template":"csharp-service","diagnostics":[]}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":9,"method":"profile/list"},
+      "response": {"jsonrpc":"2.0","id":9,"result":[{"id":"csharp-net10"},{"id":"csharp-net472"}]}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":10,"method":"profile/detect","params":{"projects":["<Project><PropertyGroup><TargetFramework>net472</TargetFramework></PropertyGroup></Project>"]}},
+      "response": {"jsonrpc":"2.0","id":10,"result":{"suggested":"csharp-net472"}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":11,"method":"template/list"},
+      "response": {"jsonrpc":"2.0","id":11,"result":{"defaultTemplate":"csharp-service"}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":12,"method":"template/validate","params":{"directories":[]}},
+      "response": {"jsonrpc":"2.0","id":12,"result":{"diagnostics":[],"packs":[{"manifest":{"id":"csharp-net10"}},{"manifest":{"id":"csharp-net472"}}]}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":13,"method":"abbreviation/expand","params":{"abbreviation":"api:courier:GET:fetch_dispatch:csharp-service","generationOptions":{"selection":{"profile":"csharp-net472"},"authentication":"credentialProvider","authenticationAlternative":0,"responseMediaType":"application/json"}}},
+      "response": {"jsonrpc":"2.0","id":13,"result":{"template":"csharp-service","diagnostics":[]}},
+      "contains": "X-Dispatch-Key"
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":14,"method":"schema/generate","params":{"alias":"courier","schema":"CargoAddress","options":{"selection":{"profile":"csharp-net472"}}}},
+      "response": {"jsonrpc":"2.0","id":14,"result":{"diagnostics":[]}},
+      "contains": "Newtonsoft.Json"
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":15,"method":"api/reload","params":{"alias":"missing"}},
+      "response": {"jsonrpc":"2.0","id":15,"error":{"code":-32000,"data":{"code":"apiNotFound","diagnostics":[]}}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":16,"method":"shutdown"},
+      "response": {"jsonrpc":"2.0","id":16,"result":{"shuttingDown":true}}
+    }
+  ],
+  "cancellation": {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 41,
+      "method": "api/load",
+      "params": {
+        "alias": "canceled",
+        "url": "https://example.invalid/cancel"
+      }
+    },
+    "notification": {
+      "jsonrpc": "2.0",
+      "method": "$/cancelRequest",
+      "params": {
+        "id": 41
+      }
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 41,
+      "error": {
+        "code": -32800
+      }
+    }
+  }
+}

@@ -70,9 +70,13 @@ public sealed class ProfileTests
             var loops = string.Concat(Enumerable.Range(0, 20).Select(i => $"{{{{ for arg{i} in model.method_arguments }}}}"));
             await File.WriteAllTextAsync(file, loops + "{{ x = model.http_method }}" +
                 string.Concat(Enumerable.Repeat("{{ end }}", 20)) + "complete");
-            using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(40));
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                generator.GenerateAsync(endpoint, "test", cancellationToken: cancel.Token).WaitAsync(TimeSpan.FromSeconds(6)));
+            // The renderer can hit its own work limit before a 40 ms timer fires.
+            // Cancel an outstanding generation explicitly and test the independent limit below.
+            using var cancel = new CancellationTokenSource();
+            var pending = generator.GenerateAsync(endpoint, "test", cancellationToken: cancel.Token);
+            Assert.False(pending.IsCompleted);
+            cancel.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(6)));
             var bounded = await generator.GenerateAsync(endpoint, "test").WaitAsync(TimeSpan.FromSeconds(7));
             Assert.False(bounded.Success);
             Assert.Equal(CodeGenerationErrorCode.TemplateRender, Assert.Single(bounded.Diagnostics).Code);
