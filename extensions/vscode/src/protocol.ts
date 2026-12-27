@@ -57,7 +57,19 @@ export interface AuthenticationAlternative {
   diagnostics?: Diagnostic[];
 }
 
+export interface Selection {
+  profile?: string;
+  pack?: string;
+  directories?: string[];
+  serializer?: string;
+  options?: Record<string, string>;
+}
+interface Profile { id: string; displayName: string; dependencies: string[]; references: string[] }
+interface Pack { manifest: Profile & { profiles: string[]; description: string }; directory: string }
+type Catalog = Method<{ directories: string[] }, { packs: Pack[]; diagnostics: string[] }>;
+
 export interface GenerationOptions {
+  selection?: Selection;
   authentication?: AuthenticationStrategy;
   authenticationAlternative?: number;
   credentialProviderName?: string;
@@ -94,6 +106,7 @@ export interface Schema {
 }
 
 export interface DtoOptions {
+  selection?: Selection;
   namespace?: string;
   layout?: 'singleFile' | 'multipleFiles';
   collection?: 'array' | 'list';
@@ -124,7 +137,7 @@ type ApiResult = { api: ApiSummary; diagnostics: Diagnostic[] };
 export interface Protocol {
   initialize: Method<{ protocolVersion: number }, {
     protocolVersion: number;
-    capabilities: { remoteLoading: boolean; dtoGeneration?: boolean; authenticationGeneration?: boolean; fileTransferGeneration?: boolean };
+    capabilities: { remoteLoading: boolean; dtoGeneration?: boolean; authenticationGeneration?: boolean; fileTransferGeneration?: boolean; templatePacks?: boolean; templateContextVersion?: number };
   }>;
   'api/load': Method<{ alias: string; path?: string; url?: string }, ApiResult>;
   'api/list': Method<undefined, { apis: ApiSummary[] }>;
@@ -152,6 +165,13 @@ export interface Protocol {
     abbreviation: string; scope?: 'all' | 'request' | 'response'; options?: DtoOptions; includeMethod?: boolean;
     generationOptions?: GenerationOptions;
   }, DtoResult>;
+  'profile/list': Method<undefined, Profile[]>;
+  'profile/detect': Method<{ projects: string[] }, { suggested?: string; diagnostics: string[]; candidates: string[] }>;
+  'template/packs': Catalog;
+  'template/reload': Catalog;
+  'template/validate': Catalog;
+  'template/scaffold': Method<{ id: string; profile?: string }, Record<string, string>>;
+  'template/preview': Method<AbbreviationInput, Expansion>;
   'template/list': Method<undefined, TemplateList>;
   shutdown: Method<undefined, { shuttingDown: boolean }>;
 }

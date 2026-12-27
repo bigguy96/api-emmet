@@ -10,6 +10,27 @@ public sealed class CliApplicationTests
     private static readonly string Sample = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
     [Fact]
+    public async Task SelectsLegacyAndScaffoldsWithoutOverwrite()
+    {
+        var profile = await RunAsync(["profiles", "inspect", "csharp-net472"]);
+        Assert.Contains("Newtonsoft.Json", profile.Output);
+        var parent = Directory.CreateTempSubdirectory();
+        try
+        {
+            var root = Path.Combine(parent.FullName, "team");
+            string[] scaffold = ["templates", "scaffold", "team", "--output-dir", root, "--profile", "csharp-net472"];
+            Assert.Equal(0, (await RunAsync(scaffold)).ExitCode);
+            Assert.NotEqual(0, (await RunAsync(scaffold)).ExitCode);
+            Assert.Equal(0, (await RunAsync(["templates", "validate", "--pack-dir", root])).ExitCode);
+            var result = await RunAsync(["expand", "--spec", Sample, "api:GET:GetAlertSeverities",
+                "--profile", "csharp-net472", "--pack", "team", "--pack-dir", root]);
+            Assert.Equal(0, result.ExitCode);
+            Assert.Contains("Newtonsoft.Json", result.Output);
+        }
+        finally { parent.Delete(true); }
+    }
+
+    [Fact]
     public async Task InspectsFileFieldsAndGeneratesTransferSupportWithDtos()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Compatibility", "imaging.yaml");

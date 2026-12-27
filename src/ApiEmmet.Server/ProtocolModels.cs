@@ -6,7 +6,8 @@ internal sealed record InitializeRequest(int? ProtocolVersion);
 internal sealed record InitializeResponse(int ProtocolVersion, string ServerName, ServerCapabilities Capabilities);
 internal sealed record ServerCapabilities(
     bool RemoteLoading, int MaxSpecificationBytes, int MaxMessageBytes, int HttpTimeoutSeconds, int MaxApis,
-    bool DtoGeneration = true, bool AuthenticationGeneration = true, bool FileTransferGeneration = true);
+    bool DtoGeneration = true, bool AuthenticationGeneration = true, bool FileTransferGeneration = true,
+    bool GenerationProfiles = true, bool TemplatePacks = true, int TemplateContextVersion = 1);
 
 internal sealed record ApiLoadRequest(string? Alias, string? Path = null, string? Url = null);
 internal sealed record ApiAliasRequest(string? Alias);

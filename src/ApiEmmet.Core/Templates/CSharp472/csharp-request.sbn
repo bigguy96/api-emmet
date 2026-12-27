@@ -1,0 +1,226 @@
+{{ if model.authentication.uses_credential_provider -}}
+if (apiBaseAddress == null) throw new global::System.ArgumentNullException(nameof(apiBaseAddress));
+if (!apiBaseAddress.IsAbsoluteUri || apiBaseAddress.Scheme != "https" ||
+    !apiBaseAddress.AbsolutePath.EndsWith("/") || apiBaseAddress.UserInfo.Length != 0 ||
+    apiBaseAddress.Query.Length != 0 || apiBaseAddress.Fragment.Length != 0)
+{
+    throw new global::System.ArgumentException("Use an absolute HTTPS API base address ending in '/' with no embedded credentials.");
+}
+
+{{ end -}}
+{{ if model.response.kind == "binary" && !model.response.returns_owned -}}
+if (downloadDestination == null) throw new global::System.ArgumentNullException(nameof(downloadDestination));
+if (!downloadDestination.CanWrite) { throw new global::System.ArgumentException("The download destination must be writable."); }
+{{ end -}}
+{{ if model.has_path_parameters || model.query_parameters.size > 0 -}}
+string EncodeApiParameter(object value)
+{
+    if (value == null) throw new global::System.ArgumentNullException(nameof(value));
+    var text = value is bool flag ? (flag ? "true" : "false") :
+        value is global::System.DateTimeOffset date ? date.ToString("O", global::System.Globalization.CultureInfo.InvariantCulture) :
+        global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture);
+    return global::System.Uri.EscapeDataString(text ?? string.Empty);
+}
+
+{{ end -}}
+var requestPath = {{ model.path_expression }};
+{{ if model.has_path_parameters -}}
+if (global::System.Linq.Enumerable.Any(requestPath.Split('/'),
+    segment => global::System.Uri.UnescapeDataString(segment) == "." || global::System.Uri.UnescapeDataString(segment) == ".."))
+{
+    throw new global::System.ArgumentException("Path parameters must not produce dot segments.");
+}
+{{ end -}}
+{{ if model.query_parameters.size > 0 -}}
+var queryParameters = new global::System.Collections.Generic.List<string>();
+{{ for parameter in model.query_parameters -}}
+{{ if parameter.optional -}}
+if ({{ parameter.name }} != null)
+{
+{{ end -}}
+{{ capture add -}}
+{{ if parameter.is_collection && parameter.explode -}}
+foreach (var queryValue in {{ parameter.name }})
+{
+    queryParameters.Add({{ parameter.wire_name_literal }} + "=" + EncodeApiParameter(queryValue));
+}
+{{ else if parameter.is_collection -}}
+queryParameters.Add({{ parameter.wire_name_literal }} + "=" +
+    string.Join(",", global::System.Linq.Enumerable.Select({{ parameter.name }}, queryValue => EncodeApiParameter(queryValue))));
+{{ else -}}
+queryParameters.Add({{ parameter.wire_name_literal }} + "=" + EncodeApiParameter({{ parameter.name }}));
+{{ end -}}
+{{ end -}}
+{{ if parameter.optional -}}
+    {{ add -}}
+}
+{{ else -}}
+{{ add -}}
+{{ end -}}
+{{ end -}}
+if (queryParameters.Count > 0)
+{
+    requestPath += "?" + string.Join("&", queryParameters);
+}
+{{ end -}}
+
+{{ if model.response.has_body -}}
+{{ model.response.type }} result;
+{{ end -}}
+using (var request = new global::System.Net.Http.HttpRequestMessage(
+    new global::System.Net.Http.HttpMethod("{{ model.http_method }}".ToUpperInvariant()), "./" + requestPath))
+{
+{{ for media_type in model.response.media_type_literals -}}
+request.Headers.Accept.Add(global::System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse({{ media_type }}));
+{{ end -}}
+{{ if model.body -}}
+{{ if model.body.optional -}}
+if (body != null)
+{{ end -}}
+{
+    request.Content = new global::System.Net.Http.StringContent(global::Newtonsoft.Json.JsonConvert.SerializeObject(body),
+        global::System.Text.Encoding.UTF8);
+    request.Content.Headers.ContentType = global::System.Net.Http.Headers.MediaTypeHeaderValue.Parse({{ model.body.media_type_literal }});
+}
+{{ end -}}
+{{ if model.transfer_request_code }}
+{{ model.transfer_request_code ~}}
+{{ end -}}
+{{ if model.header_code }}
+{{ model.header_code ~}}
+{{ end -}}
+{{ if model.provider_code }}
+{{ model.provider_code ~}}
+{{ end -}}
+{{ if model.authentication.use_callback -}}
+{{ if model.authentication.required -}}
+if (authenticate == null) throw new global::System.ArgumentNullException(nameof(authenticate));
+await authenticate(request, cancellationToken).ConfigureAwait(false);
+{{ else -}}
+if (authenticate != null)
+{
+    await authenticate(request, cancellationToken).ConfigureAwait(false);
+}
+{{ end -}}
+{{ end -}}
+
+{{ if model.authentication.uses_credential_provider -}}
+{{ if !model.response.returns_owned }}using ({{ end }}var apiClient = new global::System.Net.Http.HttpClient(new global::System.Net.Http.HttpClientHandler
+{
+    AllowAutoRedirect = false,
+    UseCookies = false,
+    UseProxy = false
+}) { BaseAddress = apiBaseAddress }{{ if model.response.returns_owned }};{{ else }})
+{
+{{ end }}
+
+async global::System.Threading.Tasks.Task<global::System.Net.Http.HttpResponseMessage> SendApiRequest(
+    global::System.Net.Http.HttpClient client, global::System.Net.Http.HttpRequestMessage message,
+    global::System.Threading.CancellationToken token)
+{
+    try
+    {
+        return await client.SendAsync(message, global::System.Net.Http.HttpCompletionOption.ResponseHeadersRead, token)
+            .ConfigureAwait(false);
+    }
+    catch (global::System.OperationCanceledException) when (token.IsCancellationRequested)
+    {
+        throw new global::System.OperationCanceledException(token);
+    }
+    catch (global::System.Exception exception) when (exception is global::System.Net.Http.HttpRequestException || exception is global::System.OperationCanceledException || exception is global::System.InvalidOperationException)
+    {
+        throw new global::System.Net.Http.HttpRequestException("The authenticated API request failed.");
+    }
+}
+
+{{ end -}}
+{{ if model.response.returns_owned }}
+global::System.Net.Http.HttpResponseMessage apiTransferResponse = null;
+try
+{
+{{ end -}}
+{{ capture read_response -}}
+{{ if model.authentication.uses_credential_provider -}}
+{{ if !model.response.returns_owned }}using ({{ end }}var response = {{ if model.response.returns_owned }}apiTransferResponse = {{ end }}await SendApiRequest(apiClient, request, cancellationToken).ConfigureAwait(false){{ if model.response.returns_owned }};{{ else }})
+{
+{{ end }}
+if (!response.IsSuccessStatusCode)
+{
+    throw new global::System.Net.Http.HttpRequestException("The authenticated API request returned an unsuccessful status.");
+}
+{{ else -}}
+{{ if !model.response.returns_owned }}using ({{ end }}var response = {{ if model.response.returns_owned }}apiTransferResponse = {{ end }}await httpClient.SendAsync(request,
+    global::System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false){{ if model.response.returns_owned }};{{ else }})
+{
+{{ end }}
+{{ if model.response.is_transfer || model.transfer_body -}}
+if (!response.IsSuccessStatusCode)
+{
+    throw new global::System.Net.Http.HttpRequestException("The API returned an unsuccessful status.");
+}
+{{ else -}}
+response.EnsureSuccessStatusCode();
+{{ end -}}
+{{ end -}}
+{{ if model.transfer_response_code }}
+{{ model.transfer_response_code ~}}
+{{ end -}}
+{{ if model.response.has_body && !model.response.is_transfer }}
+{{ if !model.validate_response_media -}}
+if ({{ if model.response.condition_for_empty_response }}!({{ model.response.condition_for_empty_response }}) && {{ end }}global::System.Linq.Enumerable.Contains(new string[] { {{ for media in model.binary_media_literals }}{{ media }}, {{ end }} }, response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant()))
+{
+    throw new global::System.Net.Http.HttpRequestException("The API returned binary content for a JSON response.");
+}
+{{ end -}}
+{{ if model.response.condition_for_empty_response -}}
+if ({{ model.response.condition_for_empty_response }})
+    result = null;
+else
+{{ end -}}
+{
+    try
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        result = global::Newtonsoft.Json.JsonConvert.DeserializeObject<{{ model.response.json_type }}>(
+            await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+        cancellationToken.ThrowIfCancellationRequested();
+{{ if model.response.reject_null -}}
+        if (result == null) throw new global::Newtonsoft.Json.JsonSerializationException("The response body was null.");
+{{ end -}}
+    }
+    catch (global::System.Exception error) when (!(error is global::System.OperationCanceledException))
+    {
+        throw new global::Newtonsoft.Json.JsonSerializationException("The response could not be decoded.");
+    }
+}
+{{ end -}}
+{{ if model.response.returns_owned -}}
+if (result != null)
+{
+    apiTransferResponse = null;
+{{ if model.authentication.uses_credential_provider -}}
+    apiClient = null;
+{{ end -}}
+}
+{{ end -}}
+{{ end -}}
+{{ if model.response.returns_owned -}}
+    {{ read_response ~}}
+}
+finally
+{
+    apiTransferResponse?.Dispose();
+{{ if model.authentication.uses_credential_provider -}}
+    apiClient?.Dispose();
+{{ end -}}
+}
+{{ else -}}
+{{ read_response ~}}
+{{ end -}}
+{{ if !model.response.returns_owned -}}
+}
+{{ if model.authentication.uses_credential_provider -}}
+}
+{{ end -}}
+{{ end -}}
+}

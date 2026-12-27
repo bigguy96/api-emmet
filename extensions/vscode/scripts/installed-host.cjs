@@ -55,6 +55,18 @@ exports.run = async () => {
     assert.match(combined.document.getText(), /class ApiClient[\s\S]*class FolderNode/u);
     checks.push('installed schema completion, recursive DTO and combined method output');
 
+    const configuration = vscode.workspace.getConfiguration('apiEmmet');
+    await configuration.update('generationProfile', 'csharp-net472', vscode.ConfigurationTarget.Workspace);
+    try {
+      const legacy = await openAt('api:archive:GET:ListFolderRoots:csharp-service:with-dtos');
+      await vscode.commands.executeCommand('apiEmmet.expandAbbreviation');
+      assert.match(legacy.document.getText(), /Newtonsoft\.Json/u);
+      assert.doesNotMatch(legacy.document.getText(), /#nullable|using var/u);
+      checks.push('workspace-selected legacy profile and combined DTO expansion');
+    } finally {
+      await configuration.update('generationProfile', undefined, vscode.ConfigurationTarget.Workspace);
+    }
+
     const browse = vscode.commands.executeCommand('apiEmmet.inspectEndpoint');
     await waitFor(async () => {
       if (vscode.window.activeTextEditor?.document.uri.scheme === 'api-emmet-preview') {

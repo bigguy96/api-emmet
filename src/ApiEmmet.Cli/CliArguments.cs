@@ -1,6 +1,6 @@
 namespace ApiEmmet.Cli;
 
-internal enum Command { List, Inspect, Expand, Validate, Templates, Security, SchemaList, SchemaInspect, Dto, DtoDependencies, DtoAll }
+internal enum Command { List, Inspect, Expand, Validate, Profiles, Templates, Security, SchemaList, SchemaInspect, Dto, DtoDependencies, DtoAll }
 
 internal sealed record CliArguments(
     Command Command, IReadOnlyList<string> Operands, IReadOnlyDictionary<string, string> Options)
@@ -24,9 +24,13 @@ internal sealed record CliArguments(
                 .. AuthenticationOptions, .. TransferOptions],
             Command.Dto or Command.DtoAll => ["--spec", "--output", .. dtoOptions],
             Command.DtoDependencies => ["--spec", "--api-name", "--scope", "--output", .. dtoOptions],
-            Command.Templates => ["--template-dir"],
+            Command.Profiles => [],
+            Command.Templates => ["--template-dir", "--output-dir", "--pack-dir", "--profile"],
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
+
+        if (command is Command.Expand or Command.Dto or Command.DtoAll or Command.DtoDependencies)
+            allowed = [.. allowed, "--profile", "--pack", "--pack-dir", "--serializer", "--template-options"];
 
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
         List<string> operands = [];
@@ -72,7 +76,7 @@ internal sealed record CliArguments(
             }
         }
 
-        if (command != Command.Templates && !options.ContainsKey("--spec"))
+        if (command is not (Command.Templates or Command.Profiles) && !options.ContainsKey("--spec"))
         {
             throw new CliUsageException("Supply an OpenAPI file or URL with --spec.");
         }
@@ -81,6 +85,7 @@ internal sealed record CliArguments(
         {
             Command.Inspect or Command.DtoDependencies => operands.Count is 1 or 2,
             Command.Expand or Command.Dto or Command.SchemaInspect => operands.Count == 1,
+            Command.Templates or Command.Profiles => operands.Count <= 2,
             _ => operands.Count == 0
         };
         if (!validOperands)

@@ -1,0 +1,42 @@
+{{ if model.documentation -}}
+/// <summary>{{ model.documentation }}</summary>
+{{ end -}}
+[global::Newtonsoft.Json.JsonConverter(typeof(__DtoEnumConverter{{ model.name }}))]
+public enum {{ model.name }}{{ if model.numeric }} : long{{ end }}
+{
+{{ for member in model.members -}}
+    {{ member.name }}{{ if model.numeric }} = {{ member.value }}{{ end }},
+{{ end -}}
+}
+
+internal sealed class __DtoEnumConverter{{ model.name }} : global::Newtonsoft.Json.JsonConverter
+{
+    public override bool CanConvert(global::System.Type type) =>
+        (global::System.Nullable.GetUnderlyingType(type) ?? type) == typeof({{ model.name }});
+
+    public override object ReadJson(global::Newtonsoft.Json.JsonReader reader, global::System.Type type,
+        object existing, global::Newtonsoft.Json.JsonSerializer serializer)
+    {
+        if (reader.TokenType == global::Newtonsoft.Json.JsonToken.Null && global::System.Nullable.GetUnderlyingType(type) != null)
+            return null;
+        if (reader.TokenType == global::Newtonsoft.Json.JsonToken.{{ if model.numeric }}Integer{{ else }}String{{ end }})
+        {
+{{ for member in model.members -}}
+            if (object.Equals(reader.Value, {{ member.value }})) return {{ model.name }}.{{ member.name }};
+{{ end -}}
+        }
+        throw new global::Newtonsoft.Json.JsonSerializationException("Unknown enum value.");
+    }
+
+    public override void WriteJson(global::Newtonsoft.Json.JsonWriter writer, object value,
+        global::Newtonsoft.Json.JsonSerializer serializer)
+    {
+        switch (({{ model.name }})value)
+        {
+{{ for member in model.members -}}
+            case {{ model.name }}.{{ member.name }}: writer.WriteValue({{ member.value }}); break;
+{{ end -}}
+            default: throw new global::Newtonsoft.Json.JsonSerializationException("Unknown enum value.");
+        }
+    }
+}

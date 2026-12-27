@@ -1,5 +1,7 @@
 # Generate HTTP header parameters
 
+The default examples target .NET 10. See [generation profiles](template-packs.md) for .NET Framework 4.7.2 mappings, authentication delegates, serialization and cancellation differences.
+
 Path-level headers are inherited. An operation can override a header with the same name using any casing. The generator uses the operation's spelling. A duplicate within the same scope is a specification error. Required headers become required C# arguments. Optional headers can be omitted with `null` or excluded from generation with `--omit-optional-headers`.
 
 The following header definitions produce a required correlation ID and an optional conditional request header.

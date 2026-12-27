@@ -22,7 +22,9 @@ export async function run(): Promise<void> {
 
   const commands = await vscode.commands.getCommands();
   for (const command of ['loadSpecification', 'reloadSpecifications', 'unloadSpecification', 'browseEndpoints',
-    'inspectEndpoint', 'expandAbbreviation', 'selectTemplate', 'restartBackend', 'showOutput', 'browseSchemas',
+    'inspectEndpoint', 'expandAbbreviation', 'selectTemplate', 'selectGenerationProfile', 'selectTemplatePack',
+    'browseTemplates', 'inspectTemplate', 'validateCustomTemplates', 'reloadTemplates', 'createCustomTemplatePack',
+    'previewGeneratedCode', 'restartBackend', 'showOutput', 'browseSchemas',
     'inspectSchema', 'generateDto', 'generateEndpointDtos', 'generateAllDtos', 'generateMethodWithDtos']) {
     assert.ok(commands.includes('apiEmmet.' + command), command + ' is registered');
   }

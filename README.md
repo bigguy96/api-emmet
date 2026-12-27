@@ -2,6 +2,8 @@
 
 API Emmet turns OpenAPI specifications into C# HTTP client code and DTOs through a VS Code extension and a .NET 10 CLI.
 
+The default output targets .NET 10. Use `--profile csharp-net472` or **API Emmet: Select Generation Profile** for C# 7.3 and Newtonsoft.Json. See [profiles, pack authoring and sample consumers](docs/template-packs.md) for dependencies, framework detection and the rendering context.
+
 ## Install in VS Code
 
 API Emmet 0.1.0 was validated on **Windows x64** with desktop VS Code. Download the matching workflow artifact or [build the VSIX](docs/packaging.md). In the Extensions view, choose **Install from VSIX…**, or install the local file from the command line.

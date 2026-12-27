@@ -13,6 +13,7 @@ internal sealed record CSharpType(string Name, bool IsReference = false, bool Is
 internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> schemas,
     Func<ApiSchema, CSharpType?>? projectModel = null, DtoCollection collection = DtoCollection.Array)
 {
+    internal HashSet<string> EnumNames { get; } = new();
     private static readonly CSharpType JsonValue = new("global::System.Text.Json.JsonElement", IsScalar: false);
     private static readonly HashSet<string> ReferenceAnnotations = new(StringComparer.Ordinal)
     {
@@ -100,6 +101,7 @@ internal sealed class CSharpTypeMapper(IReadOnlyDictionary<string, ApiSchema> sc
             ApiSchemaType.Object => MapObject(schema, projectModel is null ? modelName : null),
             _ => JsonValue
         });
+        if (!result.IsReference && schema.EnumValuesJson.Count != 0) EnumNames.Add(result.Name);
         IReadOnlyList<ApiSchemaType> declared = schema.Types;
         if (projectModel is not null && declared.Count == 0 && type is { } inferred)
         {

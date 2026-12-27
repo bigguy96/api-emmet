@@ -1,10 +1,6 @@
-using System.Reflection;
 using System.Text.RegularExpressions;
 using ApiEmmet.Core.Abbreviations;
 using ApiEmmet.Core.OpenApi;
-using Scriban;
-using Scriban.Runtime;
-using Scriban.Syntax;
 
 namespace ApiEmmet.Core.Generation;
 
@@ -15,10 +11,12 @@ public sealed partial class CSharpCodeGenerator
     private const string RequestTemplate = "csharp-request.sbn";
     internal static readonly string BundledDirectory = Path.Combine(AppContext.BaseDirectory, "Templates", "CSharp");
     private readonly string _templateDirectory;
+    private readonly bool _loose;
 
     /// <summary>Loads named templates from the supplied directory or the bundled C# directory.</summary>
     public CSharpCodeGenerator(string? templateDirectory = null)
     {
+        _loose = templateDirectory != null;
         _templateDirectory = templateDirectory is null ? BundledDirectory : Path.GetFullPath(templateDirectory);
     }
 
@@ -38,6 +36,8 @@ public sealed partial class CSharpCodeGenerator
     public CodeGenerationDiagnostic? CheckSupport(EndpointMatch endpoint, CSharpGenerationOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
+        try { GenerationProfiles.Resolve(options?.Selection); }
+        catch (ArgumentException e) { return new(CodeGenerationErrorCode.UnsupportedOperation, e.Message); }
         return Project(endpoint, options, includeMethodName: false).Diagnostic;
     }
 
@@ -55,7 +55,7 @@ public sealed partial class CSharpCodeGenerator
 
     internal async Task<CodeGenerationResult> GenerateAsync(
         EndpointMatch endpoint, string? templateName, CSharpGenerationOptions? options,
-        CSharpTypeMapper? types, CancellationToken cancellationToken)
+        CSharpTypeMapper? types, CancellationToken cancellationToken, PackRenderer? renderer = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
         cancellationToken.ThrowIfCancellationRequested();
@@ -73,10 +73,21 @@ public sealed partial class CSharpCodeGenerator
             return new(null, [diagnostic!]);
         }
 
-        var fragments = Path.Combine(BundledDirectory, "Request");
+        try
+        {
+            renderer ??= await PackRenderer.CreateAsync(options?.Selection, stem == "csharp-inline" ? "inline" : "service",
+                endpoint.Api.Specification, endpoint, null, cancellationToken);
+            renderer.Require(stem == "csharp-inline" ? "inline" : "service", model);
+        }
+        catch (Exception e) when (PackRenderer.IsConfigurationError(e))
+        {
+            return Failure(CodeGenerationErrorCode.TemplateLoad, e.Message);
+        }
+        if (renderer.Legacy) model = LegacyProjection.Map(model, types);
+
         if (model.HeaderParameters.Count > 0 || model.Authentication.HasHeaderKey || model.Authentication.HasCookieKey)
         {
-            var headers = await RenderAsync(fragments, "headers.sbn", model, cancellationToken).ConfigureAwait(false);
+            var headers = await renderer.RenderAsync("Request/headers.sbn", model, cancellationToken).ConfigureAwait(false);
             if (!headers.Success)
             {
                 return headers;
@@ -87,7 +98,7 @@ public sealed partial class CSharpCodeGenerator
 
         if (model.Authentication.UsesCredentialProvider)
         {
-            var provider = await RenderAsync(fragments, "credentials.sbn", model.Authentication, cancellationToken)
+            var provider = await renderer.RenderAsync("Request/credentials.sbn", model.Authentication, cancellationToken)
                 .ConfigureAwait(false);
             if (!provider.Success)
             {
@@ -97,31 +108,31 @@ public sealed partial class CSharpCodeGenerator
             model = model with { ProviderCode = provider.Code };
         }
 
-        var transferDirectory = Path.Combine(BundledDirectory, "Transfer");
         if (model.TransferBody is not null)
         {
-            var transfer = await RenderAsync(transferDirectory, "request.sbn", model, cancellationToken).ConfigureAwait(false);
+            var transfer = await renderer.RenderAsync("Transfer/request.sbn", model, cancellationToken).ConfigureAwait(false);
             if (!transfer.Success) { return transfer; }
             model = model with { TransferRequestCode = transfer.Code };
         }
 
         if (model.Response.IsTransfer || model.ValidateResponseMedia)
         {
-            var transfer = await RenderAsync(transferDirectory, "response.sbn", model, cancellationToken).ConfigureAwait(false);
+            var transfer = await renderer.RenderAsync("Transfer/response.sbn", model, cancellationToken).ConfigureAwait(false);
             if (!transfer.Success) { return transfer; }
             model = model with { TransferResponseCode = transfer.Code };
         }
 
-        var request = await RenderAsync(BundledDirectory, RequestTemplate, model, cancellationToken).ConfigureAwait(false);
+        var request = await renderer.RenderAsync(RequestTemplate, model, cancellationToken).ConfigureAwait(false);
         if (!request.Success)
         {
             return request;
         }
 
-        var result = await RenderAsync(_templateDirectory, $"{stem}.sbn", model with { RequestCode = request.Code },
-            cancellationToken).ConfigureAwait(false);
+        var result = await renderer.RenderAsync($"{stem}.sbn", model with { RequestCode = request.Code },
+            cancellationToken, _loose ? _templateDirectory : null).ConfigureAwait(false);
         result = result with
         {
+            UsesProvider = model.Authentication.UsesCredentialProvider,
             UsesJsonOptions = model.UsesGeneratedDtos && (model.Body is not null ||
                 model.Response is { IsTransfer: false, HasBody: true } ||
                 model.TransferBody?.Fields.Any(part => part.Kind == "json") == true)
@@ -131,11 +142,12 @@ public sealed partial class CSharpCodeGenerator
             return result;
         }
 
-        var support = await RenderAsync(transferDirectory, "support.sbn", model, cancellationToken).ConfigureAwait(false);
+        var support = await renderer.RenderAsync("Transfer/support.sbn", model, cancellationToken).ConfigureAwait(false);
         return support.Success ? result with
         {
             SupportDeclarations = support.Code,
-            SupportFile = new("ApiEmmetTransferSupport.cs", $"#nullable enable\n\nnamespace {model.TransferNamespace};\n\n{support.Code}")
+            SupportFile = new("ApiEmmetTransferSupport.cs", renderer.Legacy ?
+                $"namespace {model.TransferNamespace}\n{{\n{support.Code}\n}}\n" : $"#nullable enable\n\nnamespace {model.TransferNamespace};\n\n{support.Code}")
         } : support;
     }
 
@@ -151,58 +163,6 @@ public sealed partial class CSharpCodeGenerator
         {
             return (null, new(CodeGenerationErrorCode.UnsupportedOperation, OpenApiDiagnosticRedactor.Redact(
                 $"{endpoint.Operation.Method} {endpoint.Operation.Path}: {exception.Message}")));
-        }
-    }
-
-    internal static async Task<CodeGenerationResult> RenderAsync(
-        string directory, string fileName, object model, CancellationToken cancellationToken)
-    {
-        string source;
-        try
-        {
-            var path = Path.Combine(directory, fileName);
-            if (!IsRegularTemplate(path))
-            {
-                return Failure(CodeGenerationErrorCode.TemplateLoad, "The template must be a regular file.", fileName);
-            }
-
-            source = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return Failure(CodeGenerationErrorCode.TemplateLoad, exception.Message, fileName);
-        }
-
-        var template = Template.Parse(source, fileName);
-        if (template.HasErrors)
-        {
-            return new(null, template.Messages.Select(message =>
-                new CodeGenerationDiagnostic(CodeGenerationErrorCode.TemplateParse, message.ToString(), fileName)).ToArray());
-        }
-
-        var context = new TemplateContext
-        {
-            CancellationToken = cancellationToken,
-            StrictVariables = true,
-            EnableRelaxedMemberAccess = false,
-            MemberFilter = member => member is PropertyInfo,
-            NewLine = "\n"
-        };
-        // Deliberately leave TemplateLoader unset so a template cannot read other files via include.
-        var globals = new ScriptObject { ["model"] = model };
-        context.PushGlobal(globals);
-        try
-        {
-            var code = await template.RenderAsync(context).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            return string.IsNullOrWhiteSpace(code)
-                ? Failure(CodeGenerationErrorCode.TemplateRender, "The template rendered no code.", fileName)
-                : new(code.TrimEnd() + "\n", []);
-        }
-        catch (ScriptRuntimeException exception)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Failure(CodeGenerationErrorCode.TemplateRender, exception.Message, fileName);
         }
     }
 

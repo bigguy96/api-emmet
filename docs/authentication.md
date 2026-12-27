@@ -1,5 +1,7 @@
 # Generate authenticated C# requests
 
+The default examples target .NET 10. See [generation profiles](template-packs.md) for .NET Framework 4.7.2 mappings, authentication delegates, serialization and cancellation differences.
+
 API Emmet reads effective security requirements from a specification. The generated application supplies credentials at runtime. The CLI, server, and VS Code accept strategy and alternative selections through their generation options.
 
 ## Select a strategy

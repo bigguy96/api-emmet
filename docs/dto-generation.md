@@ -1,5 +1,7 @@
 # Generate C# DTOs
 
+The default examples target .NET 10. See [generation profiles](template-packs.md) for .NET Framework 4.7.2 mappings, authentication delegates, serialization and cancellation differences.
+
 API Emmet projects schemas from the loaded specification into .NET 10 C# declarations. Select a component, an endpoint's request or response, or all named components and endpoint payloads. Combined generation produces an `ApiClient` service method and its JSON request and successful response DTOs. DTOs can also be generated separately while you continue using the original service or inline templates.
 
 ## CLI

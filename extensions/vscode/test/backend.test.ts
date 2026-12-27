@@ -14,6 +14,31 @@ const backendPath = join(root, 'src', 'ApiEmmet.Server', 'bin', 'Debug', 'net10.
 const fixture = join(root, 'tests', 'ApiEmmet.UnitTests', 'Fixtures', 'SampleApi.openapi.json');
 const settings = { path: backendPath, cwd: root, allowRemote: false, timeoutMs: 20_000, log: () => {}, onLost: () => {} };
 
+test('discovers profiles, validates packs and previews legacy source over stdio', async t => {
+  const backend = await Backend.start(settings);
+  t.after(() => backend.stop());
+  const profiles = await backend.request('profile/list', undefined);
+  assert.deepEqual(profiles.map(p => p.id), ['csharp-net10', 'csharp-net472']);
+  const detected = await backend.request('profile/detect', {
+    projects: ['<Project><PropertyGroup><TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion></PropertyGroup></Project>']
+  });
+  assert.equal(detected.suggested, 'csharp-net472');
+  for (const method of ['template/packs', 'template/reload', 'template/validate'] as const) {
+    const catalog = await backend.request(method, { directories: [] });
+    assert.deepEqual(catalog.diagnostics, []);
+    assert.equal(catalog.packs.length, 2);
+  }
+  const files = await backend.request('template/scaffold', { id: 'custom', profile: detected.suggested });
+  assert.equal(JSON.parse(files['manifest.json']!).id, 'custom');
+  await backend.request('api/load', { alias: 'weather', path: fixture });
+  const result = await backend.request('template/preview', {
+    abbreviation: 'api:weather:GET:GetAlertSeverities:csharp-service',
+    generationOptions: { selection: { profile: detected.suggested } }
+  });
+  assert.match(result.code, /Newtonsoft.Json/);
+  assert.doesNotMatch(result.code, /using var/);
+});
+
 // These tests exercise the real transport and use the SampleApi capture without requiring a network listener.
 test('initializes, loads JSON, browses and inspects, expands, and shuts down over stdio', async t => {
   const backend = await Backend.start(settings);
@@ -111,6 +136,8 @@ test('blocks Restricted Mode and remote requests without approval, reloads YAML,
 
   await assert.rejects(session.ready(), /Trust this workspace/u);
   assert.equal(configuredReads, 0);
+  await assert.rejects(session.request('template/validate', { directories: [directory] }), /Trust/);
+  await assert.rejects(session.request('template/scaffold', { id: 'custom' }), /Trust/);
   trusted = true;
 
   let decisions = 0;

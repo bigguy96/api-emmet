@@ -58,6 +58,7 @@ public sealed class FileTransferTests(ITestOutputHelper output)
                 Assert.True(dto.Success, string.Join("\n", dto.Diagnostics));
                 combined.Add(Assert.Single(dto.Files).Code);
             }
+            await ProfileTests.VerifyLegacyAsync(specification);
             Assert.Single(support);
             using var withDtos = CSharpCodeGeneratorTests.CompileDocuments(combined);
             using var code = CSharpCodeGeneratorTests.Compile(string.Join("\n", methods), companions: support.ToArray());
@@ -384,7 +385,7 @@ public sealed class FileTransferTests(ITestOutputHelper output)
         }
     }
 
-    private static string InlineVersion(string method, string snippet)
+    internal static string InlineVersion(string method, string snippet)
     {
         var signature = method[..method.IndexOf("\n{", StringComparison.Ordinal)];
         return signature.Replace("Async(", "InlineAsync(", StringComparison.Ordinal) + "\n{\n" + snippet +

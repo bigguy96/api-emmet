@@ -115,3 +115,11 @@ npm --prefix extensions/vscode test
 The Node suite starts SampleApi and loads its live OpenAPI document over the real .NET server connection. It covers framing, local loading, search, inspection, suggestions, expansion, cancellation, timeouts, and process recovery. To include the optional real HTTPS case, set `API_EMMET_TEST_REMOTE_URL` to an approved public HTTPS specification. The default run makes no remote specification requests.
 
 To run the VS Code smoke test, set the `VS_CODE_EXECUTABLE` environment variable to the desktop application binary and run `npm --prefix extensions/vscode run test:host`. The runner starts a temporary Development Host with a live SampleApi capture. Set `API_EMMET_TEST_RESTRICTED=1` to run the Restricted Mode case. See the [integration validation report](vscode-validation-report.md) for automated coverage, timings, and manual UI checks.
+
+## Generation profiles and template packs
+
+Use **API Emmet: Select Generation Profile** to choose .NET 10 or .NET Framework 4.7.2 and see required dependencies. The status bar shows the profile for C# editors. Set `apiEmmet.detectFramework` to true and clear `apiEmmet.generationProfile` for automatic suggestions. Ambiguous projects prompt during generation. The backend never builds the consumer project.
+
+**Create Custom Template Pack** copies a built-in pack into a new folder. Add the absolute path of that folder to `apiEmmet.templateDirectories`. Workspace paths require trust and a separate prompt. Use **Validate Custom Templates**, **Reload Templates**, **Browse Templates**, **Inspect Template**, **Select Template Pack** and **Preview Generated Code** from the command palette. Clear `apiEmmet.templatePack` to follow profile defaults again. Validation checks templates. Review the output and compile it in your target project before using it.
+
+Set `apiEmmet.dtoNamespace`, `dtoNaming`, `dtoSuffix`, `dtoCollection`, `dtoDocumentation`, `serializer` and `templateOptions` under the same prefix. Keep secrets out of template options. The legacy profile requires System.Net.Http and Newtonsoft.Json 13.0.4.

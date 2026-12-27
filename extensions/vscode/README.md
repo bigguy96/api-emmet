@@ -16,3 +16,11 @@ Use **Inspect Endpoint** to view headers, security alternatives, and OAuth scope
 For upload and download endpoints, preview can also select media types, stream ownership, and download output. The generated application supplies the streams. Standalone code can include a companion transfer support file.
 
 See the [installation guide](https://github.com/bigguy96/api-emmet/blob/main/docs/installation.md) for prerequisites, installation, and uninstall steps.
+
+## Generation profiles and template packs
+
+Use **API Emmet: Select Generation Profile** to choose .NET 10 or .NET Framework 4.7.2 and see required dependencies. The status bar shows the profile for C# editors. Set `apiEmmet.detectFramework` to true and clear `apiEmmet.generationProfile` for automatic suggestions. Ambiguous projects prompt during generation. The backend never builds the consumer project.
+
+**Create Custom Template Pack** copies a built-in pack into a new folder. Add the absolute path of that folder to `apiEmmet.templateDirectories`. Workspace paths require trust and a separate prompt. Use **Validate Custom Templates**, **Reload Templates**, **Browse Templates**, **Inspect Template**, **Select Template Pack** and **Preview Generated Code** from the command palette. Clear `apiEmmet.templatePack` to follow profile defaults again. Validation checks templates. Review the output and compile it in your target project before using it.
+
+Set `apiEmmet.dtoNamespace`, `dtoNaming`, `dtoSuffix`, `dtoCollection`, `dtoDocumentation`, `serializer` and `templateOptions` under the same prefix. Keep secrets out of template options. The legacy profile requires System.Net.Http and Newtonsoft.Json 13.0.4.

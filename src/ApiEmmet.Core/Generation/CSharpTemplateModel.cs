@@ -13,6 +13,7 @@ public enum DownloadStrategy { Destination, Owned }
 public sealed record CSharpGenerationOptions(
     CSharpAuthenticationMode Authentication = CSharpAuthenticationMode.RequestCallback)
 {
+    public GenerationSelection? Selection { get; init; }
     public int? AuthenticationAlternative { get; init; }
     public string CredentialProviderName { get; init; } = "getCredential";
     public bool IncludeOptionalHeaders { get; init; } = true;
@@ -122,5 +123,6 @@ public sealed record CodeGenerationResult(string? Code, IReadOnlyList<CodeGenera
     public bool Success => Code is not null;
     public GeneratedDtoFile? SupportFile { get; init; }
     internal string? SupportDeclarations { get; init; }
+    internal bool UsesProvider { get; init; }
     internal bool UsesJsonOptions { get; init; }
 }

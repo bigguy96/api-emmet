@@ -1,5 +1,7 @@
 # Media type selection and transfer support
 
+The default examples target .NET 10. See [generation profiles](template-packs.md) for .NET Framework 4.7.2 mappings, authentication delegates, serialization and cancellation differences.
+
 | Declared type | Request | Successful response |
 | --- | --- | --- |
 | `application/json`, `application/*+json`, `text/json` | Existing JSON bodies and DTOs | Existing JSON deserialization and DTOs |

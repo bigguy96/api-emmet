@@ -14,7 +14,7 @@ public sealed record DtoOptions(
     DtoCollection Collection = DtoCollection.Array,
     bool XmlDocumentation = true,
     bool SerializationAttributes = true,
-    DtoLayout Layout = DtoLayout.SingleFile);
+    DtoLayout Layout = DtoLayout.SingleFile, GenerationSelection? Selection = null);
 
 public sealed record DtoDiagnostic(string Code, string Message, string? Location = null, bool IsError = true);
 public sealed record GeneratedDtoFile(string FileName, string Code);

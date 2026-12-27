@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { dtoSettings } from './profiles';
 import { ClientError, RequestCanceled } from './backend';
 import { endpointAbbreviation } from './editor-model';
 import { insert } from './editor-edit';
@@ -6,7 +7,7 @@ import { saveGeneratedFiles, validateGeneratedFiles } from './dto-files';
 import { inspect as inspectEndpoint } from './browser';
 import { pickGenerationOptions } from './generation';
 import type { ApiSession } from './session';
-import type { Diagnostic, DtoOptions, DtoResult, Endpoint, Schema } from './protocol';
+import type { Diagnostic, DtoOptions, DtoResult, Endpoint, Schema, Selection } from './protocol';
 
 interface SchemaItem extends vscode.QuickPickItem { schema: Schema }
 type Progress = <T>(title: string, task: (signal: AbortSignal) => Promise<T>) => Thenable<T>;
@@ -15,7 +16,7 @@ type Preview = (extension: string, title: string, content: string) => Promise<vo
 export function dtoCommands(
   register: (id: string, handler: () => Promise<void>) => void, client: ApiSession,
   selectEndpoint: () => Promise<Endpoint | undefined>, progress: Progress, preview: Preview,
-  diagnostics: (items: readonly Diagnostic[]) => void
+  diagnostics: (items: readonly Diagnostic[]) => void, selection: () => Promise<Selection>
 ): void {
   const inspect = async (schema: Schema) => {
     const details = await progress('Inspecting schema', signal => client.request('schema/inspect',
@@ -41,8 +42,9 @@ export function dtoCommands(
       { label: 'Separate C# files', value: 'multipleFiles' as const }
     ], { title: 'API Emmet: DTO Output Layout' });
     if (!layout) { return; }
+    const selected = await selection();
     const result = await progress('Generating C# DTOs', signal => generate(
-      { namespace: dtoNamespace(), layout: layout.value }, signal));
+      { ...dtoSettings(), selection: selected, namespace: dtoNamespace(), layout: layout.value }, signal));
     diagnostics(result.diagnostics);
     validateGeneratedFiles(result.files);
     if (!result.files.length) { return; }

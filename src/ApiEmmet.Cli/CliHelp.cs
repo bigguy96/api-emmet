@@ -19,6 +19,8 @@ internal static class CliHelp
         Command.Expand => """
             Usage  api-emmet expand --spec <path-or-url> <abbreviation> [options]
 
+            --profile <id> --pack <id> --pack-dir <directory> --serializer <name> --template-options <json>
+
             Abbreviations
               api:method:operationId
               api:method:operationId:template
@@ -54,8 +56,12 @@ internal static class CliHelp
 
             Load and validate an OpenAPI JSON or YAML document. Print diagnostics to stderr.
             """,
+        Command.Profiles => "Usage  api-emmet profiles list | inspect <id>",
         Command.Templates => """
             Usage  api-emmet templates [--template-dir <dir>]
+
+                   api-emmet templates list|reload|validate|inspect <id> [--pack-dir <directory>]
+                   api-emmet templates scaffold <id> --output-dir <new-directory> [--profile <id>]
 
             List bundled templates or selectable .sbn files in the specified directory.
             """,
@@ -95,7 +101,8 @@ internal static class CliHelp
               inspect    Show metadata for an operation.
               expand     Generate code from an abbreviation.
               validate   Validate a specification.
-              templates  List available generation templates.
+              profiles   List or inspect generation profiles and dependencies.
+              templates  List templates, inspect, scaffold, validate or reload packs.
               security   Show authentication schemes and OAuth flow metadata.
               schema-list, schema-inspect  Discover and inspect component schemas.
               dto, dto-dependencies, dto-all  Generate C# DTOs.

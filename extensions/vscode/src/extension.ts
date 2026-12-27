@@ -9,6 +9,7 @@ import { expandAt, insert } from './editor-edit';
 import { abbreviationAt, completions, endpointAbbreviation } from './editor-model';
 import { pickGenerationOptions } from './generation';
 import type { Diagnostic, Endpoint } from './protocol';
+import { dtoSettings, profileCommands } from './profiles';
 import { ApiSession } from './session';
 import { remoteUrl, validAlias, type LocalSpec, type Spec } from './sources';
 
@@ -220,7 +221,22 @@ export function activate(context: vscode.ExtensionContext): void {
     await openPreview('.json', 'Endpoint', JSON.stringify(details, null, 2));
   };
 
-  dtoCommands(register, client, selectEndpoint, progress, openPreview, showDiagnostics);
+  const selection = profileCommands(context, client, register, openPreview);
+  dtoCommands(register, client, selectEndpoint, progress, openPreview, showDiagnostics, selection);
+  register('previewGeneratedCode', async () => {
+    const endpoint = await selectEndpoint();
+    if (!endpoint) { return; }
+    const template = await chooseTemplate();
+    if (!template) { return; }
+    const options = await pickGenerationOptions(await inspect(client, endpoint, new AbortController().signal));
+    if (!options) { return; }
+    const result = await client.request('template/preview', {
+      abbreviation: endpointAbbreviation(endpoint, template), generationOptions: { ...options, selection: await selection() }
+    });
+    await openPreview('.cs', 'Generated', result.code);
+    offerSupport(result.supportFiles);
+    showDiagnostics(result.diagnostics);
+  });
 
   register('inspectEndpoint', async () => {
     const endpoint = await selectEndpoint();
@@ -256,8 +272,9 @@ export function activate(context: vscode.ExtensionContext): void {
         await progress('Reading header and authentication options', signal => inspect(client, endpoint, signal))
       ) : undefined;
       if (generationOptions === null) { return; }
+      const selected = await selection();
       const result = await progress('Generating C#', signal => client.request('abbreviation/expand', {
-        abbreviation: endpointAbbreviation(endpoint, template), generationOptions
+        abbreviation: endpointAbbreviation(endpoint, template), generationOptions: { ...generationOptions, selection: selected }
       }, signal));
       await openPreview('.cs', 'Generated', result.code);
       showDiagnostics(result.diagnostics);
@@ -289,13 +306,15 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   const expand = async (editor: vscode.TextEditor, range: vscode.Range, abbreviation: string) => {
-    const result = await expandAt(editor, range, abbreviation, editorSignal => progress('Expanding abbreviation', signal => {
+    const result = await expandAt(editor, range, abbreviation, editorSignal => progress('Expanding abbreviation', async signal => {
+      const selected = await selection();
       const template = abbreviation.split(':').length === 3 ? selectedTemplate(context) : undefined;
       const parts = abbreviation.split(':');
       const wantsDtos = parts.length === 5 && parts[2]?.toLowerCase() === 'dto' || parts.length === 6 &&
         parts[5]?.toLowerCase() === 'with-dtos';
       return client.request('abbreviation/expand', { abbreviation, template,
-        dtoOptions: wantsDtos ? { namespace: dtoNamespace(), layout: 'singleFile' } : undefined
+        generationOptions: { selection: selected },
+        dtoOptions: wantsDtos ? { ...dtoSettings(), selection: selected, namespace: dtoNamespace(), layout: 'singleFile' } : undefined
       }, AbortSignal.any([signal, editorSignal]));
     }));
     showDiagnostics(result.diagnostics);

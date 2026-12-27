@@ -31,7 +31,7 @@
       "supported": "limited",
       "description": "Trust the workspace to load specifications and start the API Emmet backend.",
       "restrictedConfigurations": [
-        "apiEmmet.specifications"
+        "apiEmmet.specifications", "apiEmmet.templateDirectories"
       ]
     }
   },
@@ -46,6 +46,14 @@
   },
   "contributes": {
     "commands": [
+      {"command":"apiEmmet.selectGenerationProfile","title":"Select Generation Profile","category":"API Emmet"},
+      {"command":"apiEmmet.selectTemplatePack","title":"Select Template Pack","category":"API Emmet"},
+      {"command":"apiEmmet.browseTemplates","title":"Browse Templates","category":"API Emmet"},
+      {"command":"apiEmmet.inspectTemplate","title":"Inspect Template","category":"API Emmet"},
+      {"command":"apiEmmet.validateCustomTemplates","title":"Validate Custom Templates","category":"API Emmet"},
+      {"command":"apiEmmet.createCustomTemplatePack","title":"Create Custom Template Pack","category":"API Emmet"},
+      {"command":"apiEmmet.reloadTemplates","title":"Reload Templates","category":"API Emmet"},
+      {"command":"apiEmmet.previewGeneratedCode","title":"Preview Generated Code","category":"API Emmet"},
       {
         "command": "apiEmmet.loadSpecification",
         "title": "Load Specification",
@@ -109,6 +117,76 @@
     "configuration": {
       "title": "API Emmet",
       "properties": {
+        "apiEmmet.generationProfile": {
+          "type": "string",
+          "default": "",
+          "description": "Generation profile ID. Leave blank for detection or the modern default.",
+          "scope": "window"
+        },
+        "apiEmmet.detectFramework": {
+          "type": "boolean",
+          "default": false,
+          "description": "Suggest a profile from literal project properties when generating.",
+          "scope": "window"
+        },
+        "apiEmmet.templatePack": {
+          "type": "string",
+          "default": "",
+          "description": "Pack identifier. Leave blank for the selected profile default.",
+          "scope": "window"
+        },
+        "apiEmmet.templateDirectories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Absolute local pack directories. Workspace paths require separate approval.",
+          "scope": "window"
+        },
+        "apiEmmet.serializer": {
+          "type": "string",
+          "default": "",
+          "description": "Optional required serializer for the selected profile.",
+          "scope": "window"
+        },
+        "apiEmmet.templateOptions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Non-secret string options exposed to the selected templates.",
+          "scope": "window"
+        },
+        "apiEmmet.dtoNaming": {
+          "type": "string",
+          "enum": [
+            "pascalCase",
+            "preserve"
+          ],
+          "default": "pascalCase",
+          "scope": "window"
+        },
+        "apiEmmet.dtoSuffix": {
+          "type": "string",
+          "default": "",
+          "scope": "window"
+        },
+        "apiEmmet.dtoCollection": {
+          "type": "string",
+          "enum": [
+            "array",
+            "list"
+          ],
+          "default": "array",
+          "scope": "window"
+        },
+        "apiEmmet.dtoDocumentation": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window"
+        },
         "apiEmmet.dtoNamespace": {
           "type": "string",
           "default": "ApiEmmet.Generated",

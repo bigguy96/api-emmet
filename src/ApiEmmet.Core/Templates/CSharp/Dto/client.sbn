@@ -9,5 +9,15 @@ public static class ApiClient
         };
 
 {{ end -}}
+{{ if model.uses_provider -}}
+    public interface ICredentialProvider
+    {
+        global::System.Threading.Tasks.ValueTask<(string? Value, string? Password)> GetCredentialAsync(
+            global::System.Uri apiBaseAddress, string scheme,
+            global::System.Collections.Generic.IReadOnlyList<string> scopes,
+            global::System.Threading.CancellationToken cancellationToken);
+    }
+
+{{ end -}}
     {{ model.code ~}}
 }

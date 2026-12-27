@@ -1,0 +1,22 @@
+{{ if model.documentation -}}
+/// <summary>{{ model.documentation }}</summary>
+{{ end -}}
+public sealed class {{ model.name }}
+{
+{{ for property in model.properties -}}
+{{ if property.documentation -}}
+    /// <summary>{{ property.documentation }}</summary>
+{{ end -}}
+{{ if property.extension_data -}}
+    [global::Newtonsoft.Json.JsonExtensionData]
+{{ else -}}
+    [global::Newtonsoft.Json.JsonProperty({{ property.wire_literal }},
+        Required = global::Newtonsoft.Json.Required.{{ if property.required }}{{ if property.nullable }}AllowNull{{ else }}Always{{ end }}{{ else if property.nullable }}Default{{ else }}DisallowNull{{ end }}{{ if property.ignore_null }},
+        NullValueHandling = global::Newtonsoft.Json.NullValueHandling.Ignore{{ end }})]
+{{ end -}}
+    public {{ property.type }} {{ property.name }} { get; set; }
+{{ if !for.last -}}
+
+{{ end -}}
+{{ end -}}
+}

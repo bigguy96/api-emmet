@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ApiEmmet.Core.Abbreviations;
 using ApiEmmet.Core.Generation;
 using ApiEmmet.Core.OpenApi;
@@ -59,7 +60,7 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
             error.WriteLine("Operation canceled.");
             return 130;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception exception) when (exception is InvalidDataException or JsonException or IOException or UnauthorizedAccessException or ArgumentException)
         {
             error.WriteLine($"Error — {exception.Message}");
             return 1;
@@ -68,6 +69,8 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
 
     private async Task<int> ExecuteAsync(CliArguments arguments, CancellationToken cancellationToken)
     {
+        if (arguments.Command == Command.Profiles || arguments.Command == Command.Templates && arguments.Operands.Count > 0)
+            return await CatalogAsync(arguments, cancellationToken);
         if (arguments.Command == Command.Templates)
         {
             var templates = new CSharpCodeGenerator(arguments.Option("--template-dir")).GetAvailableTemplates();
@@ -205,7 +208,8 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
             return await WriteDtoResultAsync(resultWithDtos, arguments, cancellationToken);
         }
 
-        if (arguments.Options.Keys.Any(option => option is not ("--api-name" or "--spec" or "--template" or "--template-dir" or "--output" or "--overwrite" or "--output-dir") &&
+        if (arguments.Options.Keys.Any(option => option is not ("--api-name" or "--spec" or "--template" or "--template-dir" or "--output" or "--overwrite" or "--output-dir" or
+                "--profile" or "--pack" or "--pack-dir" or "--serializer" or "--template-options") &&
             !CliArguments.AuthenticationOptions.Contains(option) && !CliArguments.TransferOptions.Contains(option)))
         {
             throw new CliUsageException("Use --with-dtos to configure DTO output for an endpoint.");
@@ -407,11 +411,55 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
         }
     }
 
+    private static GenerationSelection Selection(CliArguments args) => new(
+        args.Option("--profile"), args.Option("--pack"),
+        args.Option("--pack-dir") is { } paths ? paths.Split(Path.PathSeparator).Select(Path.GetFullPath).ToArray() : null,
+        args.Option("--serializer"), args.Option("--template-options") is { } json
+            ? JsonSerializer.Deserialize<Dictionary<string, string>>(json) : null);
+
+    private async Task<int> CatalogAsync(CliArguments args, CancellationToken token)
+    {
+        void Print(object value) => output.WriteLine(JsonSerializer.Serialize(value, new JsonSerializerOptions { WriteIndented = true }));
+        var action = args.Operands.FirstOrDefault() ?? "list";
+        var id = args.Operands.ElementAtOrDefault(1);
+        if (args.Command == Command.Profiles)
+        {
+            if (action == "list" && id == null) Print(GenerationProfiles.All);
+            else if (action == "inspect" && id != null) Print(GenerationProfiles.Resolve(new(id)));
+            else throw new CliUsageException("Use profiles list or profiles inspect <id>.");
+            return 0;
+        }
+        if (action == "scaffold" && id != null && args.Option("--output-dir") is { } directory)
+        {
+            var files = await TemplatePacks.ScaffoldAsync(id, args.Option("--profile"), token);
+            if (Directory.Exists(directory) || File.Exists(directory))
+                throw new CliUsageException("Choose a new output directory.");
+            foreach (var (name, source) in files)
+            {
+                var path = Path.Combine(directory, name);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                await using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, true);
+                await using var writer = new StreamWriter(stream);
+                await writer.WriteAsync(source.AsMemory(), token);
+            }
+            output.WriteLine($"Created {id} in {directory}.");
+            return 0;
+        }
+        var catalog = await TemplatePacks.DiscoverAsync(Selection(args).Directories, token);
+        foreach (var message in catalog.Diagnostics) error.WriteLine(message);
+        if (catalog.Diagnostics.Count != 0) return 1;
+        if (action == "inspect" && id != null)
+            Print(catalog.Packs.SingleOrDefault(p => p.Manifest.Id == id) ?? throw new CliUsageException("Unknown pack."));
+        else if (action is "list" or "reload" or "validate" && id == null) Print(catalog.Packs);
+        else throw new CliUsageException("Use templates --help for supported actions.");
+        return 0;
+    }
+
     private static DtoOptions ReadDtoOptions(CliArguments arguments) => new(
         arguments.Option("--namespace") ?? new DtoOptions().Namespace,
         ReadEnum(arguments, "--naming", DtoNaming.PascalCase), arguments.Option("--suffix") ?? "",
         ReadEnum(arguments, "--collection", DtoCollection.Array), !arguments.Flag("--no-xml"),
-        !arguments.Flag("--no-attributes"), ReadEnum(arguments, "--layout", DtoLayout.SingleFile));
+        !arguments.Flag("--no-attributes"), ReadEnum(arguments, "--layout", DtoLayout.SingleFile), Selection(arguments));
 
     private static CSharpGenerationOptions ReadGenerationOptions(CliArguments arguments)
     {
@@ -428,6 +476,7 @@ internal sealed class CliApplication(IOpenApiParser parser, TextWriter output, T
 
         return new(ReadEnum(arguments, "--auth", CSharpAuthenticationMode.RequestCallback))
         {
+            Selection = Selection(arguments),
             AuthenticationAlternative = alternative,
             CredentialProviderName = arguments.Option("--credential-provider") ?? "getCredential",
             IncludeOptionalHeaders = !arguments.Flag("--omit-optional-headers"),

@@ -1,0 +1,70 @@
+{{ response = model.response -}}
+{{ if response.condition_for_empty_response -}}
+if ({{ response.condition_for_empty_response }})
+{
+{{ if response.is_transfer && response.has_body -}}
+    result = null;
+{{ end -}}
+}
+else
+{
+{{ end -}}
+{{ capture receive -}}
+var apiResponseType = response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant();
+if (!global::System.Linq.Enumerable.Contains(new string[] { {{ for media in response.media_name_literals }}{{ media }}, {{ end }} }, apiResponseType))
+{
+    throw new global::System.Net.Http.HttpRequestException("The API returned an undeclared response media type.");
+}
+{{ if response.is_transfer -}}
+{{ if response.includes_metadata -}}
+(string MediaType, long? ContentLength, string FileName) ReadApiDownloadMetadata(
+    global::System.Net.Http.Headers.HttpContentHeaders headers)
+{
+    var name = (headers.ContentDisposition?.FileNameStar ?? headers.ContentDisposition?.FileName)?.Trim('"');
+    if (string.IsNullOrWhiteSpace(name) || (name == "." || name == "..") || name.Length > 255 ||
+        global::System.Linq.Enumerable.Any(name, character => char.IsControl(character) ||
+            "/\\:\"<>|?*".IndexOf(character) >= 0) ||
+        name.EndsWith(".") || name.EndsWith(" "))
+    {
+        name = null;
+    }
+
+    return (headers.ContentType?.MediaType, headers.ContentLength, name);
+}
+
+var apiDownloadMetadata = ReadApiDownloadMetadata(response.Content.Headers);
+{{ end -}}
+try
+{
+{{ if response.kind == "text" -}}
+    await response.Content.LoadIntoBufferAsync(1024 * 1024).ConfigureAwait(false);
+    result = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+{{ else if response.returns_owned -}}
+    var apiDownloadStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+    result = new global::{{ model.transfer_namespace }}.ApiEmmetTransfer.ApiEmmetDownload(response, apiDownloadStream,
+        {{ if model.authentication.uses_credential_provider }}apiClient{{ else }}null{{ end }},
+        {{ if response.includes_metadata }}apiDownloadMetadata.MediaType, apiDownloadMetadata.ContentLength, apiDownloadMetadata.FileName{{ else }}null, null, null{{ end }});
+{{ else -}}
+    var apiDownloadStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+    await apiDownloadStream.CopyToAsync(downloadDestination, 81920, cancellationToken).ConfigureAwait(false);
+{{ if response.includes_metadata -}}
+    result = apiDownloadMetadata;
+{{ end -}}
+{{ end -}}
+}
+catch (global::System.OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+{
+    throw new global::System.OperationCanceledException(cancellationToken);
+}
+catch (global::System.Exception exception) when (exception is global::System.IO.IOException || exception is global::System.Net.Http.HttpRequestException || exception is global::System.InvalidOperationException)
+{
+    throw new global::System.Net.Http.HttpRequestException("The response transfer failed.");
+}
+{{ end -}}
+{{ end -}}
+{{ if response.condition_for_empty_response -}}
+    {{ receive ~}}
+}
+{{ else -}}
+{{ receive ~}}
+{{ end -}}

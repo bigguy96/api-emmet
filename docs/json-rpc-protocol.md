@@ -154,3 +154,28 @@ The response below abbreviates the generated C#. The client can preview `result.
 Use the numeric JSON-RPC code to classify protocol errors and `error.data.code` where present to classify operation errors. `-32601` is an unknown method and `-32602` indicates invalid arguments. Application errors use `-32000` with a symbolic code such as `notInitialized`, `invalidSpecification`, `apiNotFound`, `remoteDisabled`, `specificationTooLarge`, or `generationFailed`. Ambiguous lookup errors may contain `data.candidates`. Diagnostics contain `code`, `severity`, `message`, and an optional `pointer`. Core redacts diagnostic URI credentials and query values.
 
 The client should present structured diagnostic messages to the user. Treat diagnostic text and OpenAPI metadata as untrusted text. Keep stderr logging separate from the protocol decoder. For process policy and editor safeguards, see [server architecture](server-architecture.md).
+
+## Profiles and packs
+
+Protocol version 1 advertises `generationProfiles`, `templatePacks` and `templateContextVersion: 1`. Existing calls with no selection use the modern profile. The original `template/list` still returns selectable entry names.
+
+| Method | Parameters | Result |
+| --- | --- | --- |
+| `profile/list` | Omit | Array of complete profile descriptors, including mappings, capabilities, framework references and dependencies |
+| `profile/detect` | `projects` array of literal project XML strings | Optional `suggested` profile ID, `candidates` and string `diagnostics` |
+| `template/packs`, `template/validate`, `template/reload` | Optional `directories` array of authorized absolute local pack roots | Fresh `packs` array of directory and manifest pairs plus string `diagnostics`. These calls are stateless. Send the directories again when generating. |
+| `template/scaffold` | New `id`, optional source `profile` | Object mapping pack-relative filenames to text. Clients must validate paths and create files exclusively. |
+| `template/preview` | Same as `abbreviation/expand` | Same generated text, diagnostics and optional supporting files. No server-side writes or execution. |
+
+Pass the following parameters to preview a loaded endpoint. Use the same `selection` under `dtoOptions` for schema abbreviations or under `options` for schema generation. For a custom pack add `pack`, `directories` and optional string-valued `options` to the selection. Incompatible profile, serializer or pack choices return generation diagnostics.
+
+~~~json
+{
+  "abbreviation": "api:weather:GET:GetAlertSeverities:csharp-service",
+  "generationOptions": {
+    "selection": { "profile": "csharp-net472", "serializer": "Newtonsoft.Json" }
+  }
+}
+~~~
+
+See [template packs](template-packs.md) for limits and the authorization model.

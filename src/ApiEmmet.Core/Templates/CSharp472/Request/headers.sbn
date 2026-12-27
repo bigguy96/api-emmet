@@ -1,0 +1,58 @@
+void AddApiHeader(global::System.Net.Http.Headers.HttpHeaders headers, string name, string value)
+{
+    if (global::System.Linq.Enumerable.Any(value, character => character < ' ' || character > '~') ||
+        headers.Contains(name) || !headers.TryAddWithoutValidation(name, value))
+    {
+        throw new global::System.ArgumentException("A request header is invalid or already present.");
+    }
+}
+{{ if model.header_parameters.size > 0 }}
+string FormatApiHeaderValue(object value, bool httpDate = false)
+{
+    if (value == null) throw new global::System.ArgumentNullException(nameof(value));
+    if (value is bool flag) return flag ? "true" : "false";
+    if (value is byte[] bytes) return global::System.Convert.ToBase64String(bytes);
+    if (value is global::System.DateTimeOffset date) return date.ToString(httpDate ? "R" : "O", global::System.Globalization.CultureInfo.InvariantCulture);
+    if (value is global::System.TimeSpan span) return global::System.Xml.XmlConvert.ToString(span);
+    if (value is float f && (float.IsNaN(f) || float.IsInfinity(f)) ||
+        value is double d && (double.IsNaN(d) || double.IsInfinity(d)))
+        throw new global::System.ArgumentException("A numeric header must be finite.");
+    return global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture);
+}
+{{ end -}}
+{{ if model.has_header_parts }}
+string FormatApiHeaderPart(object value, bool equalsIsDelimiter)
+{
+    var part = FormatApiHeaderValue(value);
+    if (part.Contains(",") || (equalsIsDelimiter && part.Contains("=")))
+    {
+        throw new global::System.ArgumentException("A composite header item contains a simple-style delimiter.");
+    }
+
+    return part;
+}
+{{ end -}}
+{{ if model.has_header_objects }}
+string FormatApiHeaderObject(global::System.Collections.Generic.IReadOnlyDictionary<string, object> fields, bool explode) =>
+    string.Join(",", global::System.Linq.Enumerable.Select(
+        global::System.Linq.Enumerable.OrderBy(fields, field => field.Key, global::System.StringComparer.Ordinal),
+        field => FormatApiHeaderPart(field.Key, explode) + (explode ? "=" : ",") + FormatApiHeaderPart(field.Value, explode)));
+{{ end -}}
+
+{{ for header in model.header_parameters -}}
+{{ if header.optional -}}
+if ({{ header.name }} != null)
+{
+{{ end -}}
+{{ capture write_header -}}
+AddApiHeader({{ if header.content }}request.Content?.Headers ??
+    throw new global::System.ArgumentException("A content header requires a request body."){{ else }}request.Headers{{ end }},
+    {{ header.wire_name_literal }}, {{ header.serialization }});
+{{ end -}}
+{{ if header.optional -}}
+    {{ write_header ~}}
+}
+{{ else -}}
+{{ write_header ~}}
+{{ end -}}
+{{ end -}}

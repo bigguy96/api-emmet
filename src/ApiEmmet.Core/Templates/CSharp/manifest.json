@@ -1,0 +1,27 @@
+{
+  "id": "csharp-net10",
+  "displayName": "Modern C#",
+  "description": "HTTP requests and DTOs for csharp-net10",
+  "version": "1.0.0",
+  "contextVersion": 1,
+  "profiles": [
+    "csharp-net10"
+  ],
+  "modes": [
+    "inline",
+    "service",
+    "dto",
+    "enum"
+  ],
+  "capabilities": [
+    "json",
+    "headers",
+    "authentication",
+    "multipart",
+    "binary",
+    "form",
+    "text",
+    "streaming"
+  ],
+  "dependencies": []
+}

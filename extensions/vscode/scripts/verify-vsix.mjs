@@ -42,7 +42,7 @@ export async function verifyVsix(path, name, target) {
         'ThirdPartyNotices/sources.json', 'backend/ApiEmmet.Server.dll', 'backend/ApiEmmet.Server.deps.json',
         'backend/ApiEmmet.Server.runtimeconfig.json', 'backend/' + target.runtime,
         'backend/' + target.runtime.replace('coreclr', 'hostfxr'), 'backend/' + target.runtime.replace('coreclr', 'hostpolicy'),
-        ...templates.map(template => 'backend/Templates/CSharp/' + template)].map(item => root + item)]) {
+        ...['CSharp', 'CSharp472'].flatMap(pack => [...templates, 'manifest.json'].map(file => 'backend/Templates/' + pack + '/' + file))].map(item => root + item)]) {
       assert.ok(entries.has(file), 'Missing packaged file ' + file);
     }
     if (target.platform !== 'win32') {
@@ -106,7 +106,7 @@ function allowed(file) {
     /^out\/src\/[\w-]+\.js$/u.test(name) ||
     /^node_modules\/vscode-jsonrpc\/(?:[\w./-]+\.js|package\.json|licen[cs]e(?:\.txt|\.md)?|thirdpartynotices\.txt)$/iu.test(name) ||
     /^ThirdPartyNotices\/[\w./-]+\.(?:txt|md|json)$/iu.test(name) ||
-    /^backend\/(?:ApiEmmet\.Server(?:\.exe|\.deps\.json|\.runtimeconfig\.json)?|createdump(?:\.exe)?|[\w./+-]+\.(?:dll|dylib|so(?:\.\d+)*|dat)|Templates\/CSharp\/(?:(?:Dto|Request|Transfer)\/)?[\w-]+\.sbn)$/u.test(name);
+    /^backend\/(?:ApiEmmet\.Server(?:\.exe|\.deps\.json|\.runtimeconfig\.json)?|createdump(?:\.exe)?|[\w./+-]+\.(?:dll|dylib|so(?:\.\d+)*|dat)|Templates\/CSharp(?:472)?\/(?:manifest\.json|(?:(?:Dto|Request|Transfer)\/)?[\w-]+\.sbn))$/u.test(name);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

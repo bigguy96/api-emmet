@@ -8,7 +8,7 @@ using ApiEmmet.Core.OpenApi;
 namespace ApiEmmet.Core.Generation;
 
 internal sealed record DtoProperty(string Name, string Type, string WireLiteral, string? Documentation,
-    bool Required, bool IgnoreNull, bool ExtensionData);
+    bool Required, bool IgnoreNull, bool ExtensionData, bool Nullable = false);
 internal sealed record DtoEnumMember(string Name, string Value);
 internal sealed record DtoDeclaration(string Name, string? Documentation, bool Attributes,
     IReadOnlyList<DtoProperty> Properties, IReadOnlyList<DtoEnumMember> Members, bool Numeric);
@@ -205,15 +205,20 @@ internal sealed class DtoDependencyResolver(
             var name = Unique(CSharpNames.Identifier(key, "Value"), reserved);
             var required = obj.Required.Contains(key);
             var type = Project(property.Location, () => mapper.Map(property.Schema));
-            properties.Add(new(name, required ? type.Declaration : (type with { IsNullable = true }).Declaration,
+            var declaration = required ? type.Declaration : (type with { IsNullable = true }).Declaration;
+            if (options.Selection?.Profile == GenerationProfiles.Legacy)
+                declaration = LegacyProjection.Type(declaration, mapper);
+            properties.Add(new(name, declaration,
                 JsonSerializer.Serialize(key), Documentation(property.Schema.Description), required,
-                !required && !type.IsNullable, false));
+                !required && !type.IsNullable, false, type.IsNullable));
         }
 
         if (obj.AllowsExtra && options.SerializationAttributes)
         {
             properties.Add(new(Unique("AdditionalProperties", reserved),
-                "global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement>?",
+                options.Selection?.Profile == GenerationProfiles.Legacy
+                    ? "global::System.Collections.Generic.Dictionary<string, global::Newtonsoft.Json.Linq.JToken>"
+                    : "global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement>?",
                 "", null, false, false, true));
         }
 

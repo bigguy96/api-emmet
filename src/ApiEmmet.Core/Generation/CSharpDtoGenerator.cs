@@ -6,7 +6,6 @@ namespace ApiEmmet.Core.Generation;
 
 public sealed partial class CSharpDtoGenerator
 {
-    private static readonly string Templates = Path.Combine(CSharpCodeGenerator.BundledDirectory, "Dto");
 
     public Task<DtoResult> GenerateSchemaAsync(OpenApiSpecification specification, string schema, DtoOptions? options = null,
         CancellationToken cancellationToken = default)
@@ -47,7 +46,7 @@ public sealed partial class CSharpDtoGenerator
         DtoOptions? options = null, CancellationToken cancellationToken = default) =>
         Enum.IsDefined(scope)
             ? GenerateAsync(endpoint.Api.Specification, [EndpointRoots(endpoint, scope, forMethod: false)], options, null,
-                cancellationToken)
+                cancellationToken, endpoint)
             : Task.FromResult(Failure("invalidOptions", "Use All, Request, or Response for the endpoint scope."));
 
     public Task<DtoResult> GenerateMethodAsync(EndpointMatch endpoint, DtoOptions? options = null, string? template = null,
@@ -71,10 +70,24 @@ public sealed partial class CSharpDtoGenerator
     }
 
     private static async Task<DtoResult> GenerateAsync(OpenApiSpecification specification, IEnumerable<Root[]> groups,
-        DtoOptions? options, MethodRequest? method, CancellationToken token)
+        DtoOptions? options, MethodRequest? method, CancellationToken token, EndpointMatch? endpoint = null)
     {
         token.ThrowIfCancellationRequested();
         options ??= new();
+        var selection = method?.Options?.Selection ?? options.Selection;
+        options = options with { Selection = selection };
+        PackRenderer renderer;
+        try
+        {
+            renderer = await PackRenderer.CreateAsync(selection, "dto", specification, method?.Endpoint ?? endpoint, options, token);
+            if (renderer.Legacy && !options.SerializationAttributes)
+                return Failure("invalidOptions", "Legacy DTOs require Newtonsoft.Json attributes for requiredness.");
+        }
+        catch (Exception e) when (PackRenderer.IsConfigurationError(e))
+        {
+            return Failure("templateLoad", e.Message);
+        }
+
         if (options.Namespace is not { Length: <= 256 } || !NamespacePattern().IsMatch(options.Namespace) ||
             options.Namespace.Split('.').Any(CSharpProjection.IsKeyword) ||
             options.Suffix is null || !SuffixPattern().IsMatch(options.Suffix) ||
@@ -111,15 +124,15 @@ public sealed partial class CSharpDtoGenerator
 
                 if (method is not null)
                 {
-                    var methodOptions = (method.Options ?? new()) with { TransferNamespace = options.Namespace };
+                    var methodOptions = (method.Options ?? new()) with { TransferNamespace = options.Namespace, Selection = selection };
                     var generated = await new CSharpCodeGenerator().GenerateAsync(method.Endpoint, null, methodOptions,
-                        graph.Mapper, token).ConfigureAwait(false);
+                        graph.Mapper, token, renderer).ConfigureAwait(false);
                     if (!generated.Success)
                     {
                         return new([], generated.Diagnostics.Select(ToDiagnostic).ToArray());
                     }
 
-                    var wrapped = await RenderAsync("client.sbn", new MethodModel(generated.Code!, generated.UsesJsonOptions), token)
+                    var wrapped = await renderer.RenderAsync("Dto/client.sbn", new MethodModel(generated.Code!, generated.UsesJsonOptions, generated.UsesProvider), token)
                         .ConfigureAwait(false);
                     if (!wrapped.Success)
                     {
@@ -139,7 +152,9 @@ public sealed partial class CSharpDtoGenerator
         var parts = new List<GeneratedDtoFile>();
         foreach (var model in declarations.Values)
         {
-            var result = await RenderAsync(model.Members.Count == 0 ? "class.sbn" : "enum.sbn", model, token).ConfigureAwait(false);
+            if (model.Members.Count > 0 && !renderer.Supports("enum"))
+                return Failure("unsupportedTemplate", "Choose a pack supporting enum generation.");
+            var result = await renderer.RenderAsync(model.Members.Count == 0 ? "Dto/class.sbn" : "Dto/enum.sbn", model, token).ConfigureAwait(false);
             if (!result.Success)
             {
                 return new([], [.. diagnostics, .. result.Diagnostics.Select(ToDiagnostic)]);
@@ -171,7 +186,7 @@ public sealed partial class CSharpDtoGenerator
         var files = new List<GeneratedDtoFile>();
         foreach (var part in parts)
         {
-            var document = await RenderAsync("document.sbn", new DocumentModel(options.Namespace, part.Code), token)
+            var document = await renderer.RenderAsync("Dto/document.sbn", new DocumentModel(options.Namespace, part.Code), token)
                 .ConfigureAwait(false);
             if (!document.Success)
             {
@@ -234,16 +249,13 @@ public sealed partial class CSharpDtoGenerator
     }
 
 
-    private static Task<CodeGenerationResult> RenderAsync(string file, object model, CancellationToken token) =>
-        CSharpCodeGenerator.RenderAsync(Templates, file, model, token);
-
     private static DtoResult Failure(string code, string message) => new([], [new(code, message)]);
     private static DtoDiagnostic ToDiagnostic(CodeGenerationDiagnostic diagnostic) =>
         new(diagnostic.Code.ToString(), OpenApiDiagnosticRedactor.Redact(diagnostic.Message), diagnostic.Template);
 
     private sealed record Root(ApiSchema Schema, string Hint, string Location);
     private sealed record MethodRequest(EndpointMatch Endpoint, CSharpGenerationOptions? Options);
-    private sealed record MethodModel(string Code, bool UsesJson);
+    private sealed record MethodModel(string Code, bool UsesJson, bool UsesProvider);
     private sealed record DocumentModel(string Namespace, string Code);
 
     [GeneratedRegex(@"\A[A-Za-z_][A-Za-z_0-9]*(\.[A-Za-z_][A-Za-z_0-9]*)*\z", RegexOptions.CultureInvariant)]

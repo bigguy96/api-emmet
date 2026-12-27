@@ -1,5 +1,7 @@
 # OpenAPI to C# DTO type mapping
 
+The default examples target .NET 10. See [generation profiles](template-packs.md) for .NET Framework 4.7.2 mappings, authentication delegates, serialization and cancellation differences.
+
 Both automatic DTOs and generated request and response signatures use Core's C# type mapper. Method-only generation keeps its original projection so callers can continue supplying their own types.
 
 | OpenAPI shape | Generated C# |
