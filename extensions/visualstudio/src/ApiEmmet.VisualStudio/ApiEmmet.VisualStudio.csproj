@@ -29,6 +29,8 @@
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.Design" />
     <Reference Include="System.Xaml" />
+    <Reference Include="netstandard" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" ExcludeAssets="runtime;analyzers" PrivateAssets="all" />
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />

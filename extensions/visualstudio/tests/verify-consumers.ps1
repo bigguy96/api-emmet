@@ -1,5 +1,8 @@
+param([switch]$Completion)
 $ErrorActionPreference='Stop'
-$root=Join-Path $PSScriptRoot "ApiEmmet.VisualStudio.Tests/bin/Debug/net472/ConsumerEvidence"
+$evidence=if($Completion){'CompletionEvidence'}else{'ConsumerEvidence'}
+$operations=if($Completion){'get','post','dto'}else{'get','post','put','delete','dto','dependencies','locations'}
+$root=Join-Path $PSScriptRoot "ApiEmmet.VisualStudio.Tests/bin/Debug/net472/$evidence"
 $projects=@()
 foreach($target in 'net10','net472'){
     $framework=if($target -eq 'net10'){'net10.0'}else{'net472'}
@@ -7,10 +10,10 @@ foreach($target in 'net10','net472'){
     $refs=if($target -eq 'net472'){
         '<ItemGroup><Reference Include="System.Net.Http"/><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" PrivateAssets="all"/><PackageReference Include="Newtonsoft.Json" Version="13.0.4"/></ItemGroup>'
     }else{''}
-    foreach($operation in 'get','post','put','delete','dto','dependencies','locations'){
+    foreach($operation in $operations){
         $folder="csharp-$target/$operation"
         $project="$folder/$target-$operation.csproj"
-        if(!(Test-Path "$root/$folder/0.cs")){throw 'Run GenerationTests first'}
+        if(!(Test-Path "$root/$folder/0.cs")){throw 'Run GenerationTests or CompletionWorkflowTests first'}
         $type=if($operation -eq 'locations'){'Exe'}else{'Library'}
         if($type -eq 'Exe'){
             Set-Content "$root/$folder/Main.cs" @'

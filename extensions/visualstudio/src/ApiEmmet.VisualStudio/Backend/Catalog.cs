@@ -142,7 +142,7 @@ internal sealed partial class Catalog
         {
             case "endpoint/list": case "endpoint/search": case "endpoint/inspect":
             case "profile/list": case "template/list": case "api/list":
-            case "abbreviation/validate": case "abbreviation/expand": break;
+            case "abbreviation/suggest": case "abbreviation/validate": case "abbreviation/expand": break;
             case "schema/list": case "schema/search": case "schema/inspect":
             case "schema/generate": case "schema/generateDependencies":
                 if (!Supports("dtoGeneration")) throw new NotSupportedException();

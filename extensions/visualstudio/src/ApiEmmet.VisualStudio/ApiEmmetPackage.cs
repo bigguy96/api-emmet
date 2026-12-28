@@ -13,6 +13,7 @@ using Task = System.Threading.Tasks.Task;
 namespace ApiEmmet.VisualStudio;
 
 [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
+[ProvideOptionPage(typeof(CompletionOptions),"API Emmet","Completion",0,0,true)]
 [ProvideMenuResource("Menus.ctmenu", 1)]
 [Guid("2BBC0FAD-3852-45BA-A71F-866D20C17615")]
 public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
@@ -24,6 +25,7 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
     private uint cookie;
     private int lines;
     private bool busy;
+    private CompletionAccess? completion;
     private Editors editors=null!;
     private IVsMonitorSelection monitor=null!;
 
@@ -48,6 +50,8 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
         ErrorHandler.ThrowOnFailure(host.AdviseSolutionEvents(this, out cookie));
         session.Changed += Report;
         SyncContext();
+        completion=model.GetService<CompletionAccess>();
+        completion.Attach(session,(CompletionOptions)GetDialogPage(typeof(CompletionOptions)));
         for (int i = 0; i < 18; i++)
         {
             int command = i;
@@ -171,6 +175,7 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
         ThreadHelper.ThrowIfNotOnUIThread();
         if (disposing)
         {
+            completion?.Detach();
             session.Changed -= Report;
             session.Dispose();
             if (cookie != 0) solution?.UnadviseSolutionEvents(cookie);
