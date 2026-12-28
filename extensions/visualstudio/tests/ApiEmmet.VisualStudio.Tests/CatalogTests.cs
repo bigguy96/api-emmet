@@ -74,9 +74,13 @@ public sealed class CatalogTests
 
     private sealed class Stall : MemoryStream
     {
+        internal readonly TaskCompletionSource<bool> Handshake=new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly TaskCompletionSource<int> Stop=new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public override Task<int> ReadAsync(byte[] bytes,int start,int count,CancellationToken ct) =>
-            Position==Length ? Stop.Task : base.ReadAsync(bytes,start,count,ct);
+        public override async Task<int> ReadAsync(byte[] bytes,int start,int count,CancellationToken ct)
+        {
+            await Handshake.Task.ConfigureAwait(false);
+            return Position==Length ? await Stop.Task.ConfigureAwait(false) : Read(bytes,start,count);
+        }
     }
 
     [Theory]
@@ -85,6 +89,9 @@ public sealed class CatalogTests
     [InlineData("api/load","close")]
     [InlineData("api/load","restart")]
     [InlineData("endpoint/search","revoke")]
+    [InlineData("abbreviation/suggest","revoke")]
+    [InlineData("abbreviation/suggest","switch")]
+    [InlineData("abbreviation/suggest","restart")]
     [InlineData("abbreviation/expand","close")]
     public async Task PendingRequestsRespectInvalidation(string method,string reason)
     {
@@ -95,7 +102,11 @@ public sealed class CatalogTests
         stream.Write(frame,0,frame.Length);
         stream.Position=0;
         using var rpc=new RpcClient(stream,sink);
-        await rpc.InitializeAsync(default);
+        // The client starts its reader in the constructor. A peer cannot reply
+        // until the initialize call has registered its request ID.
+        var initialization=rpc.InitializeAsync(default);
+        stream.Handshake.SetResult(true);
+        await initialization;
         using var session=new Session();
         var live=await Start(session);
         using var epoch=CancellationTokenSource.CreateLinkedTokenSource(live.Lifetime);

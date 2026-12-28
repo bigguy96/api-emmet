@@ -56,7 +56,7 @@ internal sealed class Suggestion
     {
         Value=value;
         Kind=kind;
-        Description=new string(description.Take(240).Select(c=>char.IsControl(c) || char.IsSurrogate(c) ||
+        Description=new string(description.Take(240).Select(c=>char.IsWhiteSpace(c) || char.IsControl(c) || char.IsSurrogate(c) ||
             char.GetUnicodeCategory(c)==System.Globalization.UnicodeCategory.Format ? ' ' : c).ToArray());
     }
 
@@ -142,8 +142,16 @@ internal sealed partial class Catalog
                     string[] fields=row["abbreviation"]!.ToString().Split(':');
                     if (fields.Length!=5 || (bool?)endpoint["generation"]?["supported"]!=true) continue;
                     // The server supplies the resolvable selector, including routes for duplicate IDs.
-                    Add(fields[3],"Operation",description);
-                    Add(id["path"]!.ToString(),"Route",description);
+                    // A selector valid within one API may be ambiguous when typed
+                    // without that alias. Only the backend can decide this.
+                    foreach (var selector in new[]{fields[3],id["path"]!.ToString()}.Distinct())
+                    {
+                        if (!Suggestion.Allowed(selector) ||
+                            !selector.StartsWith(prefix.Segment,StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!named && Count>1 && !await ValidAsync($"api:{method}:{selector}").ConfigureAwait(false))
+                            continue;
+                        Add(selector,selector.StartsWith("/",StringComparison.Ordinal)?"Route":"Operation",description);
+                    }
                 }
             }
             else if (parts.Length==verb+3)

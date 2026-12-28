@@ -1,6 +1,6 @@
 # API Emmet for Visual Studio 2026
 
-Internal x64 MVP, version 0.2.0. This package uses the classic Visual Studio SDK. Use a disposable development solution and the experimental instance only.
+Internal x64 development build, version 0.3.0. This package uses the classic Visual Studio SDK. Use a disposable development solution and the experimental instance only.
 
 ## Build and deploy
 
@@ -25,6 +25,26 @@ Check each command for success before continuing. Restage after server or templa
 2. Choose **Load Specification**. Select a local JSON, YAML or YML file. The picker selects a candidate for validation. Check the displayed path, type an alias and choose **Authorize and load** to allow parsing and explicit reloads. Use 1–64 ASCII letters, digits, dots, hyphens or underscores. The server also checks the alias. Use distinct names regardless of case.
 3. For a reproducible example, use tests/ApiEmmet.UnitTests/Fixtures/Compatibility/courier.json as dispatch and archive.yaml as tree. The same workflow supports ledger.yaml (Swagger 2). **List Loaded Specifications** shows the API version, counts, revision and reload state. Protocol v1 omits the OpenAPI dialect version.
 4. **Browse Endpoints** or **Inspect Endpoint** opens the same picker. Select an API, type part of a route or operation ID, optionally filter the method, then select a row. Inspect parameters, body, responses, security and diagnostic codes as plain text. Search uses the server's ranking. Filtered endpoint results stop at 200. Clear filters for full paging. **Browse Schemas** and **Inspect Schema** work similarly for names, properties, references and composition.
+
+## Complete an abbreviation
+
+In **Tools → Options → API Emmet → Completion**, **Enable API Emmet completion** defaults on and **Automatically suggest after api: and separators** defaults off. These are per-user IDE preferences. Disabling completion overrides automatic triggering. Neither preference grants access. The active solution must still be authorized with a ready backend and loaded API.
+
+Start on an otherwise blank line in an editable C# file. Type `api:` and run **Edit → IntelliSense → List Members** using your keymap's binding. With automatic suggestions enabled, typing the colon can open the list. Select one segment, then type the next colon. Use List Members again if the IDE closes the list. Native filtering and Backspace refine a segment. Escape dismisses the current list.
+
+| Already typed | Example choice with the sample aliases |
+| --- | --- |
+| `api:` | dispatch, tree or GET |
+| `api:dispatch:` | GET, POST or dto |
+| `api:dispatch:get:` | fetch_dispatch or /dispatches/{tracking_id} |
+| `api:dispatch:get:fetch_dispatch:` | csharp-service or csharp-inline |
+| `api:dispatch:get:fetch_dispatch:csharp-service:` | with-dtos |
+| `api:dispatch:dto:` | DispatchRecord |
+| `api:dispatch:dto:DispatchRecord:` | model |
+
+Tab can accept a segment according to the native editor settings. **Only Expand Abbreviation or Preview Generated Code starts generation from the editor.** The default and only expansion behavior is preview. No direct insertion or Tab generation setting is exposed. After insertion, Undo once restores the completed abbreviation. Earlier segment choices belong to the native editor's history.
+
+If suggestions are missing, check Backend Status, aliases, options, the active document and the caret position. Use an explicit alias for ambiguous names. Comments, strings, generated file conventions, projections, virtual space, selections and documents over 262,144 UTF-16 units are excluded. Narrow the prefix or use Browse for unusual names or longer result lists. Stale or timed-out requests return silently. After restart select the files again.
 
 ## Choose the target and generate
 
@@ -56,4 +76,4 @@ Select a source from the file list and use **Copy source**. Copy each required c
 - If a path fails, check for a local fixed drive, supported extension, UTF-8, an accessible file within 16 MiB or the advertised lower limit, and no reparse points or conflicting writes. UNC, links, remote sources and external references are unsupported.
 - If disconnected, timed out during mutation or uncertain about state, inspect Backend Status and use **Restart Backend**. Re-select sources and settings. Close the solution to revoke the session. A new solution requires fresh consent.
 - If a command is unavailable, check the session, loaded aliases, required capabilities and direct C# view. For generation failures inspect the endpoint or schema and choose supported settings. Large responses may exceed the transport bound.
-- Deferred features include completion, custom templates, project targeting, persistent exploration, advanced authentication and transfer options, batch disk output and public installation. See the [validation matrix](visual-studio-mvp-validation-matrix.md).
+- Deferred features include Tab generation, custom templates, project targeting, persistent exploration, advanced authentication and transfer options, batch disk output and public installation. See the [completion matrix](visual-studio-completion-validation-matrix.md).

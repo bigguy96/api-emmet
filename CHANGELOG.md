@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Add native, solution-scoped Visual Studio C# abbreviation suggestions with optional automatic triggering, stale commit checks and explicit preview-based expansion. Tab and Enter retain their editor bindings.
+
 - Add the internal Visual Studio 2026 MVP with per-file grants, catalog browsing, explicit C# profiles, built-in templates, read-only previews, DTOs and guarded single-transaction insertion. Restart clears local grants.
 
 - Add the Visual Studio 2026 Windows x64 development foundation with explicit solution authorization, a local job-contained backend, bounded v1 client, four shell commands and an isolated editor probe.

@@ -1,5 +1,9 @@
 # Technical debt register · 2026-12-27
 
+## Visual Studio completion · 2026-12-28
+
+The [live project gate](visual-studio-completion-validation-matrix.md) closes the preceding MVP editor fault-injection gap for the tested cases. Keep direct and Tab generation unavailable. Remaining work includes physical keyboard and snippet validation, automatic signature help timing, competing providers and cold-start profiling. Keep package signing, clean installation and uninstall in 13C.
+
 ## 13B.1 follow-up
 
 The [managed adapter](visual-studio-rpc-client.md) now replays TD1 fixtures and limits received frames to 16 MiB for TD2. Remaining work includes response memory profiling, VSTHRD003 review of thread-independent tasks, policy revocation integration, native commit and keyboard checks, and installed-package servicing.

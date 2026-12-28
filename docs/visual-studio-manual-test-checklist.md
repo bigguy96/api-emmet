@@ -1,5 +1,27 @@
 # Experimental Visual Studio 2026 checklist
 
+## 0.3.0 completion checks
+
+Use the [user guide](visual-studio-user-guide.md) to deploy the production package alone into an approved experimental suffix. Open a disposable C# project. Keep the original probe disabled during physical key tests if possible. It has its own synthetic api:demo item.
+
+1. Before authorization, type api: and invoke List Members. Expect no API Emmet items, new child process or prompt. Enable the solution and load Courier and Archive as dispatch and tree.
+2. With automatic completion off, explicitly invoke List Members. Enable automatic suggestions in Tools → Options → API Emmet → Completion. Start a blank line, type api: and select dispatch. Type each colon yourself, choosing GET, fetch_dispatch and csharp-service. Test Backspace and Escape while results are pending. Expect one segment per choice, no duplicate punctuation, no generated code and no unexpected reopening.
+3. Try Tab and Enter on soft and explicit selections. Confirm native behavior and no code generation. Bind Tools.ExpandAbbreviation to an unused shortcut. Review, insert and Undo once. Check exact text. Repeat with tree and a DTO. Check that companions disable insertion.
+4. In a normal C# method try a local variable, string member, System.Console.WriteLine( and parameter information. Test the installed for snippet shortcut through placeholder navigation. Verify ordinary Tab indentation, comments, strings, XML docs, inactive directives and a second keymap. Compare with API Emmet completion disabled. Record physical key sequences, VS build and any other active completion providers.
+5. Switch views or close the source mid-query. Repeat while unloading, reloading and restarting. No old item should change a buffer. Quit the test IDE normally and verify its owned backend exits.
+
+### Reproduce the automated driver
+
+In a fresh checkout using PowerShell 7 on Windows, run the following from a VS Developer shell. Use only the reserved ApiEmmet13B hive. The script refuses an existing artifacts/Gate directory. Choose Gate for the original editor tests or Native for the broker checks. The synthetic project intentionally contains an unexpanded abbreviation.
+
+~~~powershell
+pwsh -File extensions/visualstudio/tests/Host/prepare.ps1 -Driver Native
+msbuild artifacts/Gate/Probe/EmmetProbe.csproj /restore /p:DeployExtension=true /p:VSSDKTargetPlatformRegRootSuffix=ApiEmmet13B
+& "$env:VSINSTALLDIR\Common7\IDE\devenv.exe" /RootSuffix ApiEmmet13B /Log "$env:TEMP\EmmetCompletion.xml" "$PWD\artifacts\Gate\HostTest.sln"
+~~~
+
+Enable the synthetic solution and load the aliases above. Choose csharp-net10. Run the probe's **Replace api:demo** command once. The driver uses this existing test command slot, checks the solution path and suffix, and operates only on disposable buffers. Read the EmmetGate records in the log. Check each expected item and stale result individually against the [matrix](visual-studio-completion-validation-matrix.md). The final marker alone is insufficient. The Gate driver opens Switch.sln at the end. Native restarts the backend. Exit without saving synthetic changes. Restore the ordinary probe from extensions/visualstudio/experiments/EmmetProbe with the same explicit deployment suffix when done.
+
 Use a disposable x64 test account or approved development environment. Close the test hive before rebuilding. Never use the primary instance, reset an existing hive, or double-click a VSIX for this procedure. Use a fresh suffix if ApiEmmet13B belongs to a different test. Update both deployment and launch arguments together.
 
 ## Launch and debug

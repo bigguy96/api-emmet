@@ -1,5 +1,7 @@
 # Visual Studio 2026 MVP validation matrix
 
+Historical 0.2.0 evidence. The later [13B.3A live gate](visual-studio-completion-validation-matrix.md) addresses project membership, untitled buffers, multi-selection, projection, read-only and stale-result checks. Preserve the original results below.
+
 Run date 2026-12-28. See the [report](visual-studio-mvp-report.md) for the environment, artifact and measurements. The host observations below used DTE and Windows UI Automation in ApiEmmet13B with HostTest.sln, MvpEditor.cs and disposable fixture copies. There was no independent human walkthrough. Individual host observations are outside the automated test count.
 
 ## Requested host sequence

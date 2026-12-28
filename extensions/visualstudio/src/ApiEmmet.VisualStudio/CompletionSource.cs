@@ -59,6 +59,7 @@ internal sealed class CompletionSource : IAsyncCompletionSource
     private readonly CompletionAccess access;
     private readonly ITextDocumentFactoryService documents;
     private Request? pending;
+    private long sequence;
     private CancellationTokenSource? active;
     private static readonly object Key=new();
 
@@ -68,12 +69,14 @@ internal sealed class CompletionSource : IAsyncCompletionSource
         internal readonly Catalog Catalog;
         internal readonly long Revision;
         internal readonly SnapshotPoint Point;
-        internal Request(Prefix prefix,Catalog catalog,SnapshotPoint point)
+        internal readonly long Sequence;
+        internal Request(Prefix prefix,Catalog catalog,SnapshotPoint point,long sequence)
         {
             Prefix=prefix;
             Catalog=catalog;
             Revision=catalog.Revision;
             Point=point;
+            Sequence=sequence;
         }
     }
 
@@ -89,7 +92,15 @@ internal sealed class CompletionSource : IAsyncCompletionSource
         this.view=view;
         this.access=access;
         this.documents=documents;
-        view.Closed+=(_,_)=> { pending=null; active?.Cancel(); };
+        view.Closed+=Invalidate;
+        view.LostAggregateFocus+=Invalidate;
+    }
+
+    private void Invalidate(object sender,EventArgs e)
+    {
+        ++sequence;
+        pending=null;
+        active?.Cancel();
     }
 
     internal static Prefix? Candidate(ITextView view,SnapshotPoint point)
@@ -119,7 +130,7 @@ internal sealed class CompletionSource : IAsyncCompletionSource
             new[]{".g.cs",".g.i.cs",".designer.cs",".generated.cs"}.Any(x=>doc.FilePath.EndsWith(x,StringComparison.OrdinalIgnoreCase)))
             return none;
         active?.Cancel();
-        pending=new Request(prefix,catalog,point);
+        pending=new Request(prefix,catalog,point,++sequence);
         return new CompletionStartData(CompletionParticipation.ProvidesItems,
             new SnapshotSpan(point.Snapshot,prefix.SegmentStart,prefix.Segment.Length));
     }
@@ -131,7 +142,10 @@ internal sealed class CompletionSource : IAsyncCompletionSource
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(token);
             var request=pending;
-            if (request==null || request.Point!=point || !Matches(session,request,span)) return CompletionContext.Empty;
+            if (request==null || request.Point!=point) return CompletionContext.Empty;
+            // Only the broker's items should retain the snapshot once the query begins.
+            pending=null;
+            if (!Matches(session,request,span)) return CompletionContext.Empty;
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token,request.Catalog.Lifetime);
             timeout.CancelAfter(1800);
             active=timeout;
@@ -144,7 +158,7 @@ internal sealed class CompletionSource : IAsyncCompletionSource
             {
                 var suggestions=await FetchAsync(request,timeout.Token);
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(timeout.Token);
-                if (pending!=request || !Matches(session,request,span)) return CompletionContext.Empty;
+                if (sequence!=request.Sequence || !Matches(session,request,span)) return CompletionContext.Empty;
                 var items=ImmutableArray.CreateBuilder<CompletionItem>();
                 foreach(var value in suggestions)
                 {
@@ -194,7 +208,7 @@ internal sealed class CompletionSource : IAsyncCompletionSource
         var point=view.Caret.Position.BufferPosition;
         var prefix=Candidate(view,point);
         if (prefix==null || request.Catalog!=access.Current || request.Revision!=request.Catalog.Revision ||
-            request.Catalog.Lifetime.IsCancellationRequested || request!=pending ||
+            request.Catalog.Lifetime.IsCancellationRequested || request.Sequence!=sequence ||
             item.InsertText!=data.Suggestion.Value || !item.InsertText.StartsWith(prefix.Segment,StringComparison.OrdinalIgnoreCase) ||
             prefix.SegmentStart!=request.Prefix.SegmentStart || prefix.Start!=request.Prefix.Start) return false;
         var span=session.ApplicableToSpan.GetSpan(view.TextSnapshot);

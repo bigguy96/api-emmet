@@ -1,5 +1,7 @@
 # C# editor integration
 
+Version 0.3.0 adds [native segment completion](visual-studio-completion-architecture.md). The host owns segment commits. Focus loss invalidates suggestions. Generated replacement remains a separate preview and undo transaction. The [live gate](visual-studio-completion-validation-matrix.md) covers project and untitled views.
+
 > The shipped MVP uses Editors and EditorTarget in EditorTarget.cs with EditorText in Backend. Document-frame changes, caret, selection, edits and closure cancel work. The modal preview owns focus, so focus loss alone cannot stand in for document change. Insertion rechecks the original direct visible C# view and exact immutable snapshot, then uses one undo transaction. See the [evidence matrix](visual-studio-mvp-validation-matrix.md).
 
 ## Safe default

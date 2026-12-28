@@ -1,5 +1,7 @@
 # Configuration, target selection and trust
 
+Completion preferences in 0.3.0 cannot enable a solution. Roslyn checks the snapshot locally. Only recognized query fields go to the authorized server. Candidate segments use bounded allowlists and descriptions are normalized plain text. Catalog identity, revision and editor position gate commit. See the [completion design](visual-studio-completion-architecture.md).
+
 > The 13B.2 implementation stores no project or solution preferences. The picker pins a candidate before explicit confirmation. Reload rechecks fixed drive, path, each reparse attribute, file identity and size. Server external reference loading stays off. See [residual risks](visual-studio-mvp-report.md).
 
 ## Prompt 13B.1 · Windows x64 foundation

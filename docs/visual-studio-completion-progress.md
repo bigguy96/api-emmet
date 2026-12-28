@@ -2,7 +2,7 @@
 
 Baseline 522bf26 on feature/visual-studio-integration, clean. Reuse the MVP report, live workflow and existing staged server.
 
-## A · Editor gate in progress
+## A · Editor gate passed
 
 Use an isolated synthetic C# project and test-only EmmetProbe build in ApiEmmet13B. Hold results after production generation before attempting the original insertion. B–F pending. No completion-driven edits before live validation.
 
@@ -31,3 +31,13 @@ Use native segment commits and the assignable Tools.ExpandAbbreviation for gener
 ## E · Targeted validation and timings
 
 Run representative pairing, malicious metadata, cancellation and measured calls. F host checks underway in parallel.
+
+Resumed at 7a33bdf on feature/visual-studio-integration with a clean tree. Reused the first native run. Six segment commits preserved exact text. The native broker returned API Emmet items on two simulated colon commands and Roslyn supplied public. A member test put System.Console. directly in a class body and did not find WriteLine. Retest in a method. Dismissal and indentation succeeded. CompletionWorkflowTests passed both cases, including repeated small and 1,002-operation measurements. Six independent .NET 10 and Framework 4.7.2 consumers compiled with zero warnings or errors. Explicit preview timings were 748, 188, 134, 139 and 210 ms.
+
+## F · Host acceptance and release checks
+
+E completed. Added server validation for ambiguous unqualified candidates, Unicode separator handling, a real malicious summary test and controlled suggestion cancellation. Corrected ten culture-sensitive assertions using ordinal comparison. A stalled test peer could respond before request registration. Added a handshake barrier and all nine pending-request cases passed. Final suite counts include these fixes.
+
+F completed. The final provider releases its pending snapshot on query start and invalidates work on focus loss. Tests/Host/Native.cs exercised typed colons, partial segment commits, method-context Roslyn items, dismissal, switching, buffer changes and stale commits after reload, unload and restart. The native command timings gave a 64 ms median and 89 ms P95. Explicit signature help and the snippet picker opened. Automatic signature timing and physical key behavior remain manual. Normal shutdown released the owned backend. The original experimental probe was restored and hash checked.
+
+Final status is CONDITIONAL GO for independent 13B.3B generation work. A–F are complete. The solution, VS Code and Visual Studio suites passed 168, 27 and 75 tests respectively with zero failures or skips. The verified internal 0.3.0 completion VSIX is unsigned and contains 300 entries. See the [report](visual-studio-completion-report.md), [architecture](visual-studio-completion-architecture.md), [performance](visual-studio-completion-performance.md), [matrix](visual-studio-completion-validation-matrix.md) and [manual follow-up](visual-studio-manual-test-checklist.md). No new commits or pushes.

@@ -68,7 +68,8 @@ public sealed partial class Probe
                 }
                 finally { Marshal.FreeCoTaskMem(input); }
             }
-            async Task InspectAsync(string text,string expected,bool commit=false,bool type=false)
+            async Task InspectAsync(string text,string expected,bool commit=false,bool type=false,
+                Func<Task>? invalidate=null)
             {
                 await JoinableTaskFactory.SwitchToMainThreadAsync();
                 Set(type?text.Substring(0,text.Length-1):text);
@@ -93,7 +94,16 @@ public sealed partial class Probe
                     var result=await ready.Task;
                     var item=result.Items.First(i=>i.DisplayText==expected);
                     Log("FOUND "+text+" "+expected+" "+item.Source.GetType().FullName+" "+watch.ElapsedMilliseconds+"ms soft="+result.UsesSoftSelection);
-                    if (commit && item.Source.GetType().FullName=="ApiEmmet.VisualStudio.CompletionSource")
+                    if (invalidate!=null)
+                    {
+                        ((IAsyncCompletionSessionOperations)session).SelectCompletionItem(item);
+                        await invalidate();
+                        await JoinableTaskFactory.SwitchToMainThreadAsync();
+                        var before=b.CurrentSnapshot;
+                        if (!session.IsDismissed) session.Commit('\t',DisposalToken);
+                        Require(b.CurrentSnapshot==before,"stale commit refused "+text);
+                    }
+                    else if (commit && item.Source.GetType().FullName=="ApiEmmet.VisualStudio.CompletionSource")
                     {
                         ((IAsyncCompletionSessionOperations)session).SelectCompletionItem(item);
                         session.Commit('\t',DisposalToken);
@@ -106,26 +116,61 @@ public sealed partial class Probe
             try
             {
                 auto.SetValue(options,true);
-                Log("native started");
-                await InspectAsync("api:","dispatch",true);
-                await InspectAsync("api:dispatch:","GET",true);
-                await InspectAsync("api:dispatch:get:","fetch_dispatch",true);
-                await InspectAsync("api:dispatch:get:fetch_dispatch:","csharp-service",true);
+                Log("native follow-up");
+                Set("void Test() { System.Console.WriteLine");
+                Key(VSConstants.VSStd2KCmdID.TYPECHAR,'(');
+                await Task.Delay(750);
+                var signature=services.GetService<Microsoft.VisualStudio.Language.Intellisense.ISignatureHelpBroker>();
+                Log("parameter info="+signature.IsSignatureHelpActive(view));
+                foreach(var help in signature.GetSessions(view)) help.Dismiss();
+                await InspectAsync("api:get:fe","fetch_dispatch",true);
                 await InspectAsync("api:dispatch:dto:","DispatchRecord",true);
-                await InspectAsync("api:dispatch:dto:DispatchRecord:","model",true);
-                await InspectAsync("api:","dispatch",false,true);
-                await InspectAsync("api:dispatch:get:","fetch_dispatch",false,true);
-                await InspectAsync("pub","public");
-                await InspectAsync("System.Console.","WriteLine");
+                await InspectAsync("api:tr","tree",true);
+                await InspectAsync("api:dispatch:get:fe","fetch_dispatch",true);
+                await InspectAsync("api:dispatch:get:fetch_dispatch:csharp-service:","with-dtos",true);
+                await InspectAsync("api:dispatch:get:/disp","/dispatches/{tracking_id}",true);
+                for (int trial=0;trial<11;trial++)
+                    await InspectAsync("api:dispatch:get:","fetch_dispatch",false,true);
+                // Execute editor commands while a real broker request is pending.
                 Set("api");
                 Key(VSConstants.VSStd2KCmdID.TYPECHAR,':');
-                await Task.Delay(15);
-                broker.GetSession(view)?.Dismiss();
+                foreach(char ch in "dispatch:get:fe") Key(VSConstants.VSStd2KCmdID.TYPECHAR,ch);
+                Key(VSConstants.VSStd2KCmdID.BACKSPACE);
+                await Task.Delay(350);
+                Log("rapid="+b.CurrentSnapshot.GetText().Contains("api:dispatch:get:f "));
+                if (broker.IsCompletionActive(view)) Key(VSConstants.VSStd2KCmdID.CANCEL);
                 await Task.Delay(300);
-                Log("dismissed="+!broker.IsCompletionActive(view));
-                Set("");
-                Key(VSConstants.VSStd2KCmdID.TAB);
-                Log("indent="+(b.CurrentSnapshot.Length>original.Length-key.Length));
+                Log("escape dismissed="+!broker.IsCompletionActive(view));
+                // Start a query, then leave the view during debounce.
+                Set("api:dispatch:get");
+                Key(VSConstants.VSStd2KCmdID.TYPECHAR,':');
+                var previous=broker.GetSession(view);
+                var unchanged=b.CurrentSnapshot;
+                dte.ItemOperations.OpenFile(Path.Combine(Path.GetDirectoryName(entry),"Other.cs")).Activate();
+                await Task.Delay(400);
+                Log("switched="+(previous!=null && previous.IsDismissed && Active()!=view && b.CurrentSnapshot==unchanged));
+                dte.ItemOperations.OpenFile(entry).Activate();
+                await Task.Delay(400);
+                Set("api:dispatch:get");
+                Key(VSConstants.VSStd2KCmdID.TYPECHAR,':');
+                var obsolete=broker.GetSession(view);
+                bool late=false;
+                if (obsolete!=null)
+                    obsolete.ItemsUpdated+=(_,e)=>late|=e.Items.Items.Any(i=>i.Source.GetType().Name=="CompletionSource" &&
+                        i.Source.GetType().Namespace=="ApiEmmet.VisualStudio");
+                b.Insert(0," ");
+                await Task.Delay(350);
+                Log("buffer invalidation="+(obsolete!=null && !late));
+                obsolete?.Dismiss();
+                b.Delete(new Span(0,1));
+                var owner=Member(package,"session");
+                var catalog=Member(owner,"Current");
+                await InspectAsync("api:dispatch:get:","fetch_dispatch",invalidate:()=>
+                    (Task)Call(catalog,"ReloadAsync","dispatch",DisposalToken));
+                await InspectAsync("api:tree:","dto",invalidate:()=>
+                    (Task)Call(catalog,"UnloadAsync","tree",DisposalToken));
+                await InspectAsync("api:dispatch:","POST",invalidate:()=>
+                    (Task)Call(owner,"RestartAsync"));
                 Log("NATIVE COMPLETE");
             }
             finally

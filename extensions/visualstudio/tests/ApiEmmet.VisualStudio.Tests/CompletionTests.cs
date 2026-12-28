@@ -1,8 +1,10 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ApiEmmet.VisualStudio.Backend;
+using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace ApiEmmet.VisualStudio.Tests;
@@ -44,13 +46,41 @@ public sealed class CompletionTests
     [InlineData("[label](bad)")]
     [InlineData("\u202eabc")]
     [InlineData("foo:bar")]
+    [InlineData("api\u2028alias")]
+    [InlineData("a\u2066b")]
     [InlineData("/foo//bar")]
     [InlineData("a/b")]
     public void RejectMarkupAndControls(string value)
     {
         Assert.False(Suggestion.Allowed(value));
         Assert.False(Suggestion.Allowed(new string('a',161)));
-        Assert.DoesNotContain("\n",new Suggestion("a","API",value).Description);
+        var description=new Suggestion("a","API",value).Description;
+        Assert.DoesNotContain("\n",description);
+        Assert.DoesNotContain("\u2028",description);
+        Assert.DoesNotContain("\u2066",description,StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UntrustedDescriptionsNeverBecomeInsertionText()
+    {
+        using var s=new Session();
+        var c=await CatalogTests.Start(s);
+        string file=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".json");
+        var document=JObject.Parse(File.ReadAllText(CatalogTests.Fixture()));
+        var get=document["paths"]!["/dispatches/{tracking_id}"]!["get"]!;
+        get["summary"]="<img src='https://example.invalid/x'>\n[link](file://test)\u2028\u202e"+new string('x',600);
+        try
+        {
+            File.WriteAllText(file,document.ToString());
+            await c.LoadAsync("untrusted",file,true,default);
+            var results=await c.SuggestAsync(Parse("api:untrusted:get:"),c.Revision,default);
+            var item=Assert.Single(results,x=>x.Value=="fetch_dispatch");
+            Assert.InRange(item.Description.Length,1,240);
+            Assert.Contains("<img",item.Description);
+            Assert.DoesNotContain(item.Description,ch=>char.IsControl(ch) || ch=='\u2028' || ch=='\u202e');
+            Assert.All(results,x=>Assert.True(x.Value is "fetch_dispatch" or "/dispatches/{tracking_id}"));
+        }
+        finally { File.Delete(file); }
     }
 
     [Fact]
@@ -79,6 +109,8 @@ public sealed class CompletionTests
         Assert.Contains("model",await Values("api:dispatch:dto:DispatchRecord:"));
         Assert.Empty(await Values("api:missing:get:"));
         await c.LoadAsync("duplicate",CatalogTests.Fixture(),true,default);
+        Assert.DoesNotContain("fetch_dispatch",await Values("api:get:fetch"));
+        Assert.Contains("fetch_dispatch",await Values("api:dispatch:get:fetch"));
         Assert.Empty(await Values("api:get:fetch_dispatch:"));
         long version=c.Revision;
         await c.UnloadAsync("dispatch",default);
