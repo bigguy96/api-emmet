@@ -1,6 +1,6 @@
 # API Emmet
 
-[Visual Studio 2026 internal development foundation](extensions/visualstudio/README.md) · [Host verification](docs/visual-studio-foundation-report.md). The Visual Studio package provides session controls only.
+[Visual Studio 2026 internal MVP](extensions/visualstudio/README.md) · [User guide](docs/visual-studio-user-guide.md) · [Validation](docs/visual-studio-mvp-report.md). Load local specifications, inspect endpoints and schemas, and preview C# methods and DTOs before copying or inserting.
 
 [Visual Studio 2026 design](docs/visual-studio-architecture.md) · [13B implementation plan](docs/visual-studio-implementation-plan.md). Keep the VS Code and Visual Studio development archives separate.
 

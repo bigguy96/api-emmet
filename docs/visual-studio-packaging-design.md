@@ -1,5 +1,7 @@
 # Visual Studio VSIX design
 
+> Internal 0.2.0 produces artifacts/visualstudio/ApiEmmet.VisualStudio-mvp-win-x64.vsix. The [MVP report](visual-studio-mvp-report.md) records the verified instance, SHA-256 and limitations. Use the [build instructions](../extensions/visualstudio/README.md) for current commands.
+
 ## Prompt 13B.1 · Windows x64 foundation
 
 The actual development manifest uses [18.0,) for both Community and CoreEditor, restricting this experimental build to the intended 2026 API family or later. The compile references remain 17.14. The tested project uses UseCodebase, explicit VSIXSourceItem payloads and a single VsPackage asset. The probe alone includes a MEF asset. See [verification](../extensions/visualstudio/README.md).

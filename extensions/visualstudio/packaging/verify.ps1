@@ -17,6 +17,8 @@ try {
     $files=@{}
     foreach ($entry in $zip.Entries) {
         $name=$entry.FullName
+        if ($name -match 'EmmetProbe|/Fixtures/|/testhost|/launchSettings|/appsettings|/Microsoft\.VisualStudio\.Shell\.' -or
+            ($name -match '\.exe$' -and $name -notin @('backend/ApiEmmet.Server.exe','backend/createdump.exe'))) {throw "Development file $name"}
         if ($files.ContainsKey($name) -or $name -match '(^|/)\.\.?/|\\|%|:|(^|/)\.|\.pdb$|\.cs$|\.config$|\.pem$|\.pfx$') {throw "Unsafe entry $name"}
         if ($name -notmatch '^(extension\.vsixmanifest|ApiEmmet\.VisualStudio\.(dll|pkgdef)|\[Content_Types\]\.xml|manifest\.json|catalog\.json|backend/.+|ThirdPartyNotices/.+)$') {throw "Unexpected entry $name"}
         if ($name -match '^(backend|ThirdPartyNotices)/') {
@@ -48,7 +50,9 @@ try {
         foreach ($license in $library.Value) {if (!$files["ThirdPartyNotices/$license"]) {throw 'Missing notice'}}
     }
     $manifest=[xml](Read-ArchiveText 'extension.vsixmanifest')
-    if ($manifest.PackageManifest.Installation.InstallationTarget.ProductArchitecture -ne 'amd64' -or
+    if ($manifest.PackageManifest.Metadata.Identity.Version -ne '0.2.0' -or
+        $manifest.PackageManifest.Installation.InstallationTarget.Version -ne '[18.0,)' -or
+        $manifest.PackageManifest.Installation.InstallationTarget.ProductArchitecture -ne 'amd64' -or
         $manifest.PackageManifest.Metadata.Identity.Id -notlike 'ApiEmmet.VisualStudio.*') {throw 'Incorrect extension identity'}
     $pkgdef=Read-ArchiveText 'ApiEmmet.VisualStudio.pkgdef'
     if (!$pkgdef.Contains('$PackageFolder$\ApiEmmet.VisualStudio.dll') -or !$pkgdef.Contains('Menus.ctmenu') -or
@@ -57,7 +61,7 @@ try {
     if ($runtime.runtimeOptions.includedFrameworks.version -notlike '10.*') {throw 'Missing .NET 10 runtime'}
     $zip.Entries.Count
 } finally { $zip.Dispose() }
-$target=Join-Path $folder 'ApiEmmet.VisualStudio-dev-win-x64.vsix'
+$target=Join-Path $folder 'ApiEmmet.VisualStudio-mvp-win-x64.vsix'
 Copy-Item -LiteralPath $archive -Destination $target
 (Get-Item $target).Length
 (Get-FileHash $target).Hash

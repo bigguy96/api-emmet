@@ -1,0 +1,59 @@
+# API Emmet for Visual Studio 2026
+
+Internal x64 MVP, version 0.2.0. This package uses the classic Visual Studio SDK. Use a disposable development solution and the experimental instance only.
+
+## Build and deploy
+
+Use a Windows x64 machine with Visual Studio 2026 extension development tools, the Framework 4.7.2 developer pack, .NET 10 SDK support and Node 22.22 or later. In Developer PowerShell at the repository root, run the following with the experimental instance closed. Use an approved suffix reserved for this work. Deployment writes to that hive. The probe is unnecessary.
+
+~~~powershell
+node extensions/visualstudio/packaging/stage.mjs
+$project = 'extensions/visualstudio/src/ApiEmmet.VisualStudio/ApiEmmet.VisualStudio.csproj'
+msbuild $project /restore /p:DeployExtension=false
+dotnet test extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests
+pwsh -File extensions/visualstudio/packaging/verify.ps1
+$suffix = 'ApiEmmet13B'
+msbuild $project /p:DeployExtension=true /p:VSSDKTargetPlatformRegRootSuffix=$suffix
+& "$env:VSINSTALLDIR\Common7\IDE\devenv.exe" /RootSuffix $suffix /Log
+~~~
+
+Check each command for success before continuing. Restage after server or template changes. The [extension README](../extensions/visualstudio/README.md) describes the independent consumer build. The checked development VSIX is under artifacts/visualstudio. Avoid double-click installation, primary deployment and hive resets.
+
+## First session
+
+1. Open a saved local solution. In **Tools → API Emmet**, select **Enable API Emmet for Current Solution**. Check the solution path before accepting. **Backend Status** and **Show Output** show lifecycle events. Wait for Ready.
+2. Choose **Load Specification**. Select a local JSON, YAML or YML file. The picker selects a candidate for validation. Check the displayed path, type an alias and choose **Authorize and load** to allow parsing and explicit reloads. Use 1–64 ASCII letters, digits, dots, hyphens or underscores. The server also checks the alias. Use distinct names regardless of case.
+3. For a reproducible example, use tests/ApiEmmet.UnitTests/Fixtures/Compatibility/courier.json as dispatch and archive.yaml as tree. The same workflow supports ledger.yaml (Swagger 2). **List Loaded Specifications** shows the API version, counts, revision and reload state. Protocol v1 omits the OpenAPI dialect version.
+4. **Browse Endpoints** or **Inspect Endpoint** opens the same picker. Select an API, type part of a route or operation ID, optionally filter the method, then select a row. Inspect parameters, body, responses, security and diagnostic codes as plain text. Search uses the server's ranking. Filtered endpoint results stop at 200. Clear filters for full paging. **Browse Schemas** and **Inspect Schema** work similarly for names, properties, references and composition.
+
+## Choose the target and generate
+
+**Select Generation Profile** and **Select Template** share one settings dialog. Choose csharp-net10 for System.Text.Json or csharp-net472 for C# 7.3 and Newtonsoft.Json 13.0.4. Read the descriptor and choose a built-in entry, then **Use for session**. There is no project detection. A per-request profile overrides this default. An explicit abbreviation suffix takes precedence over the session entry. For short forms, confirm the entry in the request dialog. DTO rendering follows the chosen profile's built-in pack. No settings are persisted.
+
+Open a C# editor, put the caret within an abbreviation or select its exact text, then run **Expand Abbreviation** from Tools or the editor menu. **Preview Generated Code** uses the same review step. Assign a shortcut to **Tools.ExpandAbbreviation** in Tools → Options → Environment → Keyboard. Tab and Enter are unchanged.
+
+~~~text
+api:get:fetch_dispatch
+api:dispatch:get:fetch_dispatch:csharp-service
+api:dispatch:get:/dispatches/{tracking_id}:csharp-inline
+api:dispatch:dto:DispatchRecord:model
+api:dispatch:post:stage-dispatch:csharp-service:with-dtos
+~~~
+
+For a qualified method include the template. The four-field method form reserves its last field for the template. Resolve ambiguous IDs with the alias and exact route. Examples depend on the loaded catalog.
+
+Alternatively choose **Generate** from an inspected endpoint. Select **Include DTOs** with csharp-service to review a combined client. **Generate DTO** starts with a schema. **Generate Endpoint DTO Dependencies** starts with an endpoint and asks the server for all applicable models. For SampleApi operations offering multiple representations, explicitly select the application/json override when appropriate. A single supported security requirement uses the backend request callback. No credentials are entered. Multiple alternatives and transfers needing further choices require another workflow.
+
+## Review and insert
+
+Choose **Preview**. Read the generation details and check the profile, referenced types, namespaces and dependencies. Standalone fragments can require existing application types. Use combined generation to include models. Untrusted descriptions and generated source should be reviewed before use.
+
+Select a source from the file list and use **Copy source**. Copy each required companion separately. There is no automatic project modification, save, execution or dependency installation. Incomplete or multi-file previews disable insertion. For a single complete result, **Insert** replaces only the abbreviation or inserts at the original empty caret for browser commands. Undo once to restore the prior buffer. Close cancels pending work. Avoid moving the caret, changing selections, switching documents or modifying the buffer while reviewing. Use copy when no safe direct, writable C# target exists.
+
+## Recovery
+
+- **Reload Specifications** reloads the selected alias. An ordinary parse failure retains its last successful revision. If the editor replaced the file while saving, unload and select it again. **Unload Specification** removes the selected alias.
+- If a path fails, check for a local fixed drive, supported extension, UTF-8, an accessible file within 16 MiB or the advertised lower limit, and no reparse points or conflicting writes. UNC, links, remote sources and external references are unsupported.
+- If disconnected, timed out during mutation or uncertain about state, inspect Backend Status and use **Restart Backend**. Re-select sources and settings. Close the solution to revoke the session. A new solution requires fresh consent.
+- If a command is unavailable, check the session, loaded aliases, required capabilities and direct C# view. For generation failures inspect the endpoint or schema and choose supported settings. Large responses may exceed the transport bound.
+- Deferred features include completion, custom templates, project targeting, persistent exploration, advanced authentication and transfer options, batch disk output and public installation. See the [validation matrix](visual-studio-mvp-validation-matrix.md).

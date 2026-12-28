@@ -26,6 +26,8 @@
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../src/ApiEmmet.VisualStudio/Backend/*.cs" Link="Backend/%(Filename)%(Extension)" />
     <None Include="../../../../tests/ApiEmmet.UnitTests/Fixtures/protocol-v1.json" Link="Fixtures/protocol-v1.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../tests/ApiEmmet.UnitTests/Fixtures/Compatibility/*.yaml" Link="Fixtures/Compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../tests/ApiEmmet.UnitTests/Fixtures/SampleApi.openapi.json" Link="Fixtures/SampleApi.openapi.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../tests/ApiEmmet.UnitTests/Fixtures/Compatibility/courier.json" Link="Fixtures/Compatibility/courier.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

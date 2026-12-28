@@ -1,5 +1,7 @@
 # Prompt 13B · Incremental Visual Studio implementation
 
+> For milestones 5–10 see the [13B.2 report](visual-studio-mvp-report.md) and [matrix](visual-studio-mvp-validation-matrix.md). The modal MVP keeps choices in memory, uses explicit per-file grants and omits automatic restoration. Uninstall and clean-machine certification are still open.
+
 ## Prompt 13B.1 · Windows x64 foundation
 
 Milestones 1–4 are implemented for the local foundation. See the [13B.2 handoff](visual-studio-foundation-report.md) before adding catalog controls. Keep the remaining editor acceptance work separate.

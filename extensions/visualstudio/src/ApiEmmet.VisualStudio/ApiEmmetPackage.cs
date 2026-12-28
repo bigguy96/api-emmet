@@ -4,6 +4,8 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using ApiEmmet.VisualStudio.Backend;
 using Microsoft.VisualStudio;
+using Microsoft.VisualStudio.ComponentModelHost;
+using Microsoft.VisualStudio.TextManager.Interop;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Task = System.Threading.Tasks.Task;
@@ -21,16 +23,24 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
     private IVsOutputWindowPane? pane;
     private uint cookie;
     private int lines;
+    private bool busy;
+    private Editors editors=null!;
+    private IVsMonitorSelection monitor=null!;
 
     protected override async Task InitializeAsync(CancellationToken token, IProgress<ServiceProgressData> progress)
     {
         await JoinableTaskFactory.SwitchToMainThreadAsync(token);
-        if (await GetServiceAsync(typeof(SVsSolution)) is not IVsSolution host ||
+        if (await GetServiceAsync(typeof(SVsTextManager)) is not IVsTextManager manager ||
+            await GetServiceAsync(typeof(SComponentModel)) is not IComponentModel model ||
+            await GetServiceAsync(typeof(SVsShellMonitorSelection)) is not IVsMonitorSelection selection ||
+            await GetServiceAsync(typeof(SVsSolution)) is not IVsSolution host ||
             await GetServiceAsync(typeof(SVsOutputWindow)) is not IVsOutputWindow output ||
             await GetServiceAsync(typeof(IMenuCommandService)) is not OleMenuCommandService menu)
             throw new InvalidOperationException("Missing Visual Studio shell service.");
 
         token.ThrowIfCancellationRequested();
+        editors=new Editors(manager,model);
+        monitor=selection;
         var id = Group;
         ErrorHandler.ThrowOnFailure(output.CreatePane(ref id, "API Emmet", 1, 1));
         ErrorHandler.ThrowOnFailure(output.GetPane(ref id, out pane));
@@ -38,7 +48,7 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
         ErrorHandler.ThrowOnFailure(host.AdviseSolutionEvents(this, out cookie));
         session.Changed += Report;
         SyncContext();
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 18; i++)
         {
             int command = i;
             var item = new OleMenuCommand((s, e) => JoinableTaskFactory.RunAsync(() => ExecuteAsync(command))
@@ -46,11 +56,14 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
             item.BeforeQueryStatus += (s, e) =>
             {
                 ThreadHelper.ThrowIfNotOnUIThread();
+                if (command==14) item.Visible=editors.Active()!=null;
                 item.Enabled = command switch
                 {
                     0 => session.HasSolution && session.State == SessionState.Disabled,
                     2 => session.CanRestart,
-                    _ => true
+                    1 or 3 => true,
+                    _ => (command is not (14 or 15) || editors.Active()!=null) && !busy && session.Current is Catalog c && (command == 4 || c.Count > 0 || command is 12 or 13) &&
+                        (command < 12 || c.CanGenerate) && (command is not (10 or 11 or 16 or 17) || c.Supports("dtoGeneration"))
                 };
             };
             menu.AddCommand(item);
@@ -89,6 +102,29 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
         }
         try
         {
+            if (command >= 4 && !busy && session.Current is Catalog catalog)
+            {
+                busy=true;
+                try
+                {
+                    using var target=command>=8 && command is not (12 or 13)
+                        ? editors.Capture(command is 14 or 15,catalog) : null;
+                    if (command is 14 or 15 && target==null)
+                    {
+                        VsShellUtilities.ShowMessageBox(this,"Select one api: abbreviation in a direct C# view or place the caret inside it.",
+                            "API Emmet",OLEMSGICON.OLEMSGICON_INFO,OLEMSGBUTTON.OLEMSGBUTTON_OK,OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
+                        return;
+                    }
+                    target?.Watch(monitor);
+                    var window=new Workspace(JoinableTaskFactory,catalog,command,target);
+                    window.Open();
+                    if (window.Insertion is string code && (session.Current!=catalog || target?.Insert(code)!=true))
+                        VsShellUtilities.ShowMessageBox(this,"Editor context changed or read-only. No insertion. Preview again to copy.",
+                            "API Emmet",OLEMSGICON.OLEMSGICON_INFO,OLEMSGBUTTON.OLEMSGBUTTON_OK,OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
+                }
+                finally { busy=false; }
+                return;
+            }
             if (command == 0)
             {
                 var epoch = session.Epoch;

@@ -9,13 +9,25 @@ internal enum SessionState { Disabled, Authorized, Starting, Ready, Faulted, Sto
 internal enum SessionEvent { Authorized, Starting, Ready, Restarting, Revoked, Stopped, ForcedStop, Timeout, Incompatible, Failed, Disconnected }
 internal enum Permission { StartBackend, LocalSpecification, RemoteSpecification, CustomPacks, FileWrite }
 
-internal sealed class Session : IDisposable
+internal sealed partial class Session : IDisposable
 {
     private readonly object gate = new();
     private string? identity;
     private long epoch;
     private SessionState state;
     private OwnedProcess? owner;
+    private Catalog? catalog;
+    internal Catalog? Current { get { lock (gate) return catalog; } }
+    internal void Revoke()
+    {
+        lock (gate)
+        {
+            if (state == SessionState.Disposed) return;
+            Invalidate();
+            state = SessionState.Disabled;
+            Changed?.Invoke(SessionEvent.Revoked);
+        }
+    }
     private CancellationTokenSource lifetime = new();
     private Task transition = Task.CompletedTask;
     internal event Action<SessionEvent>? Changed;
@@ -72,17 +84,17 @@ internal sealed class Session : IDisposable
             if (state == SessionState.Ready) return Task.CompletedTask;
             if (state != SessionState.Authorized) throw new InvalidOperationException();
             state = SessionState.Starting;
-            var prior = transition;
             var generation = epoch;
             var token = lifetime.Token;
             Changed?.Invoke(SessionEvent.Starting);
-            transition = Task.Run(async () =>
+            // Queue native launch, inventory hashing and handshake behind any detached
+            // owner's shutdown. These operations must never run on the shell scheduler.
+            transition = transition.ContinueWith(previous =>
             {
-                try { await prior.ConfigureAwait(false); }
-                catch (Exception) { /* A previous epoch already reported its own failure. */ }
+                _ = previous.Exception;
                 token.ThrowIfCancellationRequested();
-                await ConnectAsync(generation,token).ConfigureAwait(false);
-            });
+                return ConnectAsync(generation,token);
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             return transition;
         }
     }
@@ -101,9 +113,12 @@ internal sealed class Session : IDisposable
                 deadline.Token.ThrowIfCancellationRequested();
                 if (generation != epoch) throw new OperationCanceledException();
                 owner = candidate;
+                catalog = new Catalog(candidate.Client, generation, token, candidate.Dispose);
                 state = SessionState.Ready;
-                _ = WatchAsync(candidate,generation);
+                var active = candidate;
                 candidate = null;
+                active.Client.Disconnected.Register(() => OnDisconnect(active,generation));
+                if (owner != active) throw new EndOfStreamException();
                 Changed?.Invoke(SessionEvent.Ready);
             }
         }
@@ -123,13 +138,17 @@ internal sealed class Session : IDisposable
         }
     }
 
-    private async Task WatchAsync(OwnedProcess process,long generation)
+    private void OnDisconnect(OwnedProcess process,long generation)
     {
-        await process.Client.WaitForDisconnectAsync().ConfigureAwait(false);
         lock (gate)
         {
             if (generation != epoch || process != owner) return;
             owner = null;
+            catalog = null;
+            ++epoch;
+            lifetime.Cancel();
+            lifetime.Dispose();
+            lifetime = new CancellationTokenSource();
             state = SessionState.Faulted;
             Changed?.Invoke(SessionEvent.Disconnected);
         }
@@ -153,6 +172,7 @@ internal sealed class Session : IDisposable
     private void Invalidate()
     {
         ++epoch;
+        catalog = null;
         lifetime.Cancel();
         lifetime.Dispose();
         lifetime = new CancellationTokenSource();
@@ -167,7 +187,16 @@ internal sealed class Session : IDisposable
         });
     }
 
-    internal Task WaitForIdleAsync() { lock (gate) return transition; }
+    // Only a snapshot of the transition, for a bounded headless shutdown check.
+    internal async Task WaitForIdleAsync()
+    {
+        Task observed;
+        lock (gate) observed = transition;
+        if (await Task.WhenAny(observed, Task.Delay(15000)).ConfigureAwait(false) != observed)
+            throw new TimeoutException();
+        if (observed.IsFaulted) throw observed.Exception!;
+        if (observed.IsCanceled) throw new OperationCanceledException();
+    }
 
     public void Dispose()
     {

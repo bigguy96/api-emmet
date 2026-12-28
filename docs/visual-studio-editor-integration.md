@@ -1,5 +1,7 @@
 # C# editor integration
 
+> The shipped MVP uses Editors and EditorTarget in EditorTarget.cs with EditorText in Backend. Document-frame changes, caret, selection, edits and closure cancel work. The modal preview owns focus, so focus loss alone cannot stand in for document change. Insertion rechecks the original direct visible C# view and exact immutable snapshot, then uses one undo transaction. See the [evidence matrix](visual-studio-mvp-validation-matrix.md).
+
 ## Safe default
 
 Use an explicit Expand Abbreviation command with a user-assignable shortcut. Obtain the active [text view](https://learn.microsoft.com/en-us/dotnet/api/microsoft.visualstudio.textmanager.interop.ivstextmanager.getactiveview?view=visualstudiosdk-2022) through the editor adapter. Accept a writable C# document, one caret and an unambiguous contiguous span. Skip projections, multiple selections, read-only regions and ambiguous mappings. Unsaved buffers work by identity, never by reopening a path.

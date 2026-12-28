@@ -30,17 +30,18 @@ internal sealed class RpcClient : IDisposable
     private readonly Stream input, output;
     private readonly SemaphoreSlim writer = new(1);
     private readonly ConcurrentDictionary<object, TaskCompletionSource<JToken>> pending = new();
-    private readonly TaskCompletionSource<bool> disconnected = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly CancellationTokenSource disconnected = new();
     private long sequence;
     private int closed, limit = DefaultLimit;
     internal int Pending => pending.Count;
-    internal Task WaitForDisconnectAsync() => disconnected.Task;
+    internal CancellationToken Disconnected => disconnected.Token;
     internal JObject? Capabilities { get; private set; }
 
     internal RpcClient(Stream input, Stream output)
     {
         this.input = new BufferedStream(input, 8192);
         this.output = output;
+        // The single reader owns disconnect notification and closes both streams in finally.
         _ = Task.Run(ReadLoopAsync);
     }
 
@@ -197,7 +198,7 @@ internal sealed class RpcClient : IDisposable
         if (Interlocked.Exchange(ref closed, 1) != 0) return;
         foreach (var key in pending.Keys)
             if (pending.TryRemove(key, out var call)) call.TrySetException(new EndOfStreamException());
-        disconnected.TrySetResult(true);
+        disconnected.Cancel();
         input.Dispose();
         output.Dispose();
     }

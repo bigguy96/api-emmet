@@ -1,5 +1,7 @@
 # Test strategy and Prompt 13C validation plan
 
+> The [MVP matrix](visual-studio-mvp-validation-matrix.md) distinguishes real shell checks, controlled transports and headless process tests. After GenerationTests run pwsh -File extensions/visualstudio/tests/verify-consumers.ps1 for isolated compilation. This script does not launch the generated programs.
+
 ## Prompt 13B gates
 
 | Environment | Coverage | Required evidence |

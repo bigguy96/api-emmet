@@ -1,5 +1,7 @@
 # Visual Studio 2026 foundation · Prompt 13B.1
 
+> Historical evidence for 13B.1. The [MVP report](visual-studio-mvp-report.md) supersedes the feature inventory and warning disposition for version 0.2.0.
+
 ## Executive summary
 
 **CONDITIONAL GO for 13B.2 local specification management.** Visual Studio loaded the classic Framework adapter in a dedicated experimental hive. The four commands, deny-by-default activation, managed handshake, restart, independent process ownership and forced host exit were exercised. The public surface cannot load a spec, generate code or write files. EmmetProbe is a separate development experiment. The package is unsigned and intended for internal development only.

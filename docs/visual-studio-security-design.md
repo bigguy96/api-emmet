@@ -1,5 +1,7 @@
 # Configuration, target selection and trust
 
+> The 13B.2 implementation stores no project or solution preferences. The picker pins a candidate before explicit confirmation. Reload rechecks fixed drive, path, each reparse attribute, file identity and size. Server external reference loading stays off. See [residual risks](visual-studio-mvp-report.md).
+
 ## Prompt 13B.1 · Windows x64 foundation
 
 The implemented surface requires a named solution and an explicit default-No confirmation for the local child. Context changes revoke authorization. No project settings, executable overrides, specification paths, remote loads, templates or generated writes are exposed. File hashes are embedded in the adapter and checked from its assembly directory. There is no user-configurable development bypass. No IDE-wide trust signal was verified. See [limitations](visual-studio-foundation-report.md).

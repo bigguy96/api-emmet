@@ -1,5 +1,7 @@
 # Backend lifecycle
 
+> In 0.2.0 Session owns one Catalog per handshake. A new epoch discards aliases, file grants, defaults and pending reads. An uncertain mutation retires its owner. Restart requires explicit reselection because v1 records file paths. See [MVP evidence](visual-studio-mvp-report.md).
+
 ## Prompt 13B.1 · Windows x64 foundation
 
 [Session](../extensions/visualstudio/src/ApiEmmet.VisualStudio/Backend/Session.cs) invalidates the epoch on context changes and restart. The child is associated atomically through PROC_THREAD_ATTRIBUTE_JOB_LIST during CreateProcessW, replacing the earlier suspended-process proposal. A separate handle list limits inheritance. Terminating the disposable experimental host stopped its child. See [transport details](visual-studio-rpc-client.md).

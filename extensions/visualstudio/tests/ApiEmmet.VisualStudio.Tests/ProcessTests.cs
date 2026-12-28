@@ -166,6 +166,10 @@ public sealed class ProcessTests
                 { WorkingDirectory=root.FullName, UseShellExecute=false, CreateNoWindow=true });
             Assert.True(junction.WaitForExit(15000));
             Assert.Equal(0,junction.ExitCode);
+            var fixture=Path.Combine(target.FullName,"linked.json");
+            File.Copy(CatalogTests.Fixture(),fixture);
+            try { Assert.Throws<InvalidDataException>(()=>LocalFile.Open(Path.Combine(link,"linked.json"),100000,null)); }
+            finally { File.Delete(fixture); }
             using var inventory = typeof(Installation).Assembly.GetManifestResourceStream("BackendInventory")!;
             Assert.Throws<InvalidDataException>(()=>Installation.Verify(root.FullName,inventory,default));
         }

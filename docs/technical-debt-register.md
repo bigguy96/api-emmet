@@ -26,3 +26,9 @@ The project graph flows from CLI and Server to Core. The server owns the in-memo
 | TD8 | Longer-term validation | The suite exercises concurrent responses, timeouts, stale editors and short working-set samples. It does not establish long-run leak freedom, native .NET Framework 4.7.2 runtime parity or complete UI compatibility. | Add scheduled soak runs, dedicated 4.7.2 runtime coverage and manual IntelliSense, keyboard and accessibility checks. |
 
 No new abstraction or Visual Studio project was added as a result of this review.
+
+## Visual Studio MVP · 13B.2
+
+- Before broader editor integration, complete the [remaining live checks](visual-studio-mvp-validation-matrix.md) including unsaved buffers, multiselection, projection hosts and interrupted requests. Preserve the modal single-edit policy until these pass.
+- Revisit same-user installation mutation, signed distribution, uninstall and clean account validation in 13C. Consider handle-based source grants in a future protocol revision.
+- Evaluate search beyond 200 ranked matches, theme/accessibility, localized diagnostics and performance percentiles before parity. Retain explicit profile selection and JSON override until the richer option UI exists.

@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Add the internal Visual Studio 2026 MVP with per-file grants, catalog browsing, explicit C# profiles, built-in templates, read-only previews, DTOs and guarded single-transaction insertion. Restart clears local grants.
+
 - Add the Visual Studio 2026 Windows x64 development foundation with explicit solution authorization, a local job-contained backend, bounded v1 client, four shell commands and an isolated editor probe.
 
 - Document the proposed Visual Studio 2026 adapter and add shared JSON-RPC v1 contract fixtures for .NET and TypeScript. No production extension or protocol version change.
