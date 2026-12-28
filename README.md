@@ -1,6 +1,8 @@
 # API Emmet
 
-[Visual Studio 2026 design](docs/visual-studio-architecture.md) · [13B implementation plan](docs/visual-studio-implementation-plan.md). The available VSIX is for VS Code only.
+[Visual Studio 2026 internal development foundation](extensions/visualstudio/README.md) · [Host verification](docs/visual-studio-foundation-report.md). The Visual Studio package provides session controls only.
+
+[Visual Studio 2026 design](docs/visual-studio-architecture.md) · [13B implementation plan](docs/visual-studio-implementation-plan.md). Keep the VS Code and Visual Studio development archives separate.
 
 [December 2026 platform validation](docs/comprehensive-validation-report.md) · [Compatibility](docs/api-compatibility-report.md) · [Visual Studio readiness](docs/visual-studio-readiness-assessment.md)
 

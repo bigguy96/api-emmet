@@ -1,5 +1,11 @@
 # Feasibility report · 2026-12-27
 
+## Prompt 13B.1 · Windows x64 foundation
+
+The [foundation report](visual-studio-foundation-report.md) records actual experimental package loading, C# broker and buffer behavior, local handshake, process isolation and remaining manual checks. The unavailable-host statements below describe the earlier machine state.
+
+The original 13A assessment follows.
+
 ## Conducted on Windows x64
 
 | Objective | Experiment | Observation and implication |

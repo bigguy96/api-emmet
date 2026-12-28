@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Add the Visual Studio 2026 Windows x64 development foundation with explicit solution authorization, a local job-contained backend, bounded v1 client, four shell commands and an isolated editor probe.
+
 - Document the proposed Visual Studio 2026 adapter and add shared JSON-RPC v1 contract fixtures for .NET and TypeScript. No production extension or protocol version change.
 
 ### Platform stabilization, December 27, 2026

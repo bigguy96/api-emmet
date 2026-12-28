@@ -1,5 +1,11 @@
 # Prompt 13B · Incremental Visual Studio implementation
 
+## Prompt 13B.1 · Windows x64 foundation
+
+Milestones 1–4 are implemented for the local foundation. See the [13B.2 handoff](visual-studio-foundation-report.md) before adding catalog controls. Keep the remaining editor acceptance work separate.
+
+The original 13A assessment follows.
+
 **Entry decision — CONDITIONAL GO.** Begin with isolated host verification and the headless contract. Plan paths relative to [the proposed adapter](visual-studio-architecture.md#proposed-repository-layout). Each milestone ends with an automated or explicitly identified host check and an updated evidence log. Complexity is relative. S is a localized task, M spans several components, L involves concurrency, host composition or trust.
 
 ## MVP · local, explicit and reviewable

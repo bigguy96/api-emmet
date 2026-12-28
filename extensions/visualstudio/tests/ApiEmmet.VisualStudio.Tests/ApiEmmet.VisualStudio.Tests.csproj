@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+  <Import Project="../../../../artifacts/visualstudio/Stage.props" Condition="Exists('../../../../artifacts/visualstudio/Stage.props')" />
+  <ItemGroup Condition="'$(Stage)'!=''">
+    <EmbeddedResource Include="$(Stage)backend.sha256" LogicalName="BackendInventory" />
+    <BackendFile Include="$(Stage)backend\**\*" />
+  </ItemGroup>
+  <Target Name="CopyBackend" AfterTargets="Build">
+    <Copy SourceFiles="@(BackendFile)" DestinationFiles="@(BackendFile->'$(TargetDir)backend\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="RequireStage" BeforeTargets="Build" Condition="'$(Stage)'==''">
+    <Error Text="Run node extensions/visualstudio/packaging/stage.mjs before testing." />
+  </Target>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../src/ApiEmmet.VisualStudio/Backend/*.cs" Link="Backend/%(Filename)%(Extension)" />
+    <None Include="../../../../tests/ApiEmmet.UnitTests/Fixtures/protocol-v1.json" Link="Fixtures/protocol-v1.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../tests/ApiEmmet.UnitTests/Fixtures/Compatibility/courier.json" Link="Fixtures/Compatibility/courier.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

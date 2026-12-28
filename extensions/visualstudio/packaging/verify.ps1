@@ -1,0 +1,63 @@
+param([string]$Configuration='Debug')
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$root=(Resolve-Path "$PSScriptRoot\..\..\..").Path
+$folder=Join-Path $root 'artifacts\visualstudio'
+$project=Join-Path $PSScriptRoot "..\src\ApiEmmet.VisualStudio\bin\$Configuration"
+$archive=(Resolve-Path "$project\ApiEmmet.VisualStudio.vsix").Path
+$stageName=([xml](Get-Content -Raw "$folder\Stage.props")).Project.PropertyGroup.Stage.Replace('$(MSBuildThisFileDirectory)','').TrimEnd('\')
+if ($stageName -notmatch '^stage-[a-zA-Z0-9]+$') {throw 'Invalid stage'}
+$stage=Join-Path $folder $stageName
+$zip=[IO.Compression.ZipFile]::OpenRead($archive)
+function Read-ArchiveText([string]$name) {
+    $reader=[IO.StreamReader]::new($zip.GetEntry($name).Open())
+    try {return $reader.ReadToEnd()} finally {$reader.Dispose()}
+}
+try {
+    $files=@{}
+    foreach ($entry in $zip.Entries) {
+        $name=$entry.FullName
+        if ($files.ContainsKey($name) -or $name -match '(^|/)\.\.?/|\\|%|:|(^|/)\.|\.pdb$|\.cs$|\.config$|\.pem$|\.pfx$') {throw "Unsafe entry $name"}
+        if ($name -notmatch '^(extension\.vsixmanifest|ApiEmmet\.VisualStudio\.(dll|pkgdef)|\[Content_Types\]\.xml|manifest\.json|catalog\.json|backend/.+|ThirdPartyNotices/.+)$') {throw "Unexpected entry $name"}
+        if ($name -match '^(backend|ThirdPartyNotices)/') {
+            $source=Join-Path $stage $name
+            $stream=$entry.Open()
+            try { $digest=(Get-FileHash -InputStream $stream).Hash } finally {$stream.Dispose()}
+            if ($digest -ne (Get-FileHash -LiteralPath $source).Hash) {throw "Changed entry $name"}
+        }
+        if ($name -match '\.(json|sbn|txt|xml|pkgdef|vsixmanifest)$' -and
+            (Read-ArchiveText $name) -match '-----BEGIN .*PRIVATE KEY-----|github_pat_\w{50}|C:\\Users\\|SYNTHETIC_COURIER_SECRET') {throw "Unexpected sensitive text in $name"}
+        $files[$name]=$true
+    }
+    foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File) {
+        $key=$file.FullName.Substring($stage.Length+1).Replace('\','/')
+        if ($key -ne 'backend.sha256' -and !$files[$key]) {throw "Missing $key"}
+    }
+    foreach ($key in 'backend/ApiEmmet.Server.exe','backend/coreclr.dll','backend/ApiEmmet.Server.deps.json',
+        'backend/ApiEmmet.Server.runtimeconfig.json','ApiEmmet.VisualStudio.dll','ThirdPartyNotices/index.json') {
+        if (!$files[$key]) {throw "Missing $key"}
+    }
+    foreach ($pack in 'CSharp','CSharp472') {
+        foreach ($file in Get-ChildItem "$root\src\ApiEmmet.Core\Templates\$pack" -Recurse -File) {
+            $key='backend/Templates/'+$file.FullName.Substring("$root\src\ApiEmmet.Core\Templates\".Length).Replace('\','/')
+            if (!$files[$key]) {throw "Missing template $key"}
+        }
+    }
+    $notices=Read-ArchiveText 'ThirdPartyNotices/index.json' | ConvertFrom-Json
+    foreach ($library in $notices.PSObject.Properties) {
+        foreach ($license in $library.Value) {if (!$files["ThirdPartyNotices/$license"]) {throw 'Missing notice'}}
+    }
+    $manifest=[xml](Read-ArchiveText 'extension.vsixmanifest')
+    if ($manifest.PackageManifest.Installation.InstallationTarget.ProductArchitecture -ne 'amd64' -or
+        $manifest.PackageManifest.Metadata.Identity.Id -notlike 'ApiEmmet.VisualStudio.*') {throw 'Incorrect extension identity'}
+    $pkgdef=Read-ArchiveText 'ApiEmmet.VisualStudio.pkgdef'
+    if (!$pkgdef.Contains('$PackageFolder$\ApiEmmet.VisualStudio.dll') -or !$pkgdef.Contains('Menus.ctmenu') -or
+        !$pkgdef.Contains('AllowsBackgroundLoad')) {throw 'Invalid registration'}
+    $runtime=Read-ArchiveText 'backend/ApiEmmet.Server.runtimeconfig.json' | ConvertFrom-Json
+    if ($runtime.runtimeOptions.includedFrameworks.version -notlike '10.*') {throw 'Missing .NET 10 runtime'}
+    $zip.Entries.Count
+} finally { $zip.Dispose() }
+$target=Join-Path $folder 'ApiEmmet.VisualStudio-dev-win-x64.vsix'
+Copy-Item -LiteralPath $archive -Destination $target
+(Get-Item $target).Length
+(Get-FileHash $target).Hash

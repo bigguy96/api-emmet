@@ -1,5 +1,11 @@
 # Configuration, target selection and trust
 
+## Prompt 13B.1 · Windows x64 foundation
+
+The implemented surface requires a named solution and an explicit default-No confirmation for the local child. Context changes revoke authorization. No project settings, executable overrides, specification paths, remote loads, templates or generated writes are exposed. File hashes are embedded in the adapter and checked from its assembly directory. There is no user-configurable development bypass. No IDE-wide trust signal was verified. See [limitations](visual-studio-foundation-report.md).
+
+The original 13A assessment follows.
+
 ## Configuration proposal
 
 After authorization merge per invocation → explicit project override → solution preferences → user Tools/Options → safe defaults. Security policy and hard limits override every layer. For MVP keep project and solution preferences in private per-user storage keyed to canonical solution and project identity. Allow later import of reviewed relative-path alias hints only. Do not deserialize arbitrary types or read .vscode/settings.json as instructions. A portable file would couple different trust, path and migration semantics. Reuse protocol options and defer a shared file until concrete cross-editor demand.

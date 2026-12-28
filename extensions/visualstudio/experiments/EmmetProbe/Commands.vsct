@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable">
+  <Extern href="stdidcmd.h"/>
+  <Extern href="vsshlids.h"/>
+  <Commands package="pkg">
+    <Menus>
+      <Menu guid="cmd" id="sub" priority="0x600" type="Menu">
+        <Parent guid="cmd" id="root"/>
+        <Strings><ButtonText>EmmetProbe</ButtonText></Strings>
+      </Menu>
+    </Menus>
+    <Groups>
+      <Group guid="cmd" id="root" priority="0x900"><Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS"/></Group>
+      <Group guid="cmd" id="items" priority="0x100"><Parent guid="cmd" id="sub"/></Group>
+    </Groups>
+    <Buttons>
+      <Button guid="cmd" id="item0" priority="0x100" type="Button">
+        <Parent guid="cmd" id="items"/>
+        <Strings><ButtonText>Run Emmet Probe</ButtonText><CommandName>EmmetProbe.Action0</CommandName></Strings>
+      </Button>
+      <Button guid="cmd" id="item1" priority="0x101" type="Button">
+        <Parent guid="cmd" id="items"/>
+        <Strings><ButtonText>Replace api:demo</ButtonText><CommandName>EmmetProbe.Action1</CommandName></Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+  <Symbols>
+    <GuidSymbol name="pkg" value="{446EB850-FB61-427C-B54D-205909F27AEB}"/>
+    <GuidSymbol name="cmd" value="{0E2BD9B6-2067-42E8-B8D4-F9BEA772FB87}">
+      <IDSymbol name="root" value="0x1100"/>
+      <IDSymbol name="sub" value="0x1101"/>
+      <IDSymbol name="items" value="0x1102"/>
+      <IDSymbol name="item0" value="0x100"/>
+      <IDSymbol name="item1" value="0x101"/>
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

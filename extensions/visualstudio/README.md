@@ -1,0 +1,16 @@
+# API Emmet for Visual Studio · foundation
+
+Internal Windows x64 development package. The four Tools → API Emmet commands manage an explicitly enabled local session. There is no production completion, expansion, specification loader or file writer here. EmmetProbe is a separate experimental package.
+
+Use Visual Studio 2026 with the extension workload, Framework 4.7.2 developer references, desktop MSBuild, .NET SDK with .NET 10 targeting support and Node 22.22+ for staging. Build from the repository root in Developer PowerShell. Restore requires NuGet access or a populated cache. Staging uses a new ignored directory each time. Restage after backend or template changes.
+
+~~~powershell
+node extensions/visualstudio/packaging/stage.mjs
+msbuild extensions/visualstudio/src/ApiEmmet.VisualStudio/ApiEmmet.VisualStudio.csproj /restore /p:DeployExtension=false
+dotnet test extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests
+pwsh -File extensions/visualstudio/packaging/verify.ps1
+~~~
+
+The verifier copies the checked archive to artifacts/visualstudio/ApiEmmet.VisualStudio-dev-win-x64.vsix. This is separate from the VS Code artifact. The shell project uses VSSDK and the headless test project links the same backend sources. Neither is included in ApiEmmet.sln. Run tests on Windows x64. For a fresh stage with a changed runtime inventory, clean the test output directory first.
+
+See [isolated deployment and test steps](../../docs/visual-studio-manual-test-checklist.md), [results](../../docs/visual-studio-foundation-report.md), [client details](../../docs/visual-studio-rpc-client.md) and [security policy](../../docs/visual-studio-security-design.md).

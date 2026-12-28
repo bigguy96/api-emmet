@@ -1,5 +1,11 @@
 # Backend lifecycle
 
+## Prompt 13B.1 · Windows x64 foundation
+
+[Session](../extensions/visualstudio/src/ApiEmmet.VisualStudio/Backend/Session.cs) invalidates the epoch on context changes and restart. The child is associated atomically through PROC_THREAD_ATTRIBUTE_JOB_LIST during CreateProcessW, replacing the earlier suspended-process proposal. A separate handle list limits inheritance. Terminating the disposable experimental host stopped its child. See [transport details](visual-studio-rpc-client.md).
+
+The original 13A assessment follows.
+
 ## Proposed ownership
 
 One owner per devenv process, at most one child per active solution epoch. A new solution receives a new epoch even at the same path. Loose documents require an explicit temporary session with separate consent. Do not share catalogs across instances. A persistent instance-wide catalog risks cross-solution disclosure. Per-command startup discards indexes and adds hundreds of milliseconds.

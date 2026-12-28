@@ -1,5 +1,11 @@
 # Development setup · 2026-12-27
 
+## Prompt 13B.1 · Windows x64 foundation
+
+Visual Studio Community 2026 18.13.2 now supplies VSSDK and desktop MSBuild. The 17.14 SDK package baseline and Framework 4.7.2 build were verified in that host. See [current inventory](visual-studio-foundation-report.md) and [build commands](../extensions/visualstudio/README.md).
+
+The original 13A assessment follows.
+
 ## Observed on this Windows x64 machine
 
 The standard Program Files Visual Studio and Installer locations, vswhere, ProgramData instance registry, uninstall records, LocalAppData profiles and PATH showed no Visual Studio Community, Professional, Enterprise or Build Tools installation. No experimental profile, devenv, standalone MSBuild, VSIXInstaller, VSSDK workload or cached VS SDK packages were detected. A nonstandard isolated installation cannot be excluded.

@@ -1,5 +1,7 @@
 # 003 · Own one solution session
 
+**13B.1 refinement** — Windows job-list creation associated the process before execution in Visual Studio 18.13.2. Use that atomic association instead of a separate suspended launch and assignment. Forced disposable host exit ended the child. See the [foundation report](../visual-studio-foundation-report.md).
+
 **Status** — Proposed for 13B pending host validation.
 
 **Context and requirements** — Several IDE instances can edit unrelated solutions. Each needs responsive queries and private catalog state.

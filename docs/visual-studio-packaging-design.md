@@ -1,5 +1,11 @@
 # Visual Studio VSIX design
 
+## Prompt 13B.1 · Windows x64 foundation
+
+The actual development manifest uses [18.0,) for both Community and CoreEditor, restricting this experimental build to the intended 2026 API family or later. The compile references remain 17.14. The tested project uses UseCodebase, explicit VSIXSourceItem payloads and a single VsPackage asset. The probe alone includes a MEF asset. See [verification](../extensions/visualstudio/README.md).
+
+The original 13A assessment follows.
+
 ## Target and compatibility
 
 Use a classic C# VSIX project with source.extension.vsixmanifest, VSCT, generated pkgdef and assets Microsoft.VisualStudio.VsPackage and Microsoft.VisualStudio.MefComponent referencing the adapter output. Validate registration of both assets in one assembly. Use [VSIX schema 2.0](https://learn.microsoft.com/en-us/visualstudio/extensibility/vsix-extension-schema-2-0-reference?view=visualstudio) and the [SDK baseline](visual-studio-development-setup.md). The installation fragment below is a proposal, not a built manifest.

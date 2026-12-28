@@ -1,5 +1,11 @@
 # API Emmet for Visual Studio 2026
 
+## Prompt 13B.1 · Windows x64 foundation
+
+The [internal adapter](../extensions/visualstudio/README.md) now implements the four session commands, authorization and process boundary. MEF is isolated in EmmetProbe. All other commands and output paths below remain design targets.
+
+The original 13A assessment follows.
+
 **Design, not a shipped extension.** [Research](visual-studio-extensibility-comparison.md) and [setup](visual-studio-development-setup.md) support a thin Windows x64 VSSDK adapter. [Experiments](visual-studio-feasibility-report.md) distinguish transport results from host assumptions. Start with the [implementation plan](visual-studio-implementation-plan.md).
 
 ## Ownership

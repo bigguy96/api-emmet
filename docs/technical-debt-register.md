@@ -1,5 +1,9 @@
 # Technical debt register · 2026-12-27
 
+## 13B.1 follow-up
+
+The [managed adapter](visual-studio-rpc-client.md) now replays TD1 fixtures and limits received frames to 16 MiB for TD2. Remaining work includes response memory profiling, VSTHRD003 review of thread-independent tasks, policy revocation integration, native commit and keyboard checks, and installed-package servicing.
+
 ## 13A follow-up
 
 TD1 is partially addressed by the [shared v1 fixture](json-rpc-protocol.md#shared-v1-contract-cases). Add a Visual Studio harness in 13B. TD2 now has a [proposed receive budget](visual-studio-backend-lifecycle.md), pending implementation and large-output checks. TD7 still needs evidence from actual project hierarchies. Other entries remain open.
