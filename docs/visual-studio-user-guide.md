@@ -1,6 +1,6 @@
 # API Emmet for Visual Studio 2026
 
-Internal x64 development build, version 0.4.0. This package uses the classic Visual Studio SDK. Use a disposable development solution and the experimental instance only.
+Internal x64 development build, version 0.5.0. This package uses the classic Visual Studio SDK. Use a disposable development solution and the experimental instance only.
 
 ## Build and deploy
 
@@ -9,7 +9,7 @@ Use a Windows x64 machine with Visual Studio 2026 extension development tools, t
 ~~~powershell
 node extensions/visualstudio/packaging/stage.mjs
 $project = 'extensions/visualstudio/src/ApiEmmet.VisualStudio/ApiEmmet.VisualStudio.csproj'
-msbuild $project /restore /p:DeployExtension=false
+msbuild $project /restore /t:Rebuild /p:DeployExtension=false
 dotnet test extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests
 pwsh -File extensions/visualstudio/packaging/verify.ps1
 $suffix = 'ApiEmmet13B'
@@ -25,6 +25,18 @@ Check each command for success before continuing. Restage after server or templa
 2. Choose **Load Specification**. Select a local JSON, YAML or YML file. The picker selects a candidate for validation. Check the displayed path, type an alias and choose **Authorize and load** to allow parsing and explicit reloads. Use 1–64 ASCII letters, digits, dots, hyphens or underscores. The server also checks the alias. Use distinct names regardless of case.
 3. For a reproducible example, use tests/ApiEmmet.UnitTests/Fixtures/Compatibility/courier.json as dispatch and archive.yaml as tree. The same workflow supports ledger.yaml (Swagger 2). **List Loaded Specifications** shows the API version, counts, revision and reload state. Protocol v1 omits the OpenAPI dialect version.
 4. **Browse Endpoints** or **Inspect Endpoint** opens the same picker. Select an API, type part of a route or operation ID, optionally filter the method, then select a row. Inspect parameters, body, responses, security and diagnostic codes as plain text. Search uses the server's ranking. Filtered endpoint results stop at 200. Clear filters for full paging. **Browse Schemas** and **Inspect Schema** work similarly for names, properties, references and composition.
+
+## Authorize an HTTPS specification
+
+Choose **Load HTTPS Specification**. The first use asks to restart the backend with HTTPS support. This clears loaded sources, template grants and settings. Enter a unique alias and an absolute HTTPS URL without credentials, query or fragment. Choose **Review destination**, check the normalized address and approve one request. Reload requires fresh approval. Declining makes no request. Ordinary restart restores local-only policy.
+
+Choose only trusted destinations. Addresses can resolve to local or private networks. Redirects, automatic synchronization, authenticated retrieval and external references are unsupported. A rejected certificate requires a correctly trusted endpoint. Do not disable verification. A failed reload normally leaves the last valid catalog entry intact.
+
+## Customize generation
+
+1. Choose **Scaffold Template Pack** to create a starter. Supply an ID, display name, profile and mode. Complete pack is the default. DTO and enum support are grouped. Inspect the file list and source in **Preview scaffold**. Enter an existing empty absolute folder, choose **Review folder** and check every path before **Authorize and create**. The complete source tree is necessary even for restricted modes. Creation grants no template access.
+2. In **Manage Template Packs**, inspect built-ins or choose **Select manifest** and select manifest.json in a dedicated local directory. Only template files and the manifest belong there. Choose **Authorize and validate** to allow reading that root. Review the manifest, dependencies and compatibility before **Load or reload**. Use this same sequence after edits. A replaced root requires unloading and fresh approval.
+3. One pack applies at a time. Select a compatible profile and entry for the request. Unsupported operations require another template, profile or pack. **Unload / built-ins** restores the profile templates. A template can generate undesirable source even if valid. Never run unreviewed output.
 
 ## Complete an abbreviation
 
@@ -79,10 +91,18 @@ Choose **Preview**. Read the generation details and check the profile, reference
 
 Select a source from the file list and use **Copy source**. Copy each required companion separately. There is no automatic project modification, save, execution or dependency installation. Incomplete or multi-file previews disable insertion. For a single complete result, **Insert** replaces only the abbreviation or inserts at the original empty caret for browser commands. Undo once to restore the prior buffer. Close cancels pending work. Avoid moving the caret, changing selections, switching documents or modifying the buffer while reviewing. Use copy when no safe direct, writable C# target exists.
 
+## Batch generation and reviewed files
+
+In **Browse Schemas**, choose one alias. Search or page through results and choose **Add / remove** for each schema to include, up to 64. Switching aliases clears the selection. **Generate selected** resolves dependencies together. **Generate all** includes supported inline payloads. Inspect unsupported diagnostics. Browse Endpoints also supports search by route and filtering by HTTP method.
+
+For complete DTO or combined output, inspect the proposed sources. Enter an existing absolute local directory in **Existing output folder**. Choose **Review folder** and check the full plan. Any conflict blocks the whole action. Choose another folder to avoid overwriting existing files. **Authorize and create** applies only to this plan. Use Back to reconfigure. Loose method fragments remain editor or clipboard output.
+
+Close requests cancellation at a file boundary. Check the report carefully because already-created files remain. Never assume rollback. Verify SDK compile inclusion, especially when default items are disabled. For traditional or excluded files use **Add → Existing Item** and verify Build Action is Compile. No project edits or builds are automatic. See [filesystem safety and recovery](visual-studio-filesystem-safety.md).
+
 ## Recovery
 
 - **Reload Specifications** reloads the selected alias. An ordinary parse failure retains its last successful revision. If the editor replaced the file while saving, unload and select it again. **Unload Specification** removes the selected alias.
-- If a path fails, check for a local fixed drive, supported extension, UTF-8, an accessible file within 16 MiB or the advertised lower limit, and no reparse points or conflicting writes. UNC, links, remote sources and external references are unsupported.
+- If a path fails, check for a local fixed drive, supported extension, UTF-8, an accessible file within 16 MiB or the advertised lower limit, and no reparse points or conflicting writes. UNC, links and external references are unsupported.
 - If disconnected, timed out during mutation or uncertain about state, inspect Backend Status and use **Restart Backend**. Re-select sources and settings. Close the solution to revoke the session. A new solution requires fresh consent.
 - If a command is unavailable, check the session, loaded aliases, required capabilities and direct C# view. For generation failures inspect the endpoint or schema and choose supported settings. Large responses may exceed the transport bound.
-- Deferred features include direct and Tab generation, custom pack management, persistent exploration, OAuth login, batch writes and public installation. See the [generation matrix](visual-studio-intelligent-generation-validation-matrix.md).
+- Deferred features include direct and Tab generation, persistent exploration, OAuth login, automatic project inclusion, overwrites and public installation. See the [advanced validation matrix](visual-studio-advanced-customization-validation-matrix.md).

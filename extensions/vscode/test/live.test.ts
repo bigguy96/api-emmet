@@ -148,8 +148,11 @@ test('real SampleApi, the CLI, and the VS Code session agree on all 27 operation
 
 const remote = process.env.API_EMMET_TEST_REMOTE_URL;
 test('a real HTTPS specification is downloaded only with approval', { skip: !remote }, async t => {
+  const fixture = process.env.API_EMMET_FIXTURE_PORT;
+  const path = fixture && remote === `https://127.0.0.1:${fixture}/spec`
+    ? join(repository, 'extensions/visualstudio/tests/HttpsFixture/bin/Debug/net10.0/HttpsFixture.dll') : serverDll;
   const session = new ApiSession({
-    cwd: repository, trusted: () => true, backendPath: () => serverDll, timeoutMs: () => timeoutMs, log,
+    cwd: repository, trusted: () => true, backendPath: () => path, timeoutMs: () => timeoutMs, log,
     localSpecs: () => [], changed: () => {}
   });
   t.after(() => session.dispose());

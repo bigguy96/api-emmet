@@ -93,12 +93,18 @@ public static class TemplatePacks
         return pack;
     }
 
-    public static async Task<Dictionary<string, string>> ScaffoldAsync(string id, string? profile = null, CancellationToken token = default)
+    public static async Task<Dictionary<string, string>> ScaffoldAsync(string id, string? profile = null, CancellationToken token = default,
+        string? displayName = null, string? mode = null)
     {
         if (!ValidId(id) || GenerationProfiles.All.Any(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException("Choose a new pack ID of up to 64 ASCII letters, numbers, underscores or hyphens.");
         var pack = await SelectAsync(new(profile), "service", token);
-        return new(pack.Sources) { ["manifest.json"] = JsonSerializer.Serialize(pack.Manifest with { Id = id, DisplayName = id }, Json) };
+        if (displayName != null && (string.IsNullOrWhiteSpace(displayName) || displayName.Length > 100 || displayName.Any(char.IsControl)))
+            throw new ArgumentException("Choose a short display name.");
+        if (mode != null && !pack.Manifest.Modes.Contains(mode)) throw new ArgumentException("Unsupported scaffold mode.");
+        var modes = mode switch { null => pack.Manifest.Modes, "dto" or "enum" => ["dto", "enum"], _ => [mode] };
+        return new(pack.Sources) { ["manifest.json"] = JsonSerializer.Serialize(pack.Manifest with
+            { Id = id, DisplayName = displayName ?? id, Modes = modes }, Json) };
     }
 
     private static bool ValidId(string? id) => id is { Length: > 0 and <= 64 } && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');

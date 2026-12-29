@@ -24,14 +24,14 @@ internal sealed class OwnedProcess : IDisposable
     internal int Id { get; private set; }
     private OwnedProcess() { }
 
-    internal static OwnedProcess Start(CancellationToken token)
+    internal static OwnedProcess Start(CancellationToken token,bool remote=false)
     {
         string exe = Installation.Discover(token);
         var owner = new OwnedProcess();
         try
         {
             token.ThrowIfCancellationRequested();
-            owner.Launch(exe);
+            owner.Launch(exe,remote);
             owner.stdin.DisposeLocalCopyOfClientHandle();
             owner.stdout.DisposeLocalCopyOfClientHandle();
             owner.stderr.DisposeLocalCopyOfClientHandle();
@@ -53,7 +53,7 @@ internal sealed class OwnedProcess : IDisposable
         catch (ObjectDisposedException) { }
     }
 
-    private void Launch(string exe)
+    private void Launch(string exe,bool remote)
     {
         if (IntPtr.Size != 8 || job.IsInvalid) throw new InvalidOperationException();
         // JOBOBJECT_EXTENDED_LIMIT_INFORMATION on amd64, BasicLimitInformation.LimitFlags.
@@ -89,7 +89,7 @@ internal sealed class OwnedProcess : IDisposable
             try
             {
                 // CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT
-                Check(CreateProcess(exe,new StringBuilder("\"" + exe + "\""),IntPtr.Zero,IntPtr.Zero,true,
+                Check(CreateProcess(exe,new StringBuilder("\"" + exe + "\""+(remote?" --allow-remote":"")),IntPtr.Zero,IntPtr.Zero,true,
                     0x08080400,block,Path.GetDirectoryName(exe)!,ref start,out var info));
                 using var thread = new SafeFileHandle(info.thread,true);
                 process = new SafeFileHandle(info.process,true);

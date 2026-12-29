@@ -17,9 +17,9 @@ try {
     $files=@{}
     foreach ($entry in $zip.Entries) {
         $name=$entry.FullName
-        if ($name -match 'EmmetProbe|/Fixtures/|/testhost|/launchSettings|/appsettings|/Microsoft\.VisualStudio\.Shell\.' -or
+        if ($name -match 'EmmetProbe|HttpsFixture|AdvancedEvidence|/Fixtures/|/testhost|/launchSettings|/appsettings|/Microsoft\.VisualStudio\.Shell\.' -or
             ($name -match '\.exe$' -and $name -notin @('backend/ApiEmmet.Server.exe','backend/createdump.exe'))) {throw "Development file $name"}
-        if ($files.ContainsKey($name) -or $name -match '(^|/)\.\.?/|\\|%|:|(^|/)\.|\.pdb$|\.cs$|\.config$|\.pem$|\.pfx$') {throw "Unsafe entry $name"}
+        if ($files.ContainsKey($name) -or $name -match '(^|/)\.\.?/|\\|%|:|(^|/)\.|\.pdb$|\.cs$|\.config$|\.pem$|\.pfx$|\.cer$|\.crt$|\.p12$|\.key$') {throw "Unsafe entry $name"}
         if ($name -notmatch '^(extension\.vsixmanifest|ApiEmmet\.VisualStudio\.(dll|pkgdef)|\[Content_Types\]\.xml|manifest\.json|catalog\.json|backend/.+|ThirdPartyNotices/.+)$') {throw "Unexpected entry $name"}
         if ($name -match '^(backend|ThirdPartyNotices)/') {
             $source=Join-Path $stage $name
@@ -33,7 +33,7 @@ try {
             $reader=[IO.BinaryReader]::new($entry.Open())
             try { $bytes=$reader.ReadBytes([int]$entry.Length) } finally { $reader.Dispose() }
             $content=[Text.Encoding]::ASCII.GetString($bytes).Replace([string][char]0,'')
-            if ($content -match 'EmmetProbe|SYNTHETIC_HIDDEN|synthetic-(access|jwt)|[A-Z]:\\Users\\') {throw "Development content in $name"}
+            if ($content -match 'EmmetProbe|HttpsFixture|AdvancedEvidence|SYNTHETIC_HIDDEN|synthetic-(access|jwt)|[A-Z]:\\Users\\') {throw "Development content in $name"}
         }
         $files[$name]=$true
     }
@@ -56,7 +56,7 @@ try {
         foreach ($license in $library.Value) {if (!$files["ThirdPartyNotices/$license"]) {throw 'Missing notice'}}
     }
     $manifest=[xml](Read-ArchiveText 'extension.vsixmanifest')
-    if ($manifest.PackageManifest.Metadata.Identity.Version -ne '0.4.0' -or
+    if ($manifest.PackageManifest.Metadata.Identity.Version -ne '0.5.0' -or
         $manifest.PackageManifest.Installation.InstallationTarget.Version -ne '[18.0,)' -or
         $manifest.PackageManifest.Installation.InstallationTarget.ProductArchitecture -ne 'amd64' -or
         $manifest.PackageManifest.Metadata.Identity.Id -notlike 'ApiEmmet.VisualStudio.*') {throw 'Incorrect extension identity'}
@@ -69,7 +69,7 @@ try {
     if ($runtime.runtimeOptions.includedFrameworks.version -notlike '10.*') {throw 'Missing .NET 10 runtime'}
     $zip.Entries.Count
 } finally { $zip.Dispose() }
-$target=Join-Path $folder 'ApiEmmet.VisualStudio-intelligent-generation-win-x64.vsix'
+$target=Join-Path $folder 'ApiEmmet.VisualStudio-advanced-customization-win-x64.vsix'
 Copy-Item -LiteralPath $archive -Destination $target
 (Get-Item $target).Length
 (Get-FileHash $target).Hash

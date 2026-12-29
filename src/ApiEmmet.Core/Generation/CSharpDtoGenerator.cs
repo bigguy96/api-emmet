@@ -18,6 +18,22 @@ public sealed partial class CSharpDtoGenerator
                 options, null, cancellationToken);
     }
 
+    public Task<DtoResult> GenerateSelectedAsync(OpenApiSpecification specification, string[] schemas,
+        DtoOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (schemas is not { Length: > 0 and <= 64 } || schemas.Any(string.IsNullOrWhiteSpace))
+            return Task.FromResult(Failure("invalidSelection", "Select 1 to 64 named schemas."));
+        var keys = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var name in schemas)
+        {
+            if (DtoSchemaCatalog.Find(specification, name) is not string key || !keys.Add(key))
+                return Task.FromResult(Failure("invalidSelection", "Unknown or repeated schema."));
+        }
+        return GenerateAsync(specification, keys.Select(key => new Root[] {
+            new(specification.Schemas[key], DtoSchemaCatalog.Name(key), key) }), options, null, cancellationToken);
+    }
+
     public Task<DtoResult> GenerateAllAsync(OpenApiSpecification specification, DtoOptions? options = null,
         CancellationToken cancellationToken = default)
     {

@@ -1,5 +1,7 @@
 # Configuration, target selection and trust
 
+The [0.5.0 trust boundaries](visual-studio-advanced-customization-architecture.md) distinguish solution, local file, HTTPS URL, template root and output plan. No approval grants project modifications. Untrusted URLs can resolve to private networks. Review each destination. Templates remain untrusted code producers. See [filesystem recovery](visual-studio-filesystem-safety.md) before creating files.
+
 Version 0.4.0 reads only loaded hierarchies for target inference. No project XML, paths or credentials are sent as generation options. Revalidate inspection, revision and project before insertion. Descriptions are normalized, bounded and displayed as text. Treat the entire specification and generated source as untrusted. See [boundaries and limitations](visual-studio-intelligent-generation-architecture.md).
 
 Completion preferences in 0.3.0 cannot enable a solution. Roslyn checks the snapshot locally. Only recognized query fields go to the authorized server. Candidate segments use bounded allowlists and descriptions are normalized plain text. Catalog identity, revision and editor position gate commit. See the [completion design](visual-studio-completion-architecture.md).

@@ -17,12 +17,25 @@ internal sealed class ProjectReader
     private readonly IVsSolution solution;
     private readonly Editors editors;
     private readonly JoinableTaskFactory jobs;
+    private readonly EnvDTE.DTE? shell;
 
-    internal ProjectReader(IVsSolution solution,Editors editors,JoinableTaskFactory jobs)
+    internal ProjectReader(IVsSolution solution,Editors editors,JoinableTaskFactory jobs,EnvDTE.DTE? shell)
     {
         this.solution=solution;
         this.editors=editors;
         this.jobs=jobs;
+        this.shell=shell;
+    }
+
+    // A modal dialog can leave GetActiveView pointing at the last focused
+    // buffer even after the IDE has activated another document.
+    internal async Task<ProjectContext> ReadForOutputAsync(CancellationToken token)
+    {
+        var context=await ReadAsync(token);
+        await jobs.SwitchToMainThreadAsync(alwaysYield:true,cancellationToken:token);
+        if (shell==null || !context.IsCurrent(shell.ActiveDocument?.FullName,editors.Active()))
+            throw new ChoiceRequired("Active document changed or is unavailable. Reopen generation.");
+        return context;
     }
 
     // These are UI-affine reads of loaded hierarchies. Never open or evaluate a project.
@@ -33,10 +46,10 @@ internal sealed class ProjectReader
         var owners=new List<string>();
         var names=new List<string>();
         var frameworks=new List<string>();
-        ProjectContext Unknown() => new(path,string.Join("|",owners),"Unresolved or unsaved","",true);
+        var view=editors.Active();
+        ProjectContext Unknown() => new(path,string.Join("|",owners),"Unresolved or unsaved","",true,view);
         try
         {
-            var view=editors.Active();
             if (view==null || !editors.Services.GetService<ITextDocumentFactoryService>()
                 .TryGetTextDocument(view.TextBuffer,out var doc) || !Path.IsPathRooted(path=doc.FilePath)) return Unknown();
             var type=Guid.Empty;
@@ -51,7 +64,7 @@ internal sealed class ProjectReader
                 ErrorHandler.ThrowOnFailure(projects.Next(1,buffer,out var fetched));
                 if (fetched==0)
                     return owners.Count==0 ? Unknown() : new ProjectContext(path,string.Join("|",owners),
-                        string.Join(", ",names),string.Join("; ",frameworks),uncertain || owners.Count!=1);
+                        string.Join(", ",names),string.Join("; ",frameworks),uncertain || owners.Count!=1,view);
                 var hierarchy=buffer[0];
                 if (hierarchy is not IVsProject project) continue;
                 ErrorHandler.ThrowOnFailure(project.IsDocumentInProject(path,out int found,new VSDOCUMENTPRIORITY[1],out uint item));

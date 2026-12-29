@@ -65,6 +65,7 @@ internal sealed record SchemaEntry(string Alias, string Name, string Key, string
     int PropertyCount, bool IsEnum);
 internal sealed record SchemaListResponse(IReadOnlyList<SchemaEntry> Schemas, int Total, int? NextOffset);
 internal sealed record SchemaRequest(string? Alias, string? Schema, DtoOptions? Options = null);
+internal sealed record SelectedSchemasRequest(string? Alias, string[] Schemas, DtoOptions? Options = null);
 internal sealed record SchemaAllRequest(string? Alias, DtoOptions? Options = null);
 internal sealed record SchemaDependenciesRequest(string? Abbreviation, string? Alias = null,
     DtoEndpointScope Scope = DtoEndpointScope.All, DtoOptions? Options = null, bool IncludeMethod = false,

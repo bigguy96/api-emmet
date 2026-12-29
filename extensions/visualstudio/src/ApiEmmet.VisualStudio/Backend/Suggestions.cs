@@ -88,6 +88,7 @@ internal sealed partial class Catalog
         Check(version);
         if (!CanGenerate || Count==0) return Array.Empty<Suggestion>();
         string[] parts=prefix.Text.Split(':');
+        var activePack=Pack;
         var items=new List<Suggestion>();
         void Add(string value,string kind,string description)
         {
@@ -164,6 +165,8 @@ internal sealed partial class Catalog
                             Add(entry,"Template",(alias??"Loaded APIs")+" · "+parts[verb+1]+" · "+entry);
             }
             else if (named && parts.Length==6 && Supports("dtoGeneration") &&
+                (activePack==null || activePack.Manifest["modes"]!.Values<string>().Contains("dto") &&
+                    activePack.Manifest["modes"]!.Values<string>().Contains("service")) &&
                 await ValidAsync(string.Join(":",parts.Take(5))+":with-dtos").ConfigureAwait(false))
                 Add("with-dtos","Combined",alias+" · Method and DTOs");
         }

@@ -1,5 +1,7 @@
 # Prompt 13B · Incremental Visual Studio implementation
 
+13B.3C implemented [pack management, HTTPS and reviewed files](visual-studio-advanced-customization-report.md). 13C should validate the exact packaged archive in isolation, installation and removal, real project inclusion and keyboard/accessibility behavior. Keep automatic project edits disabled.
+
 13B.3B delivered [intelligent generation](visual-studio-intelligent-generation-report.md). For 13B.3C prioritize project-system edge cases, accessibility and reproducible host automation. Keep file writes and distribution behind separate review. The following earlier milestones retain their original scope.
 
 Milestone 11 delivered native progressive suggestions with optional automatic triggers. The [13B.3A report](visual-studio-completion-report.md) permits independent generation work while activation remains explicit and generated edits require review. Keyboard sign-off and automatic parameter help remain open.

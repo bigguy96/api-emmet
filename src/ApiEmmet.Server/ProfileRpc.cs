@@ -4,7 +4,7 @@ using StreamJsonRpc;
 namespace ApiEmmet.Server;
 
 internal sealed record PackRequest(string[]? Directories = null);
-internal sealed record ScaffoldRequest(string Id, string? Profile = null);
+internal sealed record ScaffoldRequest(string Id, string? Profile = null, string? DisplayName = null, string? Mode = null);
 internal sealed record ProjectRequest(string[] Projects);
 
 internal sealed partial class ServerRpc
@@ -51,7 +51,7 @@ internal sealed partial class ServerRpc
     {
         RequireReady(token);
         if (request == null) throw RpcErrors.Invalid("Supply a pack identifier.");
-        try { return await TemplatePacks.ScaffoldAsync(request.Id, request.Profile, token); }
+        try { return await TemplatePacks.ScaffoldAsync(request.Id, request.Profile, token, request.DisplayName, request.Mode); }
         catch (ArgumentException e) { throw RpcErrors.Invalid(e.Message); }
     }
 }

@@ -10,7 +10,6 @@ namespace ApiEmmet.VisualStudio;
 
 internal sealed partial class Workspace
 {
-    private bool previewing;
 
     private void Expansion() => Loaded+=(_,_)=> { ThreadHelper.ThrowIfNotOnUIThread(); Generate(null); };
 
@@ -110,10 +109,13 @@ internal sealed partial class Workspace
     {
         var id=row?["identity"];
         bool dependencies=command==17;
-        string subject=row==null ? target!.Text : id==null ?
+        bool batch=(bool?)row?["batch"]==true;
+        var keys=(row?["schemas"] as JArray)?.Values<string>().Cast<string>().ToArray();
+        string subject=batch ? row!["alias"]+" / "+(keys==null?"All schemas":string.Join(", ",keys)) :
+            row==null ? target!.Text : id==null ?
             $"api:{row["alias"]}:dto:{Uri.EscapeDataString((string)row["name"]!)}:model" :
             $"api:{id["alias"]}:{id["method"]}:{id["path"]}";
-        bool fixedEntry=dependencies || id==null && subject.Count(x=>x==':')>=3;
+        bool fixedEntry=batch || dependencies || id==null && subject.Count(x=>x==':')>=3;
         var body=new StackPanel();
         var scroll=new ScrollViewer { Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto };
         Note(body,GenerationForm.Plain(subject));
@@ -137,7 +139,6 @@ internal sealed partial class Workspace
         string? Entry() => fixedEntry || id!=null ? null : (string?)templates.SelectedItem;
         void Configure()
         {
-            previewing=false;
             ResetPanel();
             Title="API Emmet · Configure";
             panel.Children.Add(scroll);
@@ -155,7 +156,8 @@ internal sealed partial class Workspace
                     {
                         var summary=context.Text+"\r\n"+compatibility.Text+"\r\n"+
                             (form?.Summary() ?? "DTO");
-                        var result=await catalog.GenerateAsync(Text(),Profile,Entry(),dependencies,version,token,form:form);
+                        var result=batch ? await catalog.BatchAsync((string)row!["alias"]!,keys,Profile,version,token) :
+                            await catalog.GenerateAsync(Text(),Profile,Entry(),dependencies,version,token,form:form);
                         if (!await CurrentProjectAsync()) throw new ChoiceRequired("Project changed. Close and configure again.");
                         await jobs.SwitchToMainThreadAsync(token);
                         token.ThrowIfCancellationRequested();
@@ -177,10 +179,14 @@ internal sealed partial class Workspace
             var detected=project!.Select(descriptors,null,null);
             string source=!initializing?"request override":catalog.Profile!=null?"manual session":"detected";
             compatibility.Text=$"{selected} ({source}) · C# {profile["languageVersion"]} · {profile["serializer"]}"+
+                "\nPack "+(catalog.Pack?.Id ?? selected)+
                 "\nReferences "+string.Join(", ",profile["references"]!.Values<string>().Concat(profile["dependencies"]!.Values<string>()))+
                 (selected==detected?"":"\nCompatibility with this target is unverified. Check references before using output.");
+            if (catalog.Pack is PackGrant pack && !pack.Manifest["profiles"]!.Values<string>().Contains(selected))
+                throw new ChoiceRequired("Incompatible profile. Change the profile or unload the pack.");
             if (!fixedEntry) await EntriesAsync(token);
-            form=dependencies ? null : await catalog.FormAsync(Text(),profile,Entry(),version,token);
+            if (!fixedEntry && templates.SelectedIndex<0) return;
+            form=dependencies || batch ? null : await catalog.FormAsync(Text(),profile,Entry(),version,token);
             token.ThrowIfCancellationRequested();
             if (form!=null) Options(fields,form);
             ready=true;
@@ -199,14 +205,15 @@ internal sealed partial class Workspace
 
     private void ShowPreview(Preview result,string summary,Action configure)
     {
-        previewing=true;
         ResetPanel();
         Title="API Emmet · Preview";
         var files=new ComboBox { ItemsSource=result.Files.Select(x=>x.Name).ToArray() };
-        Field("Source",files);
+        Field("Source ("+result.Files.Count+")",files);
         var metadata=new TextBox { IsReadOnly=true,Height=155,Text=summary+"\r\n"+result.Metadata,
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto };
         Field("Generation details",metadata);
+        if (!result.Incomplete && result.Files.Count>0 && result.Files[0].Name!="Operation.cs")
+            OutputActions(result.Files,metadata,false);
         files.SelectionChanged+=(_,_)=>
         {
             if (files.SelectedIndex>=0) details.Text=result.Files[files.SelectedIndex].Code;
@@ -229,9 +236,9 @@ internal sealed partial class Workspace
             Close();
         }).IsEnabled=safe;
         status.Text=result.Incomplete ? "Incomplete output. Review diagnostics before copying." :
-            result.Files.Count>1 ? "Companion files required. Copy each individually. Insertion disabled." :
+            result.Files.Count>1 ? "Review all companions. Copy individually or review a folder for create-new output." :
             result.Files.Count==0 ? "No source returned. Check dependencies and diagnostics." :
             safe ? "Review dependencies and referenced types before inserting. No files will be saved." :
-            "Copy only. No safe insertion point in the original editor.";
+            "No safe insertion point in the original editor.";
     }
 }

@@ -92,6 +92,18 @@
         <Parent guid="cmd" id="section14"/>
         <Strings><ButtonText>Generate Endpoint DTO Dependencies</ButtonText><CommandName>ApiEmmet.GenerateEndpointDTODependencies</CommandName></Strings>
       </Button>
+      <Button guid="cmd" id="item18" priority="18" type="Button">
+        <Parent guid="cmd" id="section14"/>
+        <Strings><ButtonText>Manage Template Packs</ButtonText><CommandName>ApiEmmet.ManagePacks</CommandName></Strings>
+      </Button>
+      <Button guid="cmd" id="item19" priority="19" type="Button">
+        <Parent guid="cmd" id="section14"/>
+        <Strings><ButtonText>Load HTTPS Specification</ButtonText><CommandName>ApiEmmet.LoadHttps</CommandName></Strings>
+      </Button>
+      <Button guid="cmd" id="item20" priority="20" type="Button">
+        <Parent guid="cmd" id="section14"/>
+        <Strings><ButtonText>Scaffold Template Pack</ButtonText><CommandName>ApiEmmet.ScaffoldPack</CommandName></Strings>
+      </Button>
     </Buttons>
   </Commands>
   <CommandPlacements>
@@ -126,6 +138,9 @@
       <IDSymbol name="item15" value="0x10f"/>
       <IDSymbol name="item16" value="0x110"/>
       <IDSymbol name="item17" value="0x111"/>
+      <IDSymbol name="item18" value="0x112"/>
+      <IDSymbol name="item19" value="0x113"/>
+      <IDSymbol name="item20" value="0x114"/>
     </GuidSymbol>
   </Symbols>
 </CommandTable>

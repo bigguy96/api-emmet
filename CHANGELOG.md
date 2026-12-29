@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Visual Studio 2026 internal 0.5.0 adds reviewed template roots, scaffolding, per-request HTTPS authorization, selected and all DTO generation and create-new output. The protocol adds schema/generateSelected and optional scaffold metadata. The test-only HTTPS server uses isolated trust.
+
 - Visual Studio 2026 internal 0.4.0 detects supported C# project targets and adds authentication, header, media and transfer choices to explicit generation. Preview can return to configuration. Protocol v1 inspection now includes optional normalized parameter descriptions.
 
 - Add native, solution-scoped Visual Studio C# abbreviation suggestions with optional automatic triggering, stale commit checks and explicit preview-based expansion. Tab and Enter retain their editor bindings.

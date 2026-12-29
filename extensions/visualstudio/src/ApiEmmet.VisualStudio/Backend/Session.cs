@@ -41,7 +41,7 @@ internal sealed partial class Session : IDisposable
         get
         {
             lock (gate) return state == SessionState.Ready
-                ? "Ready · protocol v1 · local only · PID " + owner!.Id : state.ToString();
+                ? "Ready · protocol v1 · "+(catalog!.Supports("remoteLoading")?"HTTPS by approval":"local only")+" · PID " + owner!.Id : state.ToString();
         }
     }
 
@@ -75,7 +75,9 @@ internal sealed partial class Session : IDisposable
         }
     }
 
-    internal Task StartAsync()
+    internal Task StartAsync() => LaunchAsync(false);
+
+    private Task LaunchAsync(bool remote)
     {
         lock (gate)
         {
@@ -93,21 +95,21 @@ internal sealed partial class Session : IDisposable
             {
                 _ = previous.Exception;
                 token.ThrowIfCancellationRequested();
-                return ConnectAsync(generation,token);
+                return ConnectAsync(generation,token,remote);
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             return transition;
         }
     }
 
-    private async Task ConnectAsync(long generation, CancellationToken token)
+    private async Task ConnectAsync(long generation, CancellationToken token,bool remote)
     {
         OwnedProcess? candidate = null;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
         try
         {
-            candidate = OwnedProcess.Start(deadline.Token);
-            await candidate.Client.InitializeAsync(deadline.Token).ConfigureAwait(false);
+            candidate = OwnedProcess.Start(deadline.Token,remote);
+            await candidate.Client.InitializeAsync(deadline.Token,remote:remote).ConfigureAwait(false);
             lock (gate)
             {
                 deadline.Token.ThrowIfCancellationRequested();
@@ -153,6 +155,17 @@ internal sealed partial class Session : IDisposable
             Changed?.Invoke(SessionEvent.Disconnected);
         }
         process.Dispose();
+    }
+
+    internal Task EnableHttpsAsync(Catalog expected,bool confirmed)
+    {
+        lock(gate)
+        {
+            if (!confirmed || catalog!=expected || state!=SessionState.Ready) throw new UnauthorizedAccessException();
+            Invalidate();
+            state=SessionState.Authorized;
+            return LaunchAsync(true);
+        }
     }
 
     internal Task RestartAsync()

@@ -1,5 +1,13 @@
 # Experimental Visual Studio 2026 checklist
 
+## Advanced customization · 0.5.0
+
+1. In an authorized disposable hive load Courier as dispatch. Review the built-ins, then create a starter in a new empty local folder. Verify every path and confirm it remains unloaded. Cancel validation and check that generation still uses built-ins.
+2. Authorize that exact root. Check ID, version, profiles, modes, dependencies and capabilities. Confirm use separately. Modify a fragment and verify generation and pending writes fail until reload. Test incompatibility, unload, cancellation and restart.
+3. Decline HTTPS activation and URL approval separately. Use only a test endpoint with valid trust to verify successful retrieval, then test failed reload retention, redirect and certificate rejection. Ensure browsing and typing cause no fetch.
+4. Select DispatchRecord and CargoAddress across search pages. Review selected and all results. Inspect files, switch projects with and without a selection before submitting, and expect zero files. Repeat with linked/shared documents. Try a junction and pre-existing file. Verify original bytes remain unchanged.
+5. Submit an unchanged plan, compare every byte and inspect actual Compile membership in default, customized and traditional projects. Cancel a larger batch and inspect every status. Simulate disk-full and access errors on isolated storage only. Do not test on user documents. Verify keyboard navigation, screen readers and native completion after pack changes.
+
 ## Intelligent generation · 0.4.0
 
 1. Load extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests/Fixtures/Smart.yaml as smart. Use disposable SDK net10.0, SDK net472, classic v4.7.2 and dual-target projects. Compare detected targets and request and session overrides. Clear the override. Try linked, shared, unsaved and miscellaneous C# documents. Expect manual selection for ambiguous ownership.

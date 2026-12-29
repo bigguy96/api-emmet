@@ -132,6 +132,15 @@ public sealed class ServerProtocolTests
         Assert.True(endpoint.GetProperty("authentication")[2].GetProperty("anonymous").GetBoolean());
         Assert.Equal("Include trace context", endpoint.GetProperty("parameters").EnumerateArray()
             .Single(p => p.GetProperty("name").GetString() == "X-Trace").GetProperty("description").GetString());
+        var starter = Result(await rpc.CallAsync("template/scaffold", new { id = "starter", displayName = "My DTO", mode = "dto" }));
+        using var manifest = JsonDocument.Parse(starter.GetProperty("manifest.json").GetString()!);
+        Assert.Equal("My DTO", manifest.RootElement.GetProperty("displayName").GetString());
+        Assert.Equal("dto", manifest.RootElement.GetProperty("modes")[0].GetString());
+        var batch = Result(await rpc.CallAsync("schema/generateSelected", new {
+            alias = "registry", schemas = new[] { "Document", "HeaderOptions" }, options = new { layout = "multipleFiles" } }));
+        Assert.Contains(batch.GetProperty("files").EnumerateArray(), f => f.GetProperty("code").GetString()!.Contains("class Document", StringComparison.Ordinal));
+        // HeaderOptions is a dictionary mapping and needs no standalone declaration.
+        Assert.Empty(batch.GetProperty("diagnostics").EnumerateArray());
         Assert.Contains(endpoint.GetProperty("parameters").EnumerateArray(), parameter =>
             parameter.GetProperty("name").GetString() == "x-correlation-id" && parameter.GetProperty("required").GetBoolean());
         Assert.DoesNotContain("SYNTHETIC_", endpoint.GetRawText());

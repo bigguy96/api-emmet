@@ -52,7 +52,7 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
         SyncContext();
         completion=model.GetService<CompletionAccess>();
         completion.Attach(session,(CompletionOptions)GetDialogPage(typeof(CompletionOptions)));
-        for (int i = 0; i < 18; i++)
+        for (int i = 0; i < 21; i++)
         {
             int command = i;
             var item = new OleMenuCommand((s, e) => JoinableTaskFactory.RunAsync(() => ExecuteAsync(command))
@@ -66,7 +66,7 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
                     0 => session.HasSolution && session.State == SessionState.Disabled,
                     2 => session.CanRestart,
                     1 or 3 => true,
-                    _ => (command is not (14 or 15) || editors.Active()!=null) && !busy && session.Current is Catalog c && (command == 4 || c.Count > 0 || command is 12 or 13) &&
+                    _ => (command is not (14 or 15) || editors.Active()!=null) && !busy && session.Current is Catalog c && (command == 4 || c.Count > 0 || command is 12 or 13 or >=18) &&
                         (command < 12 || c.CanGenerate) && (command is not (10 or 11 or 16 or 17) || c.Supports("dtoGeneration"))
                 };
             };
@@ -111,7 +111,17 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
                 busy=true;
                 try
                 {
-                    using var target=command>=8 && command is not (12 or 13)
+                    if (command==19 && !catalog.Supports("remoteLoading"))
+                    {
+                        if (VsShellUtilities.ShowMessageBox(this,
+                            "Restart the private backend with HTTPS support? This clears loaded APIs, template grants and settings. Each URL requires separate approval.",
+                            "API Emmet",OLEMSGICON.OLEMSGICON_QUERY,OLEMSGBUTTON.OLEMSGBUTTON_YESNO,OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_SECOND)
+                            !=(int)VSConstants.MessageBoxResult.IDYES) return;
+                        await session.EnableHttpsAsync(catalog,true);
+                        await JoinableTaskFactory.SwitchToMainThreadAsync(DisposalToken);
+                        catalog=session.Current ?? throw new OperationCanceledException();
+                    }
+                    using var target=command>=8 && command<18 && command is not (12 or 13)
                         ? editors.Capture(command is 14 or 15,catalog) : null;
                     if (command is 14 or 15 && target==null)
                     {
@@ -120,13 +130,19 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
                         return;
                     }
                     target?.Watch(monitor);
+                    var shell=await GetServiceAsync(typeof(EnvDTE.DTE)) as EnvDTE.DTE;
+                    await JoinableTaskFactory.SwitchToMainThreadAsync(DisposalToken);
+                    if (session.Current!=catalog) return;
                     var window=new Workspace(JoinableTaskFactory,catalog,command,target,
-                        new ProjectReader(solution!,editors,JoinableTaskFactory));
+                        new ProjectReader(solution!,editors,JoinableTaskFactory,shell));
                     window.Open();
-                    if (window.Insertion is string code && (!await window.CurrentProjectAsync() ||
-                        session.Current!=catalog || target?.Insert(code)!=true))
-                        VsShellUtilities.ShowMessageBox(this,"Editor context changed or read-only. No insertion. Preview again to copy.",
-                            "API Emmet",OLEMSGICON.OLEMSGICON_INFO,OLEMSGBUTTON.OLEMSGBUTTON_OK,OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
+                    if (window.Insertion is string code)
+                    {
+                        using var pin=await catalog.PinPackAsync(catalog.Revision,catalog.Lifetime);
+                        if (!await window.CurrentProjectAsync() || session.Current!=catalog || target?.Insert(code)!=true)
+                            VsShellUtilities.ShowMessageBox(this,"Editor context changed or read-only. No insertion. Preview again to copy.",
+                                "API Emmet",OLEMSGICON.OLEMSGICON_INFO,OLEMSGBUTTON.OLEMSGBUTTON_OK,OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
+                    }
                 }
                 finally { busy=false; }
                 return;

@@ -1,5 +1,9 @@
 # Technical debt register · 2026-12-27
 
+## Visual Studio 0.5.0 · 2026-12-29
+
+Retain coverage for stale views in modal review, including nonempty selections. Verify linked/shared documents, customized compile rules and project-system performance in larger solutions. Maintain manual project inclusion. Consider better pack diagnostics, group-specific capability explanations and a dedicated destination picker. Recheck DNS and private network policy before wider deployment. Add real storage fault, certificate and fresh-install tests in 13C. Always rebuild after a VSIX version change. See [evidence](visual-studio-advanced-customization-validation-matrix.md).
+
 ## Visual Studio generation · 2026-12-28
 
 [0.4.0 results](visual-studio-intelligent-generation-report.md) cover mixed SDK and traditional C# projects. Follow up on in-root links, unloaded owners, slow hierarchy reads, active configuration changes, unsupported media guidance and accessibility. Optional headers are one backend switch. Keep physical-key, clean-machine and trusted local HTTPS checks outstanding. Investigate concurrent inventory verification without increasing startup deadlines.

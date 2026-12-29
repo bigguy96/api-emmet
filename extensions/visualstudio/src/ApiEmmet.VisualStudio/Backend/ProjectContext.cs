@@ -8,19 +8,26 @@ namespace ApiEmmet.VisualStudio.Backend;
 internal sealed class ProjectContext
 {
     private readonly string stamp;
+    private readonly object? view;
+    private readonly string path;
     internal readonly string Project, Framework;
     private readonly bool ambiguous;
 
-    internal ProjectContext(string document,string owner,string project,string framework,bool uncertain=false)
+    internal ProjectContext(string document,string owner,string project,string framework,bool uncertain=false,object? view=null)
     {
         Project=project;
+        this.view=view;
+        path=document;
         Framework=framework;
         ambiguous=uncertain || string.IsNullOrWhiteSpace(document) || string.IsNullOrWhiteSpace(owner)
             || framework.Contains(";") || framework.Length==0;
         stamp=string.Join("\0",document,owner,project,framework,ambiguous.ToString());
     }
 
-    internal bool Matches(ProjectContext other) => stamp==other.stamp;
+    internal bool Matches(ProjectContext other) => view==other.view && stamp==other.stamp;
+
+    internal bool IsCurrent(string? document,object? active) => view==active &&
+        (view==null ? string.IsNullOrEmpty(document) : path.Length!=0 && string.Equals(path,document,StringComparison.OrdinalIgnoreCase));
 
     internal string? Select(IEnumerable<JObject> profiles,string? request,string? manual)
     {

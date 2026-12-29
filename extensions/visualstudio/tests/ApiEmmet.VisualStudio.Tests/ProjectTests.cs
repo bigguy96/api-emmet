@@ -32,6 +32,11 @@ public class ProjectTests
         var b=new ProjectContext("file","b","App","net472");
         Assert.NotEqual(a.Select(Profiles,null,null),b.Select(Profiles,null,null));
         Assert.False(a.Matches(b));
+        var view=new object();
+        var current=new ProjectContext("file","a","App","net10.0",false,view);
+        Assert.True(current.IsCurrent("file",view));
+        Assert.False(current.IsCurrent("switched",view));
+        Assert.False(current.IsCurrent("file",new object()));
         Assert.False(a.Matches(new ProjectContext("other","a","App","net10.0")));
         Assert.False(a.Matches(new ProjectContext("file","a","App","net472")));
         Assert.Null(new ProjectContext("file","a|b","Shared","net472",true).Select(Profiles,null,null));

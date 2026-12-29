@@ -14,10 +14,16 @@ internal sealed class LocalFile : IDisposable
     internal string Identity { get; private set; } = "";
 
     internal static LocalFile Open(string path, long maxBytes, string? previous)
+        => Pin(path,maxBytes,previous,false,false);
+
+    internal static LocalFile DirectoryLease(string path,string? previous=null) => Pin(path,0,previous,true,false);
+    internal static LocalFile TemplateLease(string path) => Pin(path,65536,null,false,true);
+
+    private static LocalFile Pin(string path,long maxBytes,string? previous,bool directory,bool template)
     {
         if (path.Length < 4 || path[1] != ':' || path[2] != '\\' || path.IndexOf(':',2) >= 0 ||
             path.Contains("/") || Path.GetFullPath(path) != path ||
-            !Array.Exists(new[]{".json",".yaml",".yml"}, x => path.EndsWith(x,StringComparison.OrdinalIgnoreCase)) ||
+            !directory && !template && !Array.Exists(new[]{".json",".yaml",".yml"}, x => path.EndsWith(x,StringComparison.OrdinalIgnoreCase)) ||
             new DriveInfo(path.Substring(0,3)).DriveType != DriveType.Fixed)
             throw new InvalidDataException();
 
@@ -30,7 +36,7 @@ internal sealed class LocalFile : IDisposable
                 if (part.Length == 0 || part.EndsWith(".",StringComparison.Ordinal) ||
                     part.TrimEnd() != part) throw new InvalidDataException();
                 current = Path.Combine(current,part);
-                bool file = current == path;
+                bool file = !directory && current == path;
                 var handle = CreateFile(current, file ? 0x80000000u : 0x80u,
                     file ? FileShare.Read : FileShare.ReadWrite, IntPtr.Zero, FileMode.Open,
                     0x02000000 | 0x00200000, IntPtr.Zero);
@@ -38,8 +44,8 @@ internal sealed class LocalFile : IDisposable
                 if (handle.IsInvalid || !GetFileInformationByHandle(handle,out var info) ||
                     (info.attributes & FileAttributes.ReparsePoint) != 0 ||
                     file == ((info.attributes & FileAttributes.Directory) != 0)) throw new InvalidDataException();
-                if (!file) continue;
-                if (info.high != 0 || info.low > maxBytes) throw new InvalidDataException();
+                if (current != path) continue;
+                if (file && (info.high != 0 || info.low > maxBytes || template && info.links!=1)) throw new InvalidDataException();
                 pin.Identity = $"{info.volume:X8}-{info.indexHigh:X8}{info.indexLow:X8}-{info.createdHigh:X8}{info.createdLow:X8}";
                 if (previous != null && previous != pin.Identity) throw new InvalidDataException();
             }

@@ -54,6 +54,7 @@ Aliases, operation IDs, and route matching follow Core's case-insensitive lookup
 | `schema/inspect` | `alias`, `schema` name or pointer | Component metadata, declared property names and required flags, and composition flags |
 | `schema/generate` | `alias`, `schema`, optional `options` | `files` and `diagnostics` |
 | `schema/generateDependencies` | `abbreviation`, optional `alias`, `scope`, `options`, `includeMethod`, and method `generationOptions` | `files` and `diagnostics` |
+| `schema/generateSelected` | `alias`, `schemas` (1–64 distinct names or keys), optional `options` | One shared dependency traversal returning `files` and `diagnostics`. Unknown or duplicate roots fail. Older v1 peers may lack this method. Never substitute Generate All. |
 | `schema/generateAll` | `alias`, optional `options` | `files` for supported named and inline DTOs and `diagnostics` for unsupported schemas |
 | `template/list` | Omit | `templates` and `defaultTemplate` |
 | `shutdown` | Omit | `shuttingDown: true`, then process exit |
@@ -164,7 +165,7 @@ Protocol version 1 advertises `generationProfiles`, `templatePacks` and `templat
 | `profile/list` | Omit | Array of complete profile descriptors, including mappings, capabilities, framework references and dependencies |
 | `profile/detect` | `projects` array of literal project XML strings | Optional `suggested` profile ID, `candidates` and string `diagnostics` |
 | `template/packs`, `template/validate`, `template/reload` | Optional `directories` array of authorized absolute local pack roots | `packs` array of directory and manifest pairs plus string `diagnostics`. Reload invalidates the built-in cache. Send the directories again when generating. |
-| `template/scaffold` | New `id`, optional source `profile` | Object mapping pack-relative filenames to text. Clients must validate paths and create files exclusively. |
+| `template/scaffold` | New `id`, optional source `profile`, `displayName` (1–100 characters, no controls), `mode` (service, inline, dto or enum) | Complete pack-relative text map. Omitting new fields preserves the original ID label and modes. DTO and enum modes travel together. No writes. Clients must validate all paths and create exclusively. |
 | `template/preview` | Same as `abbreviation/expand` | Same generated text, diagnostics and optional supporting files. No server-side writes or execution. |
 
 Pass the following parameters to preview a loaded endpoint. Use the same `selection` under `dtoOptions` for schema abbreviations or under `options` for schema generation. For a custom pack add `pack`, `directories` and optional string-valued `options` to the selection. Incompatible profile, serializer or pack choices return generation diagnostics.

@@ -43,6 +43,15 @@ internal sealed partial class ServerRpc
             request?.Options, token).ConfigureAwait(false));
     }
 
+    [JsonRpcMethod("schema/generateSelected", UseSingleObjectParameterDeserialization = true)]
+    public async Task<SchemaGenerationResponse> GenerateSelectedSchemas(SelectedSchemasRequest request, CancellationToken token)
+    {
+        RequireReady(token);
+        if (request?.Schemas is not { Length: > 0 and <= 64 }) throw RpcErrors.Invalid("Select 1 to 64 schemas.");
+        return DtoResponse(await _dto.GenerateSelectedAsync(RequiredApi(request.Alias).Specification,
+            request.Schemas, request.Options, token).ConfigureAwait(false));
+    }
+
     [JsonRpcMethod("schema/generateAll", UseSingleObjectParameterDeserialization = true)]
     public async Task<SchemaGenerationResponse> GenerateAllSchemas(SchemaAllRequest? request, CancellationToken token)
     {

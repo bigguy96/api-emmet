@@ -1,5 +1,7 @@
 # API Emmet for Visual Studio 2026
 
+The [0.5.0 architecture](visual-studio-advanced-customization-architecture.md) adds separate per-session pack and per-request URL approvals plus [reviewed create-new output](visual-studio-filesystem-safety.md). These sections supersede earlier local-only and copy-only plans.
+
 The [0.4.0 generation architecture](visual-studio-intelligent-generation-architecture.md) supersedes the original manual-only target and configuration plan. Explicit generation reads loaded project metadata and builds a bounded form from server inspection. Native typing remains independent.
 
 ## Prompt 13B.1 · Windows x64 foundation

@@ -20,16 +20,22 @@ internal sealed class Preview
         var diagnostics=result["diagnostics"];
         Incomplete=diagnostics?.Any(x=>(string?)x["severity"]=="error")==true;
         if (result["files"] is not JArray && (string?)result["code"] is string code && code.Length>0)
-            Files.Add(("Generated code",code));
+            Files.Add(("Operation.cs",code));
         foreach (var field in new[]{"files","supportFiles"})
             if (result[field] is JArray files)
                 foreach(var file in files)
                 {
                     var name=(string?)file["fileName"] ?? "";
-                    if (!Regex.IsMatch(name,@"\A[\w.-]{1,128}\.cs\z") || name.Contains("..")) name="Source "+(Files.Count+1);
+                    if (!Regex.IsMatch(name,@"\A[\w.-]{1,128}\.cs\z") || name.Contains(".."))
+                    {
+                        Incomplete=true;
+                        name="Source "+(Files.Count+1);
+                    }
                     if ((string?)file["code"] is string body && body.Length!=0) Files.Add((name,body));
                     else Incomplete=true;
                 }
+        if (Files.Count>256 || Files.Select(f=>f.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Files.Count)
+            Incomplete=true;
         Metadata=Display.Details(new JObject
         {
             ["subject"]=subject,["endpoint"]=result["endpoint"] ?? endpoint,
@@ -46,6 +52,20 @@ internal sealed class ChoiceRequired : Exception
 
 internal sealed partial class Catalog
 {
+    internal async Task<Preview> BatchAsync(string alias,string[]? schemas,JObject profile,long version,CancellationToken token)
+    {
+        if (!CanGenerate || !Supports("dtoGeneration")) throw new NotSupportedException();
+        if (schemas!=null && (schemas.Length is 0 or >64 || schemas.Distinct(StringComparer.Ordinal).Count()!=schemas.Length))
+            throw new ChoiceRequired("Select 1 to 64 different schemas.");
+        var request=new JObject { ["alias"]=alias, ["options"]=new JObject { ["layout"]="multipleFiles",
+            ["selection"]=new JObject { ["profile"]=profile["id"] } } };
+        if (schemas!=null) request["schemas"]=new JArray(schemas);
+        var result=await RenderAsync(schemas==null?"schema/generateAll":"schema/generateSelected",
+            request,version,token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        return new Preview(result,profile,alias+" / "+(schemas==null?"All schemas":string.Join(", ",schemas)),null);
+    }
+
     internal static void CheckChoices(JToken inspection,JObject? jsonOptions=null)
     {
         if (inspection["authentication"]?.Count()>1)
@@ -110,7 +130,7 @@ internal sealed partial class Catalog
         }
         if (dependencies) args.Remove("template");
         args[dependencies?"options":"dtoOptions"]=dto;
-        var result=await ReadAsync(dependencies?"schema/generateDependencies":"abbreviation/expand",
+        var result=await RenderAsync(dependencies?"schema/generateDependencies":"abbreviation/expand",
             args,version,token).ConfigureAwait(false);
         return new Preview(result,profile,text,endpoint?["identity"]);
     }

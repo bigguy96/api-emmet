@@ -1,7 +1,7 @@
-param([switch]$Completion,[switch]$Intelligent)
+param([switch]$Completion,[switch]$Intelligent,[switch]$Advanced)
 $ErrorActionPreference='Stop'
-$evidence=if($Intelligent){'IntelligentEvidence'}elseif($Completion){'CompletionEvidence'}else{'ConsumerEvidence'}
-$operations=if($Intelligent){'GetWidget','Key','Bearer','Both','Either','Download','Create','Choose','Upload','Batch','Raw','Form'}elseif($Completion){'get','post','dto'}else{'get','post','put','delete','dto','dependencies','locations'}
+$evidence=if($Advanced){'AdvancedEvidence'}elseif($Intelligent){'IntelligentEvidence'}elseif($Completion){'CompletionEvidence'}else{'ConsumerEvidence'}
+$operations=if($Advanced){'customBatch','customBoth','customUpload','all','remote'}elseif($Intelligent){'GetWidget','Key','Bearer','Both','Either','Download','Create','Choose','Upload','Batch','Raw','Form'}elseif($Completion){'get','post','dto'}else{'get','post','put','delete','dto','dependencies','locations'}
 $root=Join-Path $PSScriptRoot "ApiEmmet.VisualStudio.Tests/bin/Debug/net472/$evidence"
 $projects=@()
 foreach($target in 'net10','net472'){
@@ -12,8 +12,14 @@ foreach($target in 'net10','net472'){
     }else{''}
     foreach($operation in $operations){
         $folder="csharp-$target/$operation"
+        if($Advanced){
+            $run=Split-Path -Leaf (Get-Content "$root/$folder/latest.txt" -First 1)
+            if($run -notmatch '^[a-f0-9]{32}$'){throw 'Invalid evidence directory'}
+            $folder+="/$run"
+            if(!(Get-ChildItem "$root/$folder" -Filter *.cs)){throw 'No reviewed output'}
+        }
         $project="$folder/$target-$operation.csproj"
-        if(!(Test-Path "$root/$folder/0.cs")){throw 'Run GenerationTests or CompletionWorkflowTests first'}
+        if(!$Advanced -and !(Test-Path "$root/$folder/0.cs")){throw 'Run GenerationTests or CompletionWorkflowTests first'}
         $type=if($operation -eq 'locations'){'Exe'}else{'Library'}
         if($Intelligent -and ($operation -in 'Raw','Upload' -or ($operation -in 'Both','Download' -and $target -eq 'net472'))){
             $type='Exe'
@@ -41,7 +47,7 @@ class Program
   <PropertyGroup>
     <TargetFramework>$framework</TargetFramework>
     <LangVersion>$language</LangVersion>
-    <DefineConstants>$operation</DefineConstants>
+    <DefineConstants>$(if($Intelligent){$operation})</DefineConstants>
     <OutputType>$type</OutputType>
   </PropertyGroup>
   $refs

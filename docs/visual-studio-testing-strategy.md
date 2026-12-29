@@ -1,5 +1,23 @@
 # Test strategy and Prompt 13C validation plan
 
+## Reproduce the advanced tests
+
+Stage the server first. Use PowerShell 7 on Windows, a fresh test output directory and a new artifacts junction name. Run the suites sequentially. These commands set test-process environment variables only. The fixture binds loopback and trusts one temporary certificate inside its own HTTP client. A port collision requires another unused port.
+
+~~~powershell
+$fixture = (Resolve-Path extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests/Fixtures).Path
+$link = New-Item -ItemType Junction -Path ("artifacts/test-link-" + [guid]::NewGuid()) -Target $fixture
+$env:API_EMMET_TEST_JUNCTION = $link.FullName
+dotnet test extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests
+pwsh -File extensions/visualstudio/tests/verify-consumers.ps1 -Advanced
+$env:API_EMMET_FIXTURE_PORT = '51837'
+$env:API_EMMET_TEST_REMOTE_URL = 'https://127.0.0.1:51837/spec'
+npm.cmd --prefix extensions/vscode run lint
+npm.cmd --prefix extensions/vscode test
+~~~
+
+The adapter test build produces HttpsFixture. Without the junction setting the conditional junction assertion does not run. Without the URL setting VS Code skips the live remote test. Do not interpret a skipped test as coverage. See [0.5.0 matrix](visual-studio-advanced-customization-validation-matrix.md).
+
 For 0.4.0 run adapter tests with the checked-in two-thread limit before `pwsh -File extensions/visualstudio/tests/verify-consumers.ps1 -Intelligent`. Use clean ignored output for new matrices. Exercise [the host checklist](visual-studio-manual-test-checklist.md) only in an authorized disposable hive. Distinguish [compilation, runtime and UI evidence](visual-studio-intelligent-generation-validation-matrix.md).
 
 For 0.3.0 use the [native test matrix](visual-studio-completion-validation-matrix.md), [timing methodology](visual-studio-completion-performance.md) and [host reproduction steps](visual-studio-manual-test-checklist.md). The independent verifier's -Completion option compiles the six suggestion-derived cases after running CompletionWorkflowTests.

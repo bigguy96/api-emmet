@@ -53,6 +53,7 @@ internal sealed partial class Workspace : Window
         aliases.ItemsSource=catalog.Aliases;
         aliases.SelectedIndex=0;
         Closed+=(_,_)=> { closed=true; work?.Cancel(); };
+        Closing+=(_,e)=> { if (writing) { e.Cancel=true; work?.Cancel(); } };
     }
 
     internal void Open()
@@ -97,7 +98,13 @@ internal sealed partial class Workspace : Window
             Button(command==6?"Reload":"Unload",()=>Run(async token=>
             {
                 string alias=(string)aliases.SelectedItem;
-                if (command==6) await catalog.ReloadAsync(alias,token);
+                if (command==6 && catalog.Remote(alias) is string url)
+                {
+                    if (MessageBox.Show(this,"Authorize another HTTPS request to\n"+url,"API Emmet",
+                        MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
+                    await catalog.RemoteAsync(alias,url,true,true,token);
+                }
+                else if (command==6) await catalog.ReloadAsync(alias,token);
                 else await catalog.UnloadAsync(alias,token);
                 Done(token);
             },true));
@@ -114,6 +121,24 @@ internal sealed partial class Workspace : Window
                 }
                 token.ThrowIfCancellationRequested();
                 details.Text=Display.Details(new JArray(items));
+            });
+        }
+        else if (command==18) ManagePacks();
+        else if (command==20) Scaffold();
+        else if (command==19)
+        {
+            var url=new TextBox { MaxLength=2048 };
+            var alias=new TextBox { MaxLength=64 };
+            Field("HTTPS URL",url);
+            Field("API alias",alias);
+            Button("Review destination",()=>
+            {
+                var address=Catalog.NormalizeHttps(url.Text);
+                string name=alias.Text;
+                if (MessageBox.Show(this,"Authorize one HTTPS request for "+GenerationForm.Plain(name)+"?\n"+address+
+                    "\nOnly approve a trusted destination. It may resolve to a private network.","API Emmet",
+                    MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
+                Run(async token=> { await catalog.RemoteAsync(name,address,false,true,token); Done(token); },true);
             });
         }
         else if (command is 12 or 13) Settings();
@@ -166,6 +191,8 @@ internal sealed partial class Workspace : Window
         work?.Cancel();
         using var active=CancellationTokenSource.CreateLinkedTokenSource(catalog.Lifetime,target?.Token ?? CancellationToken.None);
         work=active;
+        var enabled=actions.Children.Cast<Button>().Where(b=>b.IsEnabled).ToArray();
+        var rows=panel.Children.OfType<DockPanel>().Where(r=>r.IsEnabled).ToArray();
         if (exclusive)
         {
             foreach(Button b in actions.Children) b.IsEnabled=b.IsCancel;
@@ -188,10 +215,10 @@ internal sealed partial class Workspace : Window
             if (active==work)
             {
                 work=null;
-                if (!closed && exclusive && !previewing)
+                if (!closed && exclusive)
                 {
-                    foreach(Button b in actions.Children) b.IsEnabled=true;
-                    foreach(UIElement row in panel.Children) if (row is DockPanel) row.IsEnabled=true;
+                    foreach(var b in enabled) if (actions.Children.Contains(b)) b.IsEnabled=true;
+                    foreach(var row in rows) if (panel.Children.Contains(row)) row.IsEnabled=true;
                 }
             }
         }
@@ -221,7 +248,8 @@ internal sealed partial class Workspace : Window
         token.ThrowIfCancellationRequested();
         templates.ItemsSource=names;
         templates.SelectedItem=catalog.Template;
-        if (templates.SelectedIndex<0) templates.SelectedIndex=0;
+        if (templates.SelectedIndex<0 && names.Length!=0) templates.SelectedIndex=0;
+        if (names.Length==0) status.Text="No operation templates for this profile. Change the active pack.";
         details.Text=Display.Details(Profile);
     }
 
@@ -262,6 +290,32 @@ internal sealed partial class Workspace : Window
             Generate(row);
         });
         generate.IsEnabled=false;
+        var selected=new System.Collections.Generic.SortedSet<string>(StringComparer.Ordinal);
+        var selection=new TextBox { IsReadOnly=true,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto };
+        if (schemas)
+        {
+            Field("Batch selection",selection);
+            Button("Add / remove",()=>
+            {
+                if (list.SelectedIndex<0 || work!=null) return;
+                var key=(string)rows[list.SelectedIndex]["key"]!;
+                if (!selected.Remove(key))
+                {
+                    if (selected.Count>=64) throw new ChoiceRequired("Select up to 64 schemas.");
+                    selected.Add(key);
+                }
+                selection.Text=string.Join(", ",selected);
+            });
+            void Batch(bool all)
+            {
+                if (work!=null || aliases.SelectedIndex<0) return;
+                if (!all && selected.Count==0) throw new ChoiceRequired("Add schemas to the batch first.");
+                Generate(new JObject { ["alias"]=(string)aliases.SelectedItem,["batch"]=true,
+                    ["schemas"]=all?null:new JArray(selected) });
+            }
+            Button("Generate selected",()=>Batch(false));
+            Button("Generate all",()=>Batch(true));
+        }
         void Search(int start)
         {
             offset=start;
@@ -283,7 +337,7 @@ internal sealed partial class Workspace : Window
                     (result.Total==200?" · Refine search for further matches":"");
             });
         }
-        aliases.SelectionChanged+=(_,_)=>Search(0);
+        aliases.SelectionChanged+=(_,_)=> { selected.Clear(); selection.Clear(); Search(0); };
         query.TextChanged+=(_,_)=>Search(0);
         method.SelectionChanged+=(_,_)=>Search(0);
         list.SelectionChanged+=(_,_)=>

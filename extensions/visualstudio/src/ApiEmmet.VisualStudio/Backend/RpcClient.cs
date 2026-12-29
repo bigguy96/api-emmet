@@ -45,13 +45,13 @@ internal sealed class RpcClient : IDisposable
         _ = Task.Run(ReadLoopAsync);
     }
 
-    internal async Task<JToken> InitializeAsync(CancellationToken token, object? id = null)
+    internal async Task<JToken> InitializeAsync(CancellationToken token, object? id = null,bool remote=false)
     {
         var result = await CallAsync("initialize", new JObject { ["protocolVersion"] = 1 }, token, id).ConfigureAwait(false);
         if (result["serverName"]?.Value<string>() != "ApiEmmet.Server" ||
             !JToken.DeepEquals(result["protocolVersion"], new JValue(1)) ||
             result["capabilities"] is not JObject caps ||
-            !JToken.DeepEquals(caps["remoteLoading"], new JValue(false)) ||
+            !JToken.DeepEquals(caps["remoteLoading"], new JValue(remote)) ||
             caps["maxMessageBytes"]?.Type != JTokenType.Integer ||
             caps.Value<long>("maxMessageBytes") is < 1 or > ResponseLimit)
             throw new InvalidDataException("Incompatible backend policy or protocol.");

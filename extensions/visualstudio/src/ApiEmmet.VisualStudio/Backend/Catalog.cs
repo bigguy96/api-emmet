@@ -16,6 +16,7 @@ internal sealed partial class Catalog
         internal JObject Response = null!;
         internal DateTime? Reloaded;
         internal bool Failed;
+        internal string? Url;
     }
 
     private readonly Dictionary<string,Source> sources = new(StringComparer.OrdinalIgnoreCase);
@@ -69,7 +70,28 @@ internal sealed partial class Catalog
     internal Task ReloadAsync(string alias,CancellationToken token) => ChangeAsync("api/reload",alias,null,token);
     internal Task UnloadAsync(string alias,CancellationToken token) => ChangeAsync("api/unload",alias,null,token);
 
-    private async Task ChangeAsync(string method,string alias,string? file,CancellationToken cancel)
+    internal static string NormalizeHttps(string value)
+    {
+        if (value.Length>2048 || value.Any(c=>c<'!' || c>'~') || value.IndexOfAny(new[]{'@','?','#','\\'})>=0 ||
+            !Uri.TryCreate(value,UriKind.Absolute,out var uri) || uri.Scheme!=Uri.UriSchemeHttps ||
+            !uri.IsWellFormedOriginalString() || uri.UserInfo.Length!=0 || uri.Host.Length==0)
+            throw new ChoiceRequired("Use an absolute HTTPS URL without credentials, query or fragment.");
+        return uri.AbsoluteUri;
+    }
+
+    internal string? Remote(string alias)
+    {
+        lock(sources) return sources.TryGetValue(alias,out var source)?source.Url:null;
+    }
+
+    internal Task RemoteAsync(string alias,string url,bool reload,bool confirmed,CancellationToken token)
+    {
+        if (!confirmed || !Supports("remoteLoading") || NormalizeHttps(url)!=url) throw new UnauthorizedAccessException();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(alias, @"\A[A-Za-z0-9_.-]{1,64}\z")) throw new ArgumentException();
+        return ChangeAsync(reload?"api/reload":"api/load",alias,null,token,url);
+    }
+
+    private async Task ChangeAsync(string method,string alias,string? file,CancellationToken cancel,string? url=null)
     {
         Lifetime.ThrowIfCancellationRequested();
         using var scope = CancellationTokenSource.CreateLinkedTokenSource(cancel,Lifetime);
@@ -82,16 +104,18 @@ internal sealed partial class Catalog
             lock (sources)
             {
                 sources.TryGetValue(alias,out source);
-                if ((file == null) != (source != null))
-                    throw new RpcError(-32000,new JObject { ["code"]=file == null ? "apiNotFound" : "aliasInUse" });
+                if ((method=="api/load") == (source!=null))
+                    throw new RpcError(-32000,new JObject { ["code"]=source==null ? "apiNotFound" : "aliasInUse" });
+                if (method=="api/reload" && url!=source!.Url) throw new UnauthorizedAccessException();
                 changing=true;
                 ++revision;
             }
             var request=new JObject { ["alias"]=alias };
             if (file != null) request["path"]=file;
+            if (url!=null && method=="api/load") request["url"]=url;
             var max = Math.Min(16*1024*1024,rpc.Capabilities!.Value<long>("maxSpecificationBytes"));
             // Path and handle operations can block on local filesystem filters.
-            using var lease = method=="api/unload" ? null : await Task.Run(() =>
+            using var lease = method=="api/unload" || url!=null ? null : await Task.Run(() =>
                 LocalFile.Open(file ?? source!.Path,max,source?.Identity),token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             try
@@ -110,8 +134,8 @@ internal sealed partial class Catalog
                         var api=result["api"]!;
                         if (!StringComparer.OrdinalIgnoreCase.Equals(alias,(string?)api["alias"]) ||
                             api["revision"]?.Type!=JTokenType.Integer) throw new InvalidDataException();
-                        sources[alias]=new Source { Path=file ?? source!.Path, Identity=lease!.Identity, Response=result,
-                            Reloaded=file == null ? DateTime.UtcNow : (DateTime?)null };
+                        sources[alias]=new Source { Path=file ?? source?.Path ?? "", Identity=lease?.Identity ?? "", Url=url, Response=result,
+                            Reloaded=method=="api/reload" ? DateTime.UtcNow : (DateTime?)null };
                     }
                 }
             }
@@ -142,9 +166,10 @@ internal sealed partial class Catalog
         {
             case "endpoint/list": case "endpoint/search": case "endpoint/inspect":
             case "profile/list": case "template/list": case "api/list":
+            case "template/packs": case "template/scaffold":
             case "abbreviation/suggest": case "abbreviation/validate": case "abbreviation/expand": break;
             case "schema/list": case "schema/search": case "schema/inspect":
-            case "schema/generate": case "schema/generateDependencies":
+            case "schema/generate": case "schema/generateDependencies": case "schema/generateSelected": case "schema/generateAll":
                 if (!Supports("dtoGeneration")) throw new NotSupportedException();
                 break;
             default: throw new UnauthorizedAccessException();
@@ -152,6 +177,11 @@ internal sealed partial class Catalog
         if (args != null && args.Descendants().OfType<JProperty>().Any(p =>
             p.Name.Equals("directories",StringComparison.OrdinalIgnoreCase) ||
             p.Name.Equals("pack",StringComparison.OrdinalIgnoreCase))) throw new UnauthorizedAccessException();
+        return await ReadCoreAsync(method,args,version,cancel).ConfigureAwait(false);
+    }
+
+    private async Task<JToken> ReadCoreAsync(string method,JObject? args,long version,CancellationToken cancel)
+    {
         using var scope=CancellationTokenSource.CreateLinkedTokenSource(cancel,Lifetime);
         await reads.WaitAsync(scope.Token).ConfigureAwait(false);
         try
