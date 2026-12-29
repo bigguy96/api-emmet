@@ -25,6 +25,8 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/*.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../tests/ApiEmmet.UnitTests/Fixtures/Authentication.yaml" Link="Fixtures/Authentication.yaml" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../src/ApiEmmet.VisualStudio/Backend/*.cs" Link="Backend/%(Filename)%(Extension)" />
     <None Include="../../../../tests/ApiEmmet.UnitTests/Fixtures/protocol-v1.json" Link="Fixtures/protocol-v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../tests/ApiEmmet.UnitTests/Fixtures/Compatibility/*.yaml" Link="Fixtures/Compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

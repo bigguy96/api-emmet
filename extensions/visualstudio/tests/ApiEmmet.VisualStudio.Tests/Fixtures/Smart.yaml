@@ -1,0 +1,124 @@
+openapi: 3.0.3
+info: { title: Synthetic generation, version: '1' }
+components:
+  securitySchemes:
+    access: { type: apiKey, in: header, name: X-Access }
+    jwt: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Widget:
+      type: object
+      properties:
+        label: { type: string }
+paths:
+  /GetWidget:
+    get:
+      operationId: GetWidget
+
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Widget' } } } }
+  /Key:
+    get:
+      operationId: Key
+      security: [{ access: [] }]
+      responses:
+        '204': { description: OK }
+  /Bearer:
+    get:
+      operationId: Bearer
+      security: [{ jwt: [] }]
+      responses:
+        '204': { description: OK }
+  /Both:
+    get:
+      operationId: Both
+      security: [{ access: [], jwt: [] }]
+      parameters:
+        - { in: header, name: X-Required, required: true, description: Correlation, schema: { type: string } }
+        - { in: header, name: X-Extra, description: 'token=SYNTHETIC_HIDDEN', schema: { type: string } }
+      responses:
+        '204': { description: OK }
+  /Either:
+    get:
+      operationId: Either
+      security: [{ access: [] }, { jwt: [] }, {}]
+      responses:
+        '204': { description: OK }
+  /Download:
+    get:
+      operationId: Download
+      security: [{ jwt: [] }]
+      responses:
+        '200': { description: File, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+  /Create:
+    post:
+      operationId: Create
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/Widget' } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Widget' } } } }
+  /Choose:
+    post:
+      operationId: Choose
+      requestBody:
+        required: true
+        content:
+          text/plain: { schema: { type: string } }
+          application/json: { schema: { type: string } }
+          application/xml: { schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { text/plain: { schema: { type: string } }, application/json: { schema: { type: string } } } }
+  /Upload:
+    post:
+      operationId: Upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo, title]
+              properties:
+                photo: { type: string, format: binary }
+                title: { type: string }
+      responses:
+        '204': { description: OK }
+  /Batch:
+    post:
+      operationId: Batch
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files: { type: array, items: { type: string, format: binary } }
+                cover: { type: string, format: binary }
+      responses:
+        '204': { description: OK }
+  /Raw:
+    post:
+      operationId: Raw
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: { schema: { type: string, format: binary } }
+      responses:
+        '204': { description: OK }
+  /Form:
+    post:
+      operationId: Form
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+      responses:
+        '204': { description: OK }

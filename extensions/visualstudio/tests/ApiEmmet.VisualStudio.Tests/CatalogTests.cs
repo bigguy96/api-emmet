@@ -93,6 +93,9 @@ public sealed class CatalogTests
     [InlineData("abbreviation/suggest","switch")]
     [InlineData("abbreviation/suggest","restart")]
     [InlineData("abbreviation/expand","close")]
+    [InlineData("abbreviation/expand","restart")]
+    [InlineData("endpoint/inspect","switch")]
+    [InlineData("abbreviation/validate","revoke")]
     public async Task PendingRequestsRespectInvalidation(string method,string reason)
     {
         var stream=new Stall();

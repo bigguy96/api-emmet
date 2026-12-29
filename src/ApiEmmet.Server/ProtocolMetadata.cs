@@ -36,7 +36,8 @@ internal static class ProtocolMetadata
         var media = new MediaTypeResolver(endpoint.Api.Specification.Schemas);
         return new(Summarize(endpoint, generator, token), operation.Description,
             operation.Parameters.Select(parameter => new ParameterMetadata(parameter.Name, Name(parameter.Location),
-                parameter.Required, parameter.Style, parameter.Explode, Schema(parameter.Schema), Media(parameter.Content))).ToArray(),
+                parameter.Required, parameter.Style, parameter.Explode, Schema(parameter.Schema), Media(parameter.Content),
+                parameter.Description)).ToArray(),
             operation.RequestBody is { } body ? new(body.Required, Media(body.Content, media, request: true)) : null,
             operation.Responses.Select(response => new ResponseMetadata(response.StatusCode, response.Description,
                 Media(response.Content, media))).ToArray(),

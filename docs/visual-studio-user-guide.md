@@ -1,6 +1,6 @@
 # API Emmet for Visual Studio 2026
 
-Internal x64 development build, version 0.3.0. This package uses the classic Visual Studio SDK. Use a disposable development solution and the experimental instance only.
+Internal x64 development build, version 0.4.0. This package uses the classic Visual Studio SDK. Use a disposable development solution and the experimental instance only.
 
 ## Build and deploy
 
@@ -48,7 +48,9 @@ If suggestions are missing, check Backend Status, aliases, options, the active d
 
 ## Choose the target and generate
 
-**Select Generation Profile** and **Select Template** share one settings dialog. Choose csharp-net10 for System.Text.Json or csharp-net472 for C# 7.3 and Newtonsoft.Json 13.0.4. Read the descriptor and choose a built-in entry, then **Use for session**. There is no project detection. A per-request profile overrides this default. An explicit abbreviation suffix takes precedence over the session entry. For short forms, confirm the entry in the request dialog. DTO rendering follows the chosen profile's built-in pack. No settings are persisted.
+Check the project and framework shown for the active C# document. A single supported owner and target can select csharp-net10 for C# 14 and System.Text.Json or csharp-net472 for C# 7.3 and Newtonsoft.Json 13.0.4. Select a profile yourself for ambiguous, linked, unsaved or unsupported contexts. An explicit choice does not establish compatibility.
+
+**Select Generation Profile** and **Select Template** share a dialog. **Use for session** overrides detection until restart, solution close or **Use automatic profile**. A per-request selection takes priority over both. An abbreviation suffix takes precedence over the session template. For short forms confirm the entry in the request dialog. DTO rendering uses the chosen built-in pack.
 
 Open a C# editor, put the caret within an abbreviation or select its exact text, then run **Expand Abbreviation** from Tools or the editor menu. **Preview Generated Code** uses the same review step. Assign a shortcut to **Tools.ExpandAbbreviation** in Tools → Options → Environment → Keyboard. Tab and Enter are unchanged.
 
@@ -62,7 +64,14 @@ api:dispatch:post:stage-dispatch:csharp-service:with-dtos
 
 For a qualified method include the template. The four-field method form reserves its last field for the template. Resolve ambiguous IDs with the alias and exact route. Examples depend on the loaded catalog.
 
-Alternatively choose **Generate** from an inspected endpoint. Select **Include DTOs** with csharp-service to review a combined client. **Generate DTO** starts with a schema. **Generate Endpoint DTO Dependencies** starts with an endpoint and asks the server for all applicable models. For SampleApi operations offering multiple representations, explicitly select the application/json override when appropriate. A single supported security requirement uses the backend request callback. No credentials are entered. Multiple alternatives and transfers needing further choices require another workflow.
+Alternatively choose **Generate** from an inspected endpoint. Select **Include DTOs** with csharp-service to review a combined client. **Generate DTO** starts with a schema. **Generate Endpoint DTO Dependencies** asks the server for applicable models.
+
+### Configure a request
+
+- Inspect the effective security inherited or overridden by this operation. AND means supply every listed scheme. For OR, select one supported branch, including anonymous where offered. Credential provider generates per-request HTTPS authentication. Your application supplies key values, Basic credentials or externally acquired tokens. Single branches can also use a request callback or configured handler. Never enter credentials in a specification or abbreviation.
+- Required headers stay enabled. Include or exclude all optional headers together. Check serialization, descriptions and conflicts with authentication. No header values are collected.
+- Confirm a sole supported format or choose between declared request and success formats. JSON, plain text, forms, multipart and binary depend on backend support. For upload streams use preserve to keep them open or transfer to allow disposal. For streaming downloads use destination for a caller stream or owned for a disposable result. Metadata is optional. No network transfer occurs during generation.
+- Choose **Back** to change choices and generate a fresh preview. Reopen after changing projects or documents. Inspect the referenced assemblies and packages before copying.
 
 ## Review and insert
 
@@ -76,4 +85,4 @@ Select a source from the file list and use **Copy source**. Copy each required c
 - If a path fails, check for a local fixed drive, supported extension, UTF-8, an accessible file within 16 MiB or the advertised lower limit, and no reparse points or conflicting writes. UNC, links, remote sources and external references are unsupported.
 - If disconnected, timed out during mutation or uncertain about state, inspect Backend Status and use **Restart Backend**. Re-select sources and settings. Close the solution to revoke the session. A new solution requires fresh consent.
 - If a command is unavailable, check the session, loaded aliases, required capabilities and direct C# view. For generation failures inspect the endpoint or schema and choose supported settings. Large responses may exceed the transport bound.
-- Deferred features include Tab generation, custom templates, project targeting, persistent exploration, advanced authentication and transfer options, batch disk output and public installation. See the [completion matrix](visual-studio-completion-validation-matrix.md).
+- Deferred features include direct and Tab generation, custom pack management, persistent exploration, OAuth login, batch writes and public installation. See the [generation matrix](visual-studio-intelligent-generation-validation-matrix.md).

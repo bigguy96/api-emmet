@@ -1,5 +1,13 @@
 # Experimental Visual Studio 2026 checklist
 
+## Intelligent generation · 0.4.0
+
+1. Load extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests/Fixtures/Smart.yaml as smart. Use disposable SDK net10.0, SDK net472, classic v4.7.2 and dual-target projects. Compare detected targets and request and session overrides. Clear the override. Try linked, shared, unsaved and miscellaneous C# documents. Expect manual selection for ambiguous ownership.
+2. Expand `api:smart:get:Both:csharp-service`. Check AND, redaction, required and optional headers. Preview, return with Back, exclude optional headers, preview again and inspect the difference. Insert and Undo once. Verify no save, formatting or default-header mutation. Use Either to check OR and explicit anonymous access.
+3. Try POST Choose, Upload, Batch, Raw and Form and GET Download. Verify explicit choices, file names, ownership, streaming and metadata. Check Create with DTOs. Review each file and verify multi-source insertion is disabled. No endpoint should be contacted.
+4. Change document or project while generating. Change target or reload while reviewing. Reject stale insertion. Restart and check that a fresh load is required. Close the solution and confirm child exit.
+5. With a physical keyboard check focus, screen reader labels, high contrast, Escape, native typing, snippets and signature help. Test long labels and narrow screens. Record version, configuration and observations separately from automation.
+
 ## 0.3.0 completion checks
 
 Use the [user guide](visual-studio-user-guide.md) to deploy the production package alone into an approved experimental suffix. Open a disposable C# project. Keep the original probe disabled during physical key tests if possible. It has its own synthetic api:demo item.

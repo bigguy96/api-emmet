@@ -1,7 +1,7 @@
-param([switch]$Completion)
+param([switch]$Completion,[switch]$Intelligent)
 $ErrorActionPreference='Stop'
-$evidence=if($Completion){'CompletionEvidence'}else{'ConsumerEvidence'}
-$operations=if($Completion){'get','post','dto'}else{'get','post','put','delete','dto','dependencies','locations'}
+$evidence=if($Intelligent){'IntelligentEvidence'}elseif($Completion){'CompletionEvidence'}else{'ConsumerEvidence'}
+$operations=if($Intelligent){'GetWidget','Key','Bearer','Both','Either','Download','Create','Choose','Upload','Batch','Raw','Form'}elseif($Completion){'get','post','dto'}else{'get','post','put','delete','dto','dependencies','locations'}
 $root=Join-Path $PSScriptRoot "ApiEmmet.VisualStudio.Tests/bin/Debug/net472/$evidence"
 $projects=@()
 foreach($target in 'net10','net472'){
@@ -15,7 +15,10 @@ foreach($target in 'net10','net472'){
         $project="$folder/$target-$operation.csproj"
         if(!(Test-Path "$root/$folder/0.cs")){throw 'Run GenerationTests or CompletionWorkflowTests first'}
         $type=if($operation -eq 'locations'){'Exe'}else{'Library'}
-        if($type -eq 'Exe'){
+        if($Intelligent -and ($operation -in 'Raw','Upload' -or ($operation -in 'Both','Download' -and $target -eq 'net472'))){
+            $type='Exe'
+            Copy-Item "$PSScriptRoot/Loopback.cs.txt" "$root/$folder/Main.cs"
+        }elseif($type -eq 'Exe'){
             Set-Content "$root/$folder/Main.cs" @'
 using System;
 using System.Net.Http;
@@ -38,6 +41,7 @@ class Program
   <PropertyGroup>
     <TargetFramework>$framework</TargetFramework>
     <LangVersion>$language</LangVersion>
+    <DefineConstants>$operation</DefineConstants>
     <OutputType>$type</OutputType>
   </PropertyGroup>
   $refs
@@ -49,3 +53,14 @@ class Program
 Set-Content "$root/Consumers.slnx" (@('<Solution>')+$projects+@('</Solution>'))
 dotnet build "$root/Consumers.slnx" -v:q
 if($LASTEXITCODE){throw 'Independent compilation failed'}
+if($Intelligent){
+    foreach($target in 'net10','net472'){
+        $framework=if($target -eq 'net10'){'net10.0'}else{'net472'}
+        foreach($operation in 'Upload','Raw','Both','Download'){
+            if($target -eq 'net10' -and $operation -in 'Both','Download'){continue}
+            & "$root/csharp-$target/$operation/bin/Debug/$framework/$target-$operation.exe"
+            if($LASTEXITCODE){throw "Loopback failed $target $operation"}
+            "Loopback passed $target $operation"
+        }
+    }
+}

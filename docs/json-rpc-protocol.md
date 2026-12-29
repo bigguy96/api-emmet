@@ -44,7 +44,7 @@ Aliases, operation IDs, and route matching follow Core's case-insensitive lookup
 | `api/unload` | `alias` | Removed `alias` |
 | `endpoint/list` | Optional `alias`, `offset`, `limit` | `endpoints`, `total`, and `nextOffset` when another page exists |
 | `endpoint/search` | Optional `query`, `alias`, `method`, `limit` | Ranked `endpoints` |
-| `endpoint/inspect` | `method`, one of `operationId` or `path`, optional `alias` | `endpoint` summary, description, parameters, request-body metadata, responses, and authentication alternatives |
+| `endpoint/inspect` | `method`, one of `operationId` or `path`, optional `alias` | `endpoint` summary, description, parameters (including optional normalized `description`), request-body metadata, responses, and authentication alternatives |
 | `abbreviation/validate` | `abbreviation`, optional `alias`, `template`, `includeDtos` and `generationOptions` | `valid`, optional `endpoint` and `template`, `diagnostics`, and ambiguous `candidates` |
 | `abbreviation/suggest` | Optional `query`, `alias`, `method`, `template`, `limit` | `suggestions` with complete replacement `abbreviation` strings and endpoint summaries |
 | `abbreviation/expand` | `abbreviation`, optional `alias`, `template`, `includeDtos`, `dtoOptions`, and `generationOptions` | `code`, `template`, optional `endpoint` identity, `diagnostics`, and `files` for DTO modes |

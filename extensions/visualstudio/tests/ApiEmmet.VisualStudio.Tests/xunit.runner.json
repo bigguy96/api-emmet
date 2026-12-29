@@ -1,1 +1,1 @@
-{ "shadowCopy": false }
+{ "shadowCopy": false, "maxParallelThreads": 2 }

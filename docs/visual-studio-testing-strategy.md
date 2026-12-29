@@ -1,5 +1,7 @@
 # Test strategy and Prompt 13C validation plan
 
+For 0.4.0 run adapter tests with the checked-in two-thread limit before `pwsh -File extensions/visualstudio/tests/verify-consumers.ps1 -Intelligent`. Use clean ignored output for new matrices. Exercise [the host checklist](visual-studio-manual-test-checklist.md) only in an authorized disposable hive. Distinguish [compilation, runtime and UI evidence](visual-studio-intelligent-generation-validation-matrix.md).
+
 For 0.3.0 use the [native test matrix](visual-studio-completion-validation-matrix.md), [timing methodology](visual-studio-completion-performance.md) and [host reproduction steps](visual-studio-manual-test-checklist.md). The independent verifier's -Completion option compiles the six suggestion-derived cases after running CompletionWorkflowTests.
 
 > The [MVP matrix](visual-studio-mvp-validation-matrix.md) distinguishes real shell checks, controlled transports and headless process tests. After GenerationTests run pwsh -File extensions/visualstudio/tests/verify-consumers.ps1 for isolated compilation. This script does not launch the generated programs.

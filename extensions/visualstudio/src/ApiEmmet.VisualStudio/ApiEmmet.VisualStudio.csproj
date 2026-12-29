@@ -15,6 +15,7 @@
     <GeneratePkgDefFile>true</GeneratePkgDefFile>
     <IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>
     <IncludeDebugSymbolsInVSIXContainer>false</IncludeDebugSymbolsInVSIXContainer>
+    <PathMap>$(MSBuildProjectDirectory)=/_/ApiEmmet.VisualStudio</PathMap>
     <CopyBuildOutputToOutputDirectory>true</CopyBuildOutputToOutputDirectory>
     <VSSDKTargetPlatformRegRootSuffix>ApiEmmet13B</VSSDKTargetPlatformRegRootSuffix>
     <DeployExtension>false</DeployExtension>

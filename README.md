@@ -1,6 +1,6 @@
 # API Emmet
 
-[Visual Studio 2026 internal extension](extensions/visualstudio/README.md) · [User guide](docs/visual-studio-user-guide.md) · [Validation](docs/visual-studio-completion-report.md). Complete abbreviation segments in native C# IntelliSense, then run **Expand Abbreviation** to review the generated source.
+[Visual Studio 2026 internal extension](extensions/visualstudio/README.md) · [User guide](docs/visual-studio-user-guide.md) · [Validation](docs/visual-studio-intelligent-generation-report.md). Complete segments in native C# IntelliSense, then run **Expand Abbreviation**. Check the detected target and configure authentication, headers, media and transfers before reviewing the generated source.
 
 [Visual Studio 2026 design](docs/visual-studio-architecture.md) · [13B implementation plan](docs/visual-studio-implementation-plan.md). Keep the VS Code and Visual Studio development archives separate.
 

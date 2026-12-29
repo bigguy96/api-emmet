@@ -130,6 +130,8 @@ public sealed class ServerProtocolTests
         var endpoint = Result(await rpc.CallAsync("endpoint/inspect",
             new { alias = "registry", method = "POST", operationId = "Publish" }));
         Assert.True(endpoint.GetProperty("authentication")[2].GetProperty("anonymous").GetBoolean());
+        Assert.Equal("Include trace context", endpoint.GetProperty("parameters").EnumerateArray()
+            .Single(p => p.GetProperty("name").GetString() == "X-Trace").GetProperty("description").GetString());
         Assert.Contains(endpoint.GetProperty("parameters").EnumerateArray(), parameter =>
             parameter.GetProperty("name").GetString() == "x-correlation-id" && parameter.GetProperty("required").GetBoolean());
         Assert.DoesNotContain("SYNTHETIC_", endpoint.GetRawText());

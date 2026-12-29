@@ -1,5 +1,9 @@
 # Technical debt register · 2026-12-27
 
+## Visual Studio generation · 2026-12-28
+
+[0.4.0 results](visual-studio-intelligent-generation-report.md) cover mixed SDK and traditional C# projects. Follow up on in-root links, unloaded owners, slow hierarchy reads, active configuration changes, unsupported media guidance and accessibility. Optional headers are one backend switch. Keep physical-key, clean-machine and trusted local HTTPS checks outstanding. Investigate concurrent inventory verification without increasing startup deadlines.
+
 ## Visual Studio completion · 2026-12-28
 
 The [live project gate](visual-studio-completion-validation-matrix.md) closes the preceding MVP editor fault-injection gap for the tested cases. Keep direct and Tab generation unavailable. Remaining work includes physical keyboard and snippet validation, automatic signature help timing, competing providers and cold-start profiling. Keep package signing, clean installation and uninstall in 13C.

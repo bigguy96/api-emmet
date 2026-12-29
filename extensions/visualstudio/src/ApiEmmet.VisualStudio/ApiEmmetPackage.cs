@@ -120,9 +120,11 @@ public sealed class ApiEmmetPackage : AsyncPackage, IVsSolutionEvents
                         return;
                     }
                     target?.Watch(monitor);
-                    var window=new Workspace(JoinableTaskFactory,catalog,command,target);
+                    var window=new Workspace(JoinableTaskFactory,catalog,command,target,
+                        new ProjectReader(solution!,editors,JoinableTaskFactory));
                     window.Open();
-                    if (window.Insertion is string code && (session.Current!=catalog || target?.Insert(code)!=true))
+                    if (window.Insertion is string code && (!await window.CurrentProjectAsync() ||
+                        session.Current!=catalog || target?.Insert(code)!=true))
                         VsShellUtilities.ShowMessageBox(this,"Editor context changed or read-only. No insertion. Preview again to copy.",
                             "API Emmet",OLEMSGICON.OLEMSGICON_INFO,OLEMSGBUTTON.OLEMSGBUTTON_OK,OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
                 }

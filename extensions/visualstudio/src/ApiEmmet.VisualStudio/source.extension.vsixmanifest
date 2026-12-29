@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="ApiEmmet.VisualStudio.2BBC0FAD-3852-45BA-A71F-866D20C17615" Version="0.3.0" Language="en-US" Publisher="api-emmet" />
+    <Identity Id="ApiEmmet.VisualStudio.2BBC0FAD-3852-45BA-A71F-866D20C17615" Version="0.4.0" Language="en-US" Publisher="api-emmet" />
     <DisplayName>API Emmet (development)</DisplayName>
-    <Description xml:space="preserve">Internal API Emmet completion for Visual Studio 2026.</Description>
+    <Description xml:space="preserve">Internal API Emmet intelligent generation for Visual Studio 2026.</Description>
   </Metadata>
   <Installation>
     <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[18.0,)"><ProductArchitecture>amd64</ProductArchitecture></InstallationTarget>

@@ -14,7 +14,7 @@ internal sealed partial class Catalog
     internal bool CanGenerate => Supports("generationProfiles") && Supports("templatePacks") &&
         (int?)rpc.Capabilities?["templateContextVersion"]==1;
 
-    internal void Configure(long version, string profile, string? template)
+    internal void Configure(long version, string? profile, string? template)
     {
         lock (sources)
         {

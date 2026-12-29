@@ -1,5 +1,7 @@
 # Configuration, target selection and trust
 
+Version 0.4.0 reads only loaded hierarchies for target inference. No project XML, paths or credentials are sent as generation options. Revalidate inspection, revision and project before insertion. Descriptions are normalized, bounded and displayed as text. Treat the entire specification and generated source as untrusted. See [boundaries and limitations](visual-studio-intelligent-generation-architecture.md).
+
 Completion preferences in 0.3.0 cannot enable a solution. Roslyn checks the snapshot locally. Only recognized query fields go to the authorized server. Candidate segments use bounded allowlists and descriptions are normalized plain text. Catalog identity, revision and editor position gate commit. See the [completion design](visual-studio-completion-architecture.md).
 
 > The 13B.2 implementation stores no project or solution preferences. The picker pins a candidate before explicit confirmation. Reload rechecks fixed drive, path, each reparse attribute, file identity and size. Server external reference loading stays off. See [residual risks](visual-studio-mvp-report.md).

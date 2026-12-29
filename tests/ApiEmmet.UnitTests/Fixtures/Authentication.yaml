@@ -6,7 +6,7 @@ paths:
   /records:
     parameters:
       - { in: header, name: X-Correlation-Id, schema: { type: string } }
-      - { in: header, name: X-Trace, schema: { type: boolean, default: true } }
+      - { in: header, name: X-Trace, description: Include trace context, schema: { type: boolean, default: true } }
     post:
       operationId: Publish
       summary: 'Publish a document (token=SYNTHETIC_DESCRIPTION_TOKEN)'

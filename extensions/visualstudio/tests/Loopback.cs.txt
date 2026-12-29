@@ -1,0 +1,127 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Threading.Tasks;
+using ApiEmmet.Generated;
+
+// Compiled only in disposable consumers. The ephemeral certificate is pinned
+// in the legacy test process only. No certificate is installed.
+class Program
+{
+    static void Require(bool ok) { if (!ok) throw new Exception("Loopback contract failed"); }
+
+    static int Main()
+    {
+        try { Run(); return 0; }
+        catch(Exception e) { Console.Error.WriteLine(e.GetType().Name); return 1; }
+    }
+
+    static void Run()
+    {
+        var listener=new TcpListener(IPAddress.Loopback,0);
+        listener.Start();
+        try
+        {
+#if Both || Download
+            using(var key=RSA.Create(2048))
+            using(var ephemeral=new CertificateRequest("CN=localhost",key,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1)
+                .CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1),DateTimeOffset.UtcNow.AddMinutes(5)))
+            using(var cert=new X509Certificate2(ephemeral.Export(X509ContentType.Pfx)))
+#endif
+            using(var deadline=new System.Threading.CancellationTokenSource(12000))
+            {
+#if Both || Download
+                ServicePointManager.ServerCertificateValidationCallback=(sender,c,chain,errors)=>c.GetCertHashString()==cert.Thumbprint;
+                var scheme="https";
+#else
+                var scheme="http";
+#endif
+                var address=new Uri(scheme+"://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port+"/");
+                var server=Task.Run(()=>
+                {
+                    using(var peer=listener.AcceptTcpClient())
+                    {
+                        peer.ReceiveTimeout=5000;
+                        Stream stream=peer.GetStream();
+#if Both || Download
+                        var tls=new SslStream(stream);
+                        tls.AuthenticateAsServer(cert,false,System.Security.Authentication.SslProtocols.Tls12,false);
+                        stream=tls;
+#endif
+                        using(stream)
+                        {
+                            var reader=new StreamReader(stream,Encoding.ASCII);
+                            var headers="";
+                            for(string line;(line=reader.ReadLine())!="" && line!=null;) headers+=line+"\n";
+                            Action<string> send=s=>{var bytes=Encoding.ASCII.GetBytes(s);stream.Write(bytes,0,bytes.Length);};
+#if Both || Download
+                            Require(headers.Contains("Authorization: Bearer synthetic-jwt\n"));
+#if Both
+                            Require(headers.Contains("X-Access: synthetic-access\n") && headers.Contains("X-Required: first\n") && headers.Contains("X-Extra: second\n"));
+#endif
+#else
+                            if(headers.ToLowerInvariant().Contains("100-continue")) send("HTTP/1.1 100 Continue\r\n\r\n");
+                            var data="";
+                            while(data.Length<8192 && !data.EndsWith("sample",StringComparison.Ordinal))
+                            {
+                                var ch=reader.Read();
+                                Require(ch>=0);
+                                data+=(char)ch;
+                            }
+#if Upload
+                            Require(headers.Contains("multipart/form-data") && data.Contains("photo") && data.Contains("test.bin"));
+#else
+                            Require(headers.Contains("application/octet-stream"));
+#endif
+#endif
+#if Download
+                            send("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+#else
+                            send("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
+#endif
+                        }
+                    }
+                });
+                try
+                {
+#if Both
+                    ApiClient.BothAsync(address,"first",(u,s,x,t)=>Task.FromResult(("synthetic-"+s,"")),"second",deadline.Token).GetAwaiter().GetResult();
+#elif Download
+                    using(var file=ApiClient.DownloadAsync(address,(u,s,x,t)=>Task.FromResult(("synthetic-"+s,"")),deadline.Token).GetAwaiter().GetResult())
+                        Require(file.Stream.ReadByte()=='o' && file.Stream.ReadByte()=='k' && file.Stream.ReadByte()==-1);
+#else
+                    using(var client=new HttpClient(new HttpClientHandler { UseProxy=false }) { BaseAddress=address,Timeout=TimeSpan.FromSeconds(10) })
+                    using(var input=new MemoryStream(Encoding.ASCII.GetBytes("sample")))
+                    {
+#if Upload
+                        ApiClient.UploadAsync(client,new ApiEmmetTransfer.UploadFile(input,"test.bin"),"title").GetAwaiter().GetResult();
+                        Require(input.CanRead);
+#else
+                        ApiClient.RawAsync(client,input).GetAwaiter().GetResult();
+                        Require(!input.CanRead);
+                        using(var canceled=new MemoryStream())
+                        {
+                            try
+                            {
+                                ApiClient.RawAsync(client,canceled,new System.Threading.CancellationToken(true)).GetAwaiter().GetResult();
+                                throw new Exception("Cancellation ignored");
+                            }
+                            catch(OperationCanceledException) { Require(!canceled.CanRead); }
+                        }
+#endif
+                    }
+#endif
+                }
+                finally { if(server.IsFaulted) server.GetAwaiter().GetResult(); }
+                Require(server.Wait(10000));
+            }
+        }
+        finally { listener.Stop(); }
+    }
+}

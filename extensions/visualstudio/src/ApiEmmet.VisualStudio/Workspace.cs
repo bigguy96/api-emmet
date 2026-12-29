@@ -28,8 +28,14 @@ internal sealed partial class Workspace : Window
     private bool closed;
     private JObject[] descriptors=Array.Empty<JObject>();
 
-    internal Workspace(Microsoft.VisualStudio.Threading.JoinableTaskFactory jobs,Catalog catalog,int command,EditorTarget? target)
+    private readonly ProjectReader reader;
+    private ProjectContext? project;
+    internal async Task<bool> CurrentProjectAsync() =>
+        project!=null && project.Matches(await reader.ReadAsync(CancellationToken.None));
+
+    internal Workspace(Microsoft.VisualStudio.Threading.JoinableTaskFactory jobs,Catalog catalog,int command,EditorTarget? target,ProjectReader reader)
     {
+        this.reader=reader;
         this.target=target;
         this.jobs=jobs;
         this.catalog=catalog;
@@ -199,8 +205,14 @@ internal sealed partial class Workspace : Window
         token.ThrowIfCancellationRequested();
         descriptors=available;
         profiles.ItemsSource=available.Select(d=>d["id"]!.ToString()).ToArray();
-        if (catalog.Profile!=null) profiles.SelectedItem=catalog.Profile;
-        else status.Text="Select the target generation profile.";
+        if (command is not (12 or 13))
+        {
+            project=await reader.ReadAsync(token);
+            token.ThrowIfCancellationRequested();
+        }
+        var selected=project?.Select(available,null,catalog.Profile) ?? catalog.Profile;
+        if (selected!=null) profiles.SelectedItem=selected;
+        else status.Text="Select the target generation profile. Automatic selection needs one supported target and an unambiguous owner.";
     }
 
     private async Task EntriesAsync(CancellationToken token)
@@ -216,6 +228,7 @@ internal sealed partial class Workspace : Window
     private void Settings()
     {
         Field("Generation profile",profiles);
+        Button("Use automatic profile",()=> { catalog.Configure(version,null,catalog.Template); Close(); });
         Field("Built-in entry",templates);
         profiles.SelectionChanged+=(_,_)=> { if (!closed && profiles.SelectedIndex>=0) Run(EntriesAsync); };
         Button("Use for session",()=>
@@ -283,8 +296,7 @@ internal sealed partial class Workspace : Window
                 var result=await catalog.InspectAsync(rows[list.SelectedIndex],version,token);
                 token.ThrowIfCancellationRequested();
                 details.Text=Display.Details(result);
-                generate.IsEnabled=catalog.CanGenerate && (schemas || command==17 ||
-                    (bool?)result["endpoint"]?["generation"]?["supported"]==true);
+                generate.IsEnabled=catalog.CanGenerate && (schemas || command==17 || result["endpoint"] is JObject);
                 if (!generate.IsEnabled) status.Text="Unsupported generation. Review diagnostics above.";
             });
         };

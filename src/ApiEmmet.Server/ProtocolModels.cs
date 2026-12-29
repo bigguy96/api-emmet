@@ -33,7 +33,7 @@ internal sealed record EndpointInspectResponse(EndpointSummary Endpoint, string?
     IReadOnlyList<CSharpAuthenticationMode> AuthenticationStrategies,
     IReadOnlyList<DownloadStrategy> DownloadStrategies, IReadOnlyList<TransferStreamOwnership> StreamOwnerships);
 internal sealed record ParameterMetadata(string Name, string Location, bool Required, string? Style, bool Explode,
-    SchemaMetadata? Schema, IReadOnlyList<MediaMetadata> Content);
+    SchemaMetadata? Schema, IReadOnlyList<MediaMetadata> Content, string? Description = null);
 internal sealed record RequestBodyMetadata(bool Required, IReadOnlyList<MediaMetadata> Content);
 internal sealed record ResponseMetadata(string StatusCode, string? Description, IReadOnlyList<MediaMetadata> Content);
 internal sealed record MediaMetadata(string ContentType, SchemaMetadata? Schema, MediaCapability? Transfer = null);

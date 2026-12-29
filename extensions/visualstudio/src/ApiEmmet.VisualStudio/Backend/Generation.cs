@@ -73,7 +73,7 @@ internal sealed partial class Catalog
     }
 
     internal async Task<Preview> GenerateAsync(string text,JObject profile,string? entry,
-        bool dependencies,long version,CancellationToken token,bool json=false)
+        bool dependencies,long version,CancellationToken token,bool json=false,GenerationForm? form=null)
     {
         if (!CanGenerate) throw new NotSupportedException();
         var selection=new JObject { ["profile"]=profile["id"] };
@@ -87,7 +87,16 @@ internal sealed partial class Catalog
                 ? "Ambiguous operation. Qualify the alias and exact path with a template."
                 : "Check the loaded alias, method, selector and template. Use api:alias:get:operation:csharp-service or api:alias:dto:Schema:model.");
         var endpoint=validation["endpoint"] as JObject;
-        if (endpoint!=null && !dependencies)
+        if (form!=null)
+        {
+            if (endpoint==null) throw new ChoiceRequired("Operation changed. Configure again.");
+            var current=await InspectAsync(endpoint,version,token).ConfigureAwait(false);
+            options.Merge(form.Options(current));
+            var configured=await ReadAsync("abbreviation/validate",args,version,token).ConfigureAwait(false);
+            if ((bool?)configured["valid"]!=true || !JToken.DeepEquals(endpoint["identity"],configured["endpoint"]?["identity"]))
+                throw new ChoiceRequired("Operation changed. Configure again.");
+        }
+        else if (endpoint!=null && !dependencies)
         {
             var inspection=await InspectAsync(endpoint,version,token).ConfigureAwait(false);
             CheckChoices(inspection,json?options:null);

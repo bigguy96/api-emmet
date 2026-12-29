@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Visual Studio 2026 internal 0.4.0 detects supported C# project targets and adds authentication, header, media and transfer choices to explicit generation. Preview can return to configuration. Protocol v1 inspection now includes optional normalized parameter descriptions.
+
 - Add native, solution-scoped Visual Studio C# abbreviation suggestions with optional automatic triggering, stale commit checks and explicit preview-based expansion. Tab and Enter retain their editor bindings.
 
 - Add the internal Visual Studio 2026 MVP with per-file grants, catalog browsing, explicit C# profiles, built-in templates, read-only previews, DTOs and guarded single-transaction insertion. Restart clears local grants.

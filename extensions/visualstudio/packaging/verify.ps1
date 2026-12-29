@@ -28,7 +28,13 @@ try {
             if ($digest -ne (Get-FileHash -LiteralPath $source).Hash) {throw "Changed entry $name"}
         }
         if ($name -match '\.(json|sbn|txt|xml|pkgdef|vsixmanifest)$' -and
-            (Read-ArchiveText $name) -match '-----BEGIN .*PRIVATE KEY-----|github_pat_\w{50}|C:\\Users\\|SYNTHETIC_COURIER_SECRET') {throw "Unexpected sensitive text in $name"}
+            (Read-ArchiveText $name) -match '-----BEGIN .*PRIVATE KEY-----|github_pat_\w{50}|C:\\Users\\|SYNTHETIC_|synthetic-(access|jwt)') {throw "Unexpected sensitive text in $name"}
+        if ($name -match '^(ApiEmmet\.VisualStudio|backend/ApiEmmet\.[^/]+)\.dll$') {
+            $reader=[IO.BinaryReader]::new($entry.Open())
+            try { $bytes=$reader.ReadBytes([int]$entry.Length) } finally { $reader.Dispose() }
+            $content=[Text.Encoding]::ASCII.GetString($bytes).Replace([string][char]0,'')
+            if ($content -match 'EmmetProbe|SYNTHETIC_HIDDEN|synthetic-(access|jwt)|[A-Z]:\\Users\\') {throw "Development content in $name"}
+        }
         $files[$name]=$true
     }
     foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File) {
@@ -50,7 +56,7 @@ try {
         foreach ($license in $library.Value) {if (!$files["ThirdPartyNotices/$license"]) {throw 'Missing notice'}}
     }
     $manifest=[xml](Read-ArchiveText 'extension.vsixmanifest')
-    if ($manifest.PackageManifest.Metadata.Identity.Version -ne '0.3.0' -or
+    if ($manifest.PackageManifest.Metadata.Identity.Version -ne '0.4.0' -or
         $manifest.PackageManifest.Installation.InstallationTarget.Version -ne '[18.0,)' -or
         $manifest.PackageManifest.Installation.InstallationTarget.ProductArchitecture -ne 'amd64' -or
         $manifest.PackageManifest.Metadata.Identity.Id -notlike 'ApiEmmet.VisualStudio.*') {throw 'Incorrect extension identity'}
@@ -63,7 +69,7 @@ try {
     if ($runtime.runtimeOptions.includedFrameworks.version -notlike '10.*') {throw 'Missing .NET 10 runtime'}
     $zip.Entries.Count
 } finally { $zip.Dispose() }
-$target=Join-Path $folder 'ApiEmmet.VisualStudio-completion-win-x64.vsix'
+$target=Join-Path $folder 'ApiEmmet.VisualStudio-intelligent-generation-win-x64.vsix'
 Copy-Item -LiteralPath $archive -Destination $target
 (Get-Item $target).Length
 (Get-FileHash $target).Hash
