@@ -21,11 +21,11 @@ const upstreamLicenses = {
   'streamjsonrpc/2.26.150': 'streamjsonrpc'
 };
 
-export async function collectNotices(root, stage, target) {
+export async function collectNotices(build, stage, target) {
   const output = join(stage, 'ThirdPartyNotices');
   await mkdir(output, { recursive: true });
   const deps = JSON.parse(await readFile(join(stage, 'backend', 'ApiEmmet.Server.deps.json'), 'utf8'));
-  const assetsPath = join(root, 'src', 'ApiEmmet.Server', 'obj', 'project.assets.json');
+  const assetsPath = join(build, 'obj', 'ApiEmmet.Server', 'project.assets.json');
   const folders = Object.keys(JSON.parse(await readFile(assetsPath, 'utf8')).packageFolders);
   const inventory = {};
   let runtimeIncluded = false;

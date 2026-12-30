@@ -41,7 +41,7 @@ public sealed class RpcTests
         var a = client.CallAsync("one", id:1);
         var b = client.CallAsync("two", id:"1");
         var c = client.CallAsync("three", id:3);
-        feed.Send(Result("99")+Result("\"1\"")+Result("1"));
+        feed.Send(Result("99")+Result("\"1\"")+Result("\"1\"")+Result("1"));
         Assert.Equal("é",(string?)await a);
         Assert.Equal("é",(string?)await b);
         await Assert.ThrowsAsync<EndOfStreamException>(()=>c);

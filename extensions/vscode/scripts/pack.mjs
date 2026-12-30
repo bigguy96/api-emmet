@@ -49,6 +49,7 @@ const scratch = await mkdtemp(join(output, 'stage-'));
 try {
   const stage = join(scratch, 'extension');
   const backend = join(stage, 'backend');
+  const build = join(scratch, 'build');
   await mkdir(backend, { recursive: true });
   for (const file of ['package.json', 'package-lock.json', '.vscodeignore', 'README.md']) {
     await copyFile(join(extension, file), join(stage, file));
@@ -62,13 +63,14 @@ try {
   run(process.execPath, [npm, 'ci', '--omit=dev', '--ignore-scripts', '--no-fund'], stage);
   run('dotnet', [
     'publish', 'src/ApiEmmet.Server/ApiEmmet.Server.csproj', '-c', 'Release', '-r', target.rid,
+    '--artifacts-path', build, '-p:PathMap=' + build + '=/_/build',
     '--self-contained', 'true', '-p:PublishSingleFile=false', '-p:PublishTrimmed=false',
     '-p:DebugType=None', '-p:DebugSymbols=false', '--disable-build-servers', '--tl:off', '-m:1', '-o', backend
   ], root);
   if (target.platform !== 'win32') {
     await chmod(join(backend, target.executable), 0o755);
   }
-  await collectNotices(root, stage, target);
+  await collectNotices(build, stage, target);
   const manifest = JSON.parse(await readFile(join(stage, 'package.json'), 'utf8'));
   delete manifest.devDependencies;
   delete manifest.scripts;

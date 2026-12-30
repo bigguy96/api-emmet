@@ -1,5 +1,6 @@
 
 import { strict as assert } from 'node:assert';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -21,12 +22,13 @@ test('replays shared v1 requests with the extension transport', async t => {
       request: { [M in keyof Protocol]: { method: M; params: Protocol[M]['params'] } }[keyof Protocol];
       response: { result?: object; error?: { code: number } };
       contains?: string;
+      codeSha256?: string;
     }[];
   };
   // Backend owns initialization, request IDs and shutdown. The server test checks raw envelopes.
   const backend = await Backend.start({ ...settings, cwd });
   t.after(() => backend.stop());
-  for (const { request, response, contains } of exchanges) {
+  for (const { request, response, contains, codeSha256 } of exchanges) {
     if (request.method === 'initialize' || request.method === 'shutdown') { continue; }
     const pending = backend.request(request.method, request.params);
     if (response.error) {
@@ -37,6 +39,14 @@ test('replays shared v1 requests with the extension transport', async t => {
     const result = await pending;
     assert.ok(response.result);
     assert.partialDeepStrictEqual(result, response.result);
+    if (codeSha256) {
+      const code = (result as { code: string }).code.replaceAll('\r\n', '\n');
+      assert.equal(createHash('sha256').update(code).digest('hex'), codeSha256);
+    }
+    if (request.method === 'template/scaffold' && request.params.mode === 'dto') {
+      const manifest = JSON.parse((result as Record<string, string>)['manifest.json']!) as { modes: string[] };
+      assert.deepEqual(manifest.modes, ['dto', 'enum']);
+    }
     if (contains) { assert.ok(JSON.stringify(result).includes(contains)); }
   }
 });

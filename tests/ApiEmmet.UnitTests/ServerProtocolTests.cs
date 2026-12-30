@@ -12,6 +12,33 @@ public sealed class ServerProtocolTests
 {
     private static readonly string SampleSpec = Path.Combine(AppContext.BaseDirectory, "Fixtures", "SampleApi.openapi.json");
 
+    [Fact]
+    public async Task OversizeResultReturnsOnlyBoundedError()
+    {
+        using var output = new MemoryStream();
+        using var handler = new StdioMessageHandler(Stream.Null, output, new StreamJsonRpc.SystemTextJsonFormatter(), 1024);
+        await handler.WriteAsync(new StreamJsonRpc.Protocol.JsonRpcResult
+        {
+            RequestId = new(41L),
+            Result = new string('a', 17 * 1024 * 1024)
+        }, default);
+        Assert.InRange(output.Length, 1, 1024);
+        var response = Encoding.UTF8.GetString(output.ToArray());
+        Assert.Contains("\"id\":41", response);
+        Assert.Contains("-32603", response);
+    }
+
+    [Fact]
+    public void ResponseLimitRejectsHugeHintsAndCumulativeOverflow()
+    {
+        var buffer = new StdioMessageHandler.ResponseBuffer();
+        Assert.Throws<StdioMessageHandler.ResponseLimitException>(() => buffer.GetMemory(int.MaxValue));
+        buffer.GetMemory(1);
+        buffer.Advance(1);
+        Assert.Throws<StdioMessageHandler.ResponseLimitException>(() => buffer.Advance(16 * 1024 * 1024));
+        Assert.Equal(1, buffer.WrittenMemory.Length);
+    }
+
     private static JsonElement Contract() => JsonSerializer.Deserialize<JsonElement>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "protocol-v1.json")));
 
@@ -43,6 +70,11 @@ public sealed class ServerProtocolTests
             await server.Client.SendBodyAsync(exchange.GetProperty("request").GetRawText());
             var actual = await server.Client.ReceiveAsync();
             AssertContract(exchange.GetProperty("response"), actual);
+            if (exchange.TryGetProperty("codeSha256", out var digest))
+            {
+                var code = Result(actual).GetProperty("code").GetString()!.Replace("\r\n", "\n");
+                Assert.Equal(digest.GetString(), Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(code))));
+            }
             if (exchange.TryGetProperty("contains", out var marker))
                 Assert.Contains(marker.GetString()!, Result(actual).GetRawText());
         }

@@ -53,10 +53,21 @@ public sealed class PackTests
             await c.SetPackAsync(await Validate(),v,default);
             Assert.Throws<OperationCanceledException>(()=>c.Check(v));
             Assert.Contains("// custom",(await Generate()).Files[0].Code);
+            var stale=await OutputPlan.PrepareAsync(c,c.Revision,OutputTests.Project,root,
+                (await Generate()).Files,false,default);
             File.WriteAllText(file,original);
+            Assert.Contains("Unattempted",await stale.ExecuteAsync(true,OutputTests.Read,default));
+            Assert.Empty(Directory.GetFiles(root,"*.cs"));
             await Assert.ThrowsAsync<ChoiceRequired>(Generate);
             await c.SetPackAsync(await Validate(),c.Revision,default);
             Assert.DoesNotContain("// custom",(await Generate()).Files[0].Code);
+            Directory.Move(root,root+"-moved");
+            try
+            {
+                Directory.CreateDirectory(root);
+                await Assert.ThrowsAsync<ChoiceRequired>(Validate);
+            }
+            finally { Directory.Delete(root+"-moved",true); }
             await c.SetPackAsync(null,c.Revision,default);
             Assert.Null(c.Pack);
         }

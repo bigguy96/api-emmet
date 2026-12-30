@@ -51,7 +51,8 @@
     {
       "request": {"jsonrpc":"2.0","id":13,"method":"abbreviation/expand","params":{"abbreviation":"api:courier:GET:fetch_dispatch:csharp-service","generationOptions":{"selection":{"profile":"csharp-net472"},"authentication":"credentialProvider","authenticationAlternative":0,"responseMediaType":"application/json"}}},
       "response": {"jsonrpc":"2.0","id":13,"result":{"template":"csharp-service","diagnostics":[]}},
-      "contains": "X-Dispatch-Key"
+      "contains": "X-Dispatch-Key",
+      "codeSha256": "ad15040805ada42b67eebe5e603b0f99f61cec23b7b898b3286e193b34d8f2b7"
     },
     {
       "request": {"jsonrpc":"2.0","id":14,"method":"schema/generate","params":{"alias":"courier","schema":"CargoAddress","options":{"selection":{"profile":"csharp-net472"}}}},
@@ -61,6 +62,16 @@
     {
       "request": {"jsonrpc":"2.0","id":15,"method":"api/reload","params":{"alias":"missing"}},
       "response": {"jsonrpc":"2.0","id":15,"error":{"code":-32000,"data":{"code":"apiNotFound","diagnostics":[]}}}
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":"selected","method":"schema/generateSelected","params":{"alias":"courier","schemas":["DispatchRecord"],"options":{"layout":"multipleFiles","selection":{"profile":"csharp-net10"}}}},
+      "response": {"jsonrpc":"2.0","id":"selected","result":{"diagnostics":[]}},
+      "contains": "CargoAddress.cs"
+    },
+    {
+      "request": {"jsonrpc":"2.0","id":"starter","method":"template/scaffold","params":{"id":"proof","displayName":"Release proof","profile":"csharp-net472","mode":"dto"}},
+      "response": {"jsonrpc":"2.0","id":"starter","result":{}},
+      "contains": "Release proof"
     },
     {
       "request": {"jsonrpc":"2.0","id":16,"method":"shutdown"},

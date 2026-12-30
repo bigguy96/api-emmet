@@ -1,4 +1,10 @@
-# Technical debt register · 2026-12-27
+# Technical debt register
+
+## Release validation • 13C.1
+
+See the [findings](release-defect-register.md). TD1 now includes a cross-client source digest, selected schemas and scaffold metadata. TD2 has bounded serialization and receiving in both adapters. Measure whole-catalog memory and sustained single-process use separately. Preserve the ten-second startup limit. Track routing approval, quota-limited mid-write failures, symbolic links, physical host interruption, xUnit migration and the packaging preset deprecation. Historical entries below describe earlier versions.
+
+## Earlier records
 
 ## Visual Studio 0.5.0 · 2026-12-29
 

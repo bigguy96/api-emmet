@@ -81,8 +81,12 @@ public class OutputTests
             },cancellation.Token));
             Assert.True(File.Exists(Path.Combine(dir,"M.cs")));
             Assert.False(File.Exists(Path.Combine(dir,"N.cs")));
-            foreach(var error in new Exception[]{new IOException(),new UnauthorizedAccessException()})
+            foreach(var error in new Exception[]{new IOException("Disk full",unchecked((int)0x80070070)),new UnauthorizedAccessException()})
                 Assert.Contains("Unattempted",await (await Plan("N.cs")).ExecuteAsync(true,_=>throw error,default));
+            Assert.False(File.Exists(Path.Combine(dir,"N.cs")));
+            var revoked=await Plan("N.cs");
+            session.Revoke();
+            Assert.Contains("Unattempted",await revoked.ExecuteAsync(true,Read,default));
             Assert.False(File.Exists(Path.Combine(dir,"N.cs")));
         }
         finally

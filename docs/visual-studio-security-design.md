@@ -47,6 +47,8 @@ Core's literal detector checks a modern language floor of 12.0 while the profile
 
 ## Security controls
 
+The [13C.1 security review](release-security-audit.md) records TLS evidence and network policy decisions. Explicit URL authorization cannot guarantee the network destination. Use only controlled loopback during host validation. No machine certificate changes or proxy overrides.
+
 Visual Studio offers [trust prompts and trusted locations](https://learn.microsoft.com/en-us/visualstudio/ide/trust-settings?view=visualstudio). Their behavior depends on policy and settings. A universal, reliable equivalent to VS Code workspace.isTrusted was not established. Refuse an explicit IDE or enterprise denial. For unknown state keep the extension inert until a deliberate user action approves the displayed solution for this session under permitted policy. Never treat opening a file, a trusted parent, or an enabled command as consent. If policy requires a positive IDE signal and none is available, disable solution features. This extension cannot prevent the IDE itself from evaluating a project.
 
 1. Before approval do not read settings from the solution, inspect project contents, discover packs, start a child or offer network-backed suggestions. Revoke on close, trust change, root change or explicit action. Approve each source and destination separately where outside the approved scope.

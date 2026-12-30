@@ -12,6 +12,13 @@ namespace ApiEmmet.VisualStudio.Tests;
 [Collection("Reviewed output")]
 public class RemoteTests
 {
+    private static async Task<string> SignalAsync(Process child)
+    {
+        var line=child.StandardError.ReadLineAsync();
+        Assert.Same(line,await Task.WhenAny(line,Task.Delay(10000)));
+        return await line ?? throw new EndOfStreamException();
+    }
+
     [Fact]
     public async Task ExactDestinationAndTls()
     {
@@ -20,20 +27,20 @@ public class RemoteTests
             Assert.Throws<ChoiceRequired>(()=>Catalog.NormalizeHttps(bad));
         var folder=new DirectoryInfo(AppContext.BaseDirectory);
         var fixture=Path.GetFullPath(Path.Combine(folder.FullName,"../../../../HttpsFixture/bin",folder.Parent!.Name,"net10.0/HttpsFixture.dll"));
-        var start=new ProcessStartInfo("dotnet","\""+fixture+"\" --allow-remote --max-spec-bytes 1048576")
+        var start=new ProcessStartInfo("dotnet","\""+fixture+"\" --allow-remote --max-spec-bytes 1048576 --http-timeout-seconds 3")
             { CreateNoWindow=true,UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true };
         start.EnvironmentVariables.Remove("API_EMMET_FIXTURE_PORT");
         using var child=Process.Start(start)!;
         try
         {
-            var ports=(await child.StandardError.ReadLineAsync())!.Split(' ');
-            Assert.Equal(2,ports.Length);
+            var ports=(await SignalAsync(child)).Split(' ');
+            Assert.Equal(4,ports.Length);
             using var rpc=new RpcClient(child.StandardOutput.BaseStream,child.StandardInput.BaseStream);
             await rpc.InitializeAsync(default,remote:true);
             using var life=new CancellationTokenSource();
             var c=new Catalog(rpc,1,life.Token,life.Cancel);
             await Assert.ThrowsAsync<UnauthorizedAccessException>(()=>c.RemoteAsync("api",ports[0]+"/spec",false,false,default));
-            foreach(var dest in new[]{ports[1]+"/spec",ports[0]+"/redirect",ports[0]+"/large",ports[0]+"/bad"})
+            foreach(var dest in new[]{ports[1]+"/spec",ports[2]+"/spec",ports[3]+"/spec",ports[0]+"/redirect",ports[0]+"/large",ports[0]+"/bad"})
             {
                 var error=await Assert.ThrowsAsync<RpcError>(()=>c.RemoteAsync("api",dest,false,true,default));
                 Assert.DoesNotContain(dest,Display.Error(error));
@@ -60,7 +67,14 @@ public class RemoteTests
                 Assert.NotEmpty(preview.Files);
                 await AdvancedTests.SaveAsync(c,p,"remote",preview);
             }
+            var timeout=await Assert.ThrowsAsync<RpcError>(()=>c.RemoteAsync("slow",ports[0]+"/stall",false,true,default));
+            Assert.Contains("downloadTimeout",timeout.Details!.ToString());
+            Assert.Equal("pending",await SignalAsync(child));
+            var work=c.RemoteAsync("slow",ports[0]+"/stall",false,true,default);
+            Assert.Equal("pending",await SignalAsync(child));
             life.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>work);
+            Assert.Equal(0,rpc.Pending);
             await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>c.RemoteAsync("dispatch",url,true,true,default));
         }
         finally { if (!child.WaitForExit(3000)) child.Kill(); }

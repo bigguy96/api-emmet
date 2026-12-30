@@ -24,7 +24,8 @@ export async function saveGeneratedFiles(
     throw new ClientError('Trust this workspace before writing DTO files.');
   }
   const root = await realpath(directory);
-  if (!(await lstat(root)).isDirectory()) {
+  const approved = await lstat(root, { bigint: true });
+  if (!approved.isDirectory()) {
     throw new ClientError('Select a local output directory.');
   }
   const outputs = await Promise.all(files.map(async file => {
@@ -41,7 +42,9 @@ export async function saveGeneratedFiles(
   }
   try {
     for (const { file, path, existing } of outputs) {
-      if (!trusted() || await realpath(directory) !== root) {
+      const currentRoot = await lstat(root, { bigint: true });
+      if (!currentRoot.isDirectory() || currentRoot.dev !== approved.dev || currentRoot.ino !== approved.ino ||
+          currentRoot.birthtimeNs !== approved.birthtimeNs || await realpath(directory) !== root || !trusted()) {
         throw new ClientError('The output directory or workspace trust changed. Run generation again.');
       }
       let handle: FileHandle | undefined;
@@ -55,6 +58,9 @@ export async function saveGeneratedFiles(
               actual.ino !== current.ino || actual.dev !== current.dev || actual.nlink !== 1n) {
             throw new ClientError('A conflicting output changed or has multiple links. Choose another directory.');
           }
+        }
+        if (!trusted()) {
+          throw new ClientError('Workspace trust changed. Run generation again.');
         }
         await handle.writeFile(file.code, 'utf8');
         if (existing) {

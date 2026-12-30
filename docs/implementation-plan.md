@@ -1,5 +1,7 @@
 # API Emmet implementation plan
 
+Feature freeze applies during [13C.1](release-validation-report.md). Next validate host compatibility and accessibility within the stated restrictions, then clean installation and servicing in 13C.3. Require separate licensing, identity, signing and network decisions before distribution.
+
 ## Prompt 13A · 2026-12-27
 
 Follow the [architecture](visual-studio-architecture.md), [13B milestones](visual-studio-implementation-plan.md) and [13C gates](visual-studio-testing-strategy.md). Keep Visual Studio tooling separate from the existing cross-platform solution build.

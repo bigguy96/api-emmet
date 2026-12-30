@@ -1,6 +1,8 @@
 
 # API Emmet for VS Code
 
+The client caps backend responses at 16 MiB and retires broken connections, including unanswered request overload. Reconnect and review loaded sources after a timeout. Select a private, stable DTO directory. Replacing the directory invalidates approval. Existing files still require explicit overwrite confirmation. Use a fresh directory for validation.
+
 Browse OpenAPI operations, inspect their contracts, and generate C# with API Emmet abbreviations. The VSIX includes a self-contained .NET 10 backend and its templates.
 
 ## Use API Emmet

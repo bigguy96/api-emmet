@@ -44,9 +44,17 @@ internal sealed class StdioMessageHandler(
 
     protected override async ValueTask WriteCoreAsync(JsonRpcMessage content, CancellationToken cancellationToken)
     {
-        var payload = new ArrayBufferWriter<byte>();
-        Formatter.Serialize(payload, content);
-        var header = Encoding.ASCII.GetBytes(FormattableString.Invariant($"Content-Length: {payload.WrittenCount}\r\n\r\n"));
+        var payload = new ResponseBuffer();
+        try { Formatter.Serialize(payload, content); }
+        catch (Exception e) when (e is ResponseLimitException or JsonException { InnerException: ResponseLimitException })
+        {
+            // A mutation might already have committed. Clients must retire that catalog.
+            payload = new ResponseBuffer();
+            var id = content is JsonRpcResult result ? result.RequestId : ((JsonRpcError)content).RequestId;
+            Formatter.Serialize(payload, Error(id,
+                JsonRpcErrorCode.InternalError, "Response too large. Request a smaller result."));
+        }
+        var header = Encoding.ASCII.GetBytes(FormattableString.Invariant($"Content-Length: {payload.WrittenMemory.Length}\r\n\r\n"));
         await output.WriteAsync(header, cancellationToken).ConfigureAwait(false);
         await output.WriteAsync(payload.WrittenMemory, cancellationToken).ConfigureAwait(false);
         _writingShutdown = content is JsonRpcResult { Result: ShutdownResponse };
@@ -185,4 +193,25 @@ internal sealed class StdioMessageHandler(
 
     private static JsonRpcError Error(RequestId id, JsonRpcErrorCode code, string message) =>
         new() { RequestId = id, Error = new() { Code = code, Message = message } };
+
+    internal sealed class ResponseLimitException : Exception;
+
+    internal sealed class ResponseBuffer : IBufferWriter<byte>
+    {
+        private const int Limit = 16 * 1024 * 1024;
+        private readonly ArrayBufferWriter<byte> buffer = new();
+        public ReadOnlyMemory<byte> WrittenMemory => buffer.WrittenMemory;
+        public void Advance(int count)
+        {
+            if (count > Limit - buffer.WrittenCount) throw new ResponseLimitException();
+            buffer.Advance(count);
+        }
+        public Memory<byte> GetMemory(int sizeHint = 0)
+        {
+            // Utf8JsonWriter reserves worst-case transcoding space before advancing.
+            if (sizeHint > 3 * Limit) throw new ResponseLimitException();
+            return buffer.GetMemory(sizeHint);
+        }
+        public Span<byte> GetSpan(int sizeHint = 0) => GetMemory(sizeHint).Span;
+    }
 }

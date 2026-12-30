@@ -12,6 +12,8 @@ The extension creates new files only. Generation returns text. The server has no
 
 ## Bounds and recovery
 
+13C.1 InterruptionTests use a disposable folder with denied CreateFiles access and a separate PowerShell owner terminated after its first file. The former reports failed and unattempted paths. The latter leaves one complete file and closes the backend job. A process killed mid-batch cannot provide a final status. See [limitations](release-security-audit.md) before interpreting simulated storage errors.
+
 [OutputPlan](../extensions/visualstudio/src/ApiEmmet.VisualStudio/Backend/OutputPlan.cs) permits 1–256 files totaling at most 4 MiB encoded. Roots are limited to 230 characters and full paths must be shorter than 248. Generated sources are flat .cs names. Scaffold paths use an explicit starter-tree allowlist. Invalid components, Windows devices, case-insensitive collisions, traversal, rooted names, streams, trailing whitespace and unapproved extensions fail closed. The plan rejects a conflict anywhere in the set.
 
 [LocalFile](../extensions/visualstudio/src/ApiEmmet.VisualStudio/Backend/LocalFile.cs) opens directory components with OPEN_REPARSE_POINT and backup semantics, checks attributes and holds handles without delete sharing. The root identity uses volume, file index and creation time. The same checks apply to created child directories. No UNC, reparse points, junctions or symbolic links are accepted. Win32 path operations are not an atomic directory transaction. A same-user actor controlling path mappings, file attributes or the process could still race checks. Use trusted, private, non-synchronized destinations. A path review provides no protection against malicious generated code.

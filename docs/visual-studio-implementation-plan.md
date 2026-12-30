@@ -1,5 +1,7 @@
 # Prompt 13B · Incremental Visual Studio implementation
 
+13C.1 follow-up is tracked in [release validation](release-validation-progress.md). Carry the stale-document gate into 13C.2 alongside physical input, host coexistence and accessibility. Keep installation and servicing certification in 13C.3.
+
 13B.3C implemented [pack management, HTTPS and reviewed files](visual-studio-advanced-customization-report.md). 13C should validate the exact packaged archive in isolation, installation and removal, real project inclusion and keyboard/accessibility behavior. Keep automatic project edits disabled.
 
 13B.3B delivered [intelligent generation](visual-studio-intelligent-generation-report.md). For 13B.3C prioritize project-system edge cases, accessibility and reproducible host automation. Keep file writes and distribution behind separate review. The following earlier milestones retain their original scope.

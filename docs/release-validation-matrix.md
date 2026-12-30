@@ -1,0 +1,27 @@
+# Evidence matrix • Prompt 13C.1
+
+The [report](release-validation-report.md) contains final counts. Rows identify evidence boundaries. Only final suite invocations contribute to totals. Earlier filtered runs, command checks, builds, loopback programs and repeated measurements are separate.
+
+| Area | Repeatable evidence | Scope and exclusions |
+| --- | --- | --- |
+| Formats and selection | ApiCompatibilityTests, OpenApiParserTests, EndpointResolverTests, AbbreviationParserTests and [12E matrix](regression-test-matrix.md) | OpenAPI 3.0/3.1, Swagger 2, JSON/YAML, distinct APIs and aliases, route and ID, ambiguity and unsupported inputs |
+| Wire and model semantics | CSharpCodeGeneratorTests, DtoGeneratorTests, AuthenticationGenerationTests, FileTransferTests, ProfileTests | Path, query, headers, request/response bodies, media, requiredness, nullability, arrays, maps, enums, recursion, references, dependency closure, combined output, diagnostics, deterministic parallel rendering and Roslyn checks |
+| CLI | CliApplicationTests, published CLI with validate-cli.mjs (rcCli.log) | Ten command families, help, Unicode paths, failures, unchanged conflicts, explicit replacement only inside synthetic tests, linked root refusal, packs and profiles |
+| Transport agreement | Shared protocol-v1.json via ServerProtocolTests, VS Code backend.test.ts and ProcessTests against the staged Windows executable | Requests, result subsets, diagnostic codes, profiles, response media, credential alternative, generated source digest, selected dependency filename and scaffold display. Node checks mode pairing. Raw envelopes are checked on server side |
+| Independent IDE behavior | VS Code live.test.ts and compatibility fixtures, VS GenerationTests, IntelligentTests, BatchTests, AdvancedTests | Generation options and output checks through headless adapters. No claim of equivalent menu surfaces. The CLI and VS Code UI do not offer every selected-batch action |
+| Security | RemoteTests, PackTests, OutputTests, InterruptionTests, CatalogTests, ProjectTests, SecurityFormTests, ProfileTests, dto-files.test.ts | See [security audit](release-security-audit.md) for actual ACL, junction, loopback TLS, simulated errors and missing evidence |
+| Reliability | RpcTests, ProcessTests, transport.test.ts, ServerProtocolTests, ReleaseSoakTests | Real process exits, simulated peers, negative envelopes, deadlines and repeated teardown. A synthetic owner is not a full IDE |
+| Performance | validation-benchmark.mjs, AdvancedTests.Measurements, mock 2 MiB peer, ReleaseSoakTests | Separate process and headless measurements from historical editor timing |
+| Host history | [13B.3A](visual-studio-completion-validation-matrix.md), [13B.3B](visual-studio-intelligent-generation-validation-matrix.md) and [13B.3C](visual-studio-advanced-customization-validation-matrix.md) | Reuse native completion, IntelliSense coexistence, active project and stale editor observations. No new interactive desktop session. Verify on candidate in 13C.2 |
+
+## Source comparison
+
+Request 13 uses Courier, GET fetch_dispatch, csharp-service, csharp-net472, credentialProvider alternative 0 and application/json. Generate from tests/ApiEmmet.UnitTests/Fixtures/Compatibility/courier.json with the CLI using expand api:courier:GET:fetch_dispatch:csharp-service --api-name courier --profile csharp-net472 --auth CredentialProvider --auth-alternative 0 --response-media application/json --spec PATH --output NEWFILE. Hash UTF-8 after replacing CRLF with LF, retaining the final newline. The shared fixture stores the CLI digest. Check the source diff before modifying it. This checks an entire source file across clients. Other operations use semantic and compilation comparisons.
+
+Selected DispatchRecord checks the CargoAddress.cs dependency in multipleFiles mode. The old single-schema request remains, including legacy serialization. The scaffold exchange uses a dto mode and a custom display name. Existing default scaffolds and invalid combinations remain separate tests. Unknown methods, incompatible versions, unsupported explicit choices and absent features have controlled failure paths. Protocol remains v1.
+
+## Consumer scope
+
+Use verify-consumers.ps1 -Intelligent for 12 operations per target and -Advanced for five additional groups per target. Modern uses System.Text.Json, Framework uses Newtonsoft.Json with C# 7.3 and reference assemblies. No engine references. The harness executes Raw and Upload on both profiles plus combined headers and owned streaming Download on Framework. Transport is local, with a test-only ephemeral certificate pin for protected Framework scenarios. Advanced pack and HTTPS outputs are compile evidence. Reuse [MVP](visual-studio-mvp-validation-matrix.md) for PUT, DELETE, dependency and GET examples and [intelligent matrix](visual-studio-intelligent-generation-validation-matrix.md) for historical compilation breakdown. Do not infer runtime coverage from compilation or successful preview.
+
+Final results were 24 Intelligent and 10 Advanced independent project compilations, no warnings or errors, and six successful generated program executions. Both checked-in SampleApi consumers separately uploaded three bytes and downloaded 41 bytes with matching digests. Local evidence is in rcFinal-consumers.log, rcFinal-custom.log and rcSamples.log. Project compilation and runtime checks are separate from the 303 automated tests.

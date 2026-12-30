@@ -49,9 +49,9 @@ export async function verifyVsix(path, name, target) {
       assert.ok((entries.get(executable).externalFileAttributes >>> 16) & 0o111,
         'The packaged app host must be executable on Unix');
     }
-    const read = async file => {
+    const read = async (file, maxBytes = 1_048_576) => {
       const entry = entries.get(file);
-      assert.ok(entry.uncompressedSize <= 1_048_576, 'Unexpectedly large metadata file ' + file);
+      assert.ok(entry && entry.uncompressedSize <= maxBytes, 'Missing or unexpectedly large file ' + file);
       const stream = await new Promise((done, fail) => archive.openReadStream(entry,
         (error, value) => error ? fail(error) : done(value)));
       const chunks = [];
@@ -60,6 +60,11 @@ export async function verifyVsix(path, name, target) {
       }
       return Buffer.concat(chunks).toString('utf8');
     };
+    for (const assembly of ['ApiEmmet.Core.dll', 'ApiEmmet.Server.dll']) {
+      const content = (await read(root + 'backend/' + assembly, 16 * 1024 * 1024)).replaceAll('\0', '');
+      assert.ok(!/(?:[a-z]:[\\/]Users[\\/]|\/(?:home|Users)\/|ApiEmmet\.(?:Core|Server)\.pdb|HttpsFixture|API_EMMET_FIXTURE_PORT|SYNTHETIC_MARKER)/iu.test(content),
+        'Development content in ' + assembly);
+    }
     const vsix = await read('extension.vsixmanifest');
     assert.ok(vsix.includes('TargetPlatform="' + name + '"'), 'Incorrect VSIX target metadata');
     const manifest = JSON.parse(await read(root + 'package.json'));

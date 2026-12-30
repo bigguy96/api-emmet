@@ -55,6 +55,12 @@ public sealed class ProcessTests
             }
             var actual = await call;
             Match(expected["result"]!,actual);
+            if (item["codeSha256"] is JToken digest)
+            {
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                var code = actual["code"]!.ToString().Replace("\r\n","\n");
+                Assert.Equal(digest.ToString(),BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(code))).Replace("-","").ToLowerInvariant());
+            }
             if (item["contains"] is JToken marker) Assert.Contains((string)marker!,actual.ToString());
         }
         Assert.True(process.WaitForExit(5000));

@@ -1,5 +1,7 @@
 # API Emmet for Visual Studio · advanced customization
 
+See the [release validation matrix](../../docs/release-validation-matrix.md). For 13C.2 use an isolated experimental host, synthetic local specifications and fresh output directories. Keep remote tests on approved isolated loopback. No distribution or primary-instance installation is authorized.
+
 Internal 0.5.0 introduces reviewed pack, HTTPS and output workflows. See [validation evidence](../../docs/visual-studio-advanced-customization-report.md) and [HTTPS and junction test setup](../../docs/visual-studio-testing-strategy.md). Only run consumer checks on disposable synthetic fixtures.
 
 Internal version 0.4.0 adds target detection, explicit security and media choices, upload and download settings, and regeneration from review. See the [generation report](../../docs/visual-studio-intelligent-generation-report.md). The Intelligent consumer check compiles both profiles and runs synthetic local loopbacks.

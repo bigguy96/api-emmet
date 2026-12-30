@@ -2,8 +2,9 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
+import { Transform, type TransformCallback } from 'node:stream';
 import {
-  CancellationTokenSource, createMessageConnection, type MessageConnection, ParameterStructures,
+  CancellationTokenSource, createMessageConnection, type Message, type MessageConnection, ParameterStructures,
   ResponseError, StreamMessageReader, StreamMessageWriter
 } from 'vscode-jsonrpc/node';
 import type { Call, Diagnostic, DtoOptions, GenerationOptions } from './protocol';
@@ -42,7 +43,63 @@ export function launchArguments(path: string, allowRemote: boolean): { command: 
   return { command: dll ? 'dotnet' : path, args };
 }
 
+// Inspect framing before vscode-jsonrpc starts accumulating a response body.
+class ResponseGuard extends Transform {
+  private readonly header = Buffer.alloc(4096);
+  private used = 0;
+  private remaining = 0;
+
+  override _transform(data: Buffer, _: BufferEncoding, done: TransformCallback): void {
+    let offset = 0;
+    while (offset < data.length) {
+      if (this.remaining) {
+        const size = Math.min(data.length - offset, this.remaining);
+        this.push(data.subarray(offset, offset + size));
+        offset += size;
+        this.remaining -= size;
+        continue;
+      }
+      if (this.used === this.header.length) {
+        return done(new Error('Oversize RPC header'));
+      }
+      this.header[this.used++] = data[offset++]!;
+      if (this.used < 4 || this.header.readUInt32BE(this.used - 4) !== 0x0d0a0d0a) {
+        continue;
+      }
+      const lines = this.header.toString('latin1', 0, this.used - 4).split('\r\n');
+      const lengths = lines.filter(line => /^Content-Length:/iu.test(line));
+      const match = /^Content-Length:[ \t]*(\d+)[ \t]*$/iu.exec(lengths[0] ?? '');
+      if (lengths.length !== 1 || !match || !lines.every(line => /^[\w-]+:[\t -~]+$/u.test(line)) ||
+          Number(match[1]) < 1 || Number(match[1]) > 16 * 1024 * 1024) {
+        return done(new Error('Invalid RPC frame'));
+      }
+      this.remaining = Number(match[1]);
+      this.push(Buffer.from(this.header.subarray(0, this.used)));
+      this.used = 0;
+    }
+    done();
+  }
+}
+
+// vscode-jsonrpc 8 rethrows a failed write inside an async Promise executor.
+// Retire the connection instead. Disposal rejects every registered request,
+// including queued requests whose callers already canceled their local wait.
+class BackendWriter extends StreamMessageWriter {
+  constructor(child: ChildProcessWithoutNullStreams, private readonly fail: () => void) {
+    super(child.stdin);
+  }
+
+  override async write(message: Message): Promise<void> {
+    try {
+      await super.write(message);
+    } catch {
+      this.fail();
+    }
+  }
+}
+
 export class Backend {
+  private outstanding = 0;
   private readonly connection: MessageConnection;
   private readonly exited: Promise<void>;
   private readonly disconnect: () => void;
@@ -58,8 +115,9 @@ export class Backend {
     log: Log, onLost: () => void
   ) {
     this.exited = new Promise(resolve => child.once('close', () => resolve()));
+    const guarded = new ResponseGuard();
     this.connection = createMessageConnection(
-      new StreamMessageReader(child.stdout), new StreamMessageWriter(child.stdin)
+      new StreamMessageReader(guarded), new BackendWriter(child, () => this.disconnect())
     );
 
     // A configured executable controls its own stderr. Keep its free-form text out of logs.
@@ -83,6 +141,10 @@ export class Backend {
       }
     };
     child.once('error', this.disconnect);
+    child.stdout.once('error', this.disconnect);
+    guarded.once('error', this.disconnect);
+    guarded.once('end', this.disconnect);
+    child.stdout.pipe(guarded);
     child.once('close', this.disconnect);
     this.connection.onClose(this.disconnect);
     this.connection.onError(() => {
@@ -167,6 +229,11 @@ export class Backend {
     if (signal?.aborted) {
       throw new RequestCanceled();
     }
+    // Canceled reads can outlive the caller if the peer never responds.
+    if (this.outstanding >= 128) {
+      this.disconnect();
+      throw new ClientError('Too many unanswered backend requests. Reconnect and retry.');
+    }
     const token = new CancellationTokenSource();
     const mutation = catalogMutations.has(method);
     let rejectWait: (reason: Error) => void = () => {};
@@ -182,18 +249,20 @@ export class Backend {
     const timer = setTimeout(() => {
       rejectWait(new ClientError('The API Emmet request timed out.'));
       token.cancel();
-      if (mutation) {
-        this.disconnect();
-      }
+      this.disconnect();
     }, timeoutMs);
     try {
       const response = params === undefined
         ? this.connection.sendRequest<R>(method, token.token)
         : this.connection.sendRequest<R>(method, ParameterStructures.byName, params, token.token);
-      return await Promise.race([response, interrupted]);
+      this.outstanding++;
+      return await Promise.race([response.finally(() => { this.outstanding--; }), interrupted]);
     } catch (error) {
       if (error instanceof ClientError || error instanceof RequestCanceled) {
         throw error;
+      }
+      if (mutation && (!(error instanceof ResponseError) || ![-32800, -32602, -32000].includes(error.code))) {
+        this.disconnect();
       }
       if (error instanceof ResponseError && error.code === -32800) {
         throw new RequestCanceled();

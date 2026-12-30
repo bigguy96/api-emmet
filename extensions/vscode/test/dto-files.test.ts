@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -12,6 +12,23 @@ test('rejects traversal, reserved filenames and case-insensitive collisions', ()
   assert.throws(() => validateGeneratedFiles([
     { fileName: 'Cargo.cs', code: '' }, { fileName: 'cargo.cs', code: '' }
   ]), /duplicate/u);
+});
+
+test('a replaced output folder invalidates approval before any new file is created', async t => {
+  const parent = await mkdtemp(join(tmpdir(), 'API Emmet replacement '));
+  t.after(() => rm(parent, { recursive: true, force: true }));
+  const folder = join(parent, 'selected');
+  await mkdir(folder);
+  await writeFile(join(folder, 'Existing.cs'), 'original');
+  await assert.rejects(saveGeneratedFiles(folder, [
+    { fileName: 'New.cs', code: 'new' }, { fileName: 'Existing.cs', code: 'reviewed' }
+  ], async () => {
+    await rename(folder, join(parent, 'old'));
+    await mkdir(folder);
+    return true;
+  }, () => true));
+  assert.deepEqual(await readdir(folder), []);
+  assert.equal(await readFile(join(parent, 'old', 'Existing.cs'), 'utf8'), 'original');
 });
 
 test('preflights DTO files and replaces only confirmed, unchanged files', async t => {

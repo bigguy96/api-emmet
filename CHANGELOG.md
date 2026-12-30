@@ -3,6 +3,9 @@
 
 ## Unreleased
 
+- Bounded server response serialization and VS Code framing, handled failed writes during cancellation, and rejected substituted DTO directories.
+- Updated the private VSSDK MessagePack reference. Expanded protocol, TLS, interruption and resource regression tests. Protocol remains v1.
+
 - Visual Studio 2026 internal 0.5.0 adds reviewed template roots, scaffolding, per-request HTTPS authorization, selected and all DTO generation and create-new output. The protocol adds schema/generateSelected and optional scaffold metadata. The test-only HTTPS server uses isolated trust.
 
 - Visual Studio 2026 internal 0.4.0 detects supported C# project targets and adds authentication, header, media and transfer choices to explicit generation. Preview can return to configuration. Protocol v1 inspection now includes optional normalized parameter descriptions.

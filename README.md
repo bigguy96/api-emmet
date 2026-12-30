@@ -1,5 +1,7 @@
 # API Emmet
 
+The [13C.1 release assessment](docs/release-validation-report.md) covers the shared engine, CLI and both editors. The Windows builds are unsigned internal validation artifacts. Use reviewed synthetic inputs and private output folders.
+
 [Visual Studio 2026 internal extension](extensions/visualstudio/README.md) · [User guide](docs/visual-studio-user-guide.md) · [Validation](docs/visual-studio-advanced-customization-report.md). Complete segments in native C# IntelliSense, then run **Expand Abbreviation**. Version 0.5.0 adds authorized packs, HTTPS specifications, batch DTOs and [reviewed create-new files](docs/visual-studio-filesystem-safety.md).
 
 [Visual Studio 2026 design](docs/visual-studio-architecture.md) · [13B implementation plan](docs/visual-studio-implementation-plan.md). Keep the VS Code and Visual Studio development archives separate.

@@ -161,6 +161,7 @@ export interface Protocol {
   'schema/inspect': Method<SchemaInput, { schema: Schema; properties: { name: string; required: boolean }[] }>;
   'schema/generate': Method<SchemaInput & { options?: DtoOptions }, DtoResult>;
   'schema/generateAll': Method<{ alias: string; options?: DtoOptions }, DtoResult>;
+  'schema/generateSelected': Method<{ alias: string; schemas: string[]; options?: DtoOptions }, DtoResult>;
   'schema/generateDependencies': Method<{
     abbreviation: string; scope?: 'all' | 'request' | 'response'; options?: DtoOptions; includeMethod?: boolean;
     generationOptions?: GenerationOptions;
@@ -170,7 +171,7 @@ export interface Protocol {
   'template/packs': Catalog;
   'template/reload': Catalog;
   'template/validate': Catalog;
-  'template/scaffold': Method<{ id: string; profile?: string }, Record<string, string>>;
+  'template/scaffold': Method<{ id: string; profile?: string; displayName?: string; mode?: string }, Record<string, string>>;
   'template/preview': Method<AbbreviationInput, Expansion>;
   'template/list': Method<undefined, TemplateList>;
   shutdown: Method<undefined, { shuttingDown: boolean }>;

@@ -1,5 +1,9 @@
 # Test strategy and Prompt 13C validation plan
 
+## Release soak and interruption checks
+
+Use the staged build and fixture setup below. In a normal Windows test process set API_EMMET_SOAK_SECONDS to 5, then 900, and run dotnet test extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests --filter FullyQualifiedName~ReleaseSoakTests. The maximum configured duration is 1,800 seconds plus completion of the last cycle. Clear the variable before regression for one smoke cycle. Read bin/Debug/net472/soak-SECONDS.csv. Measure idle and post-unload resources separately. The harness records the test process managed heap, not the child heap. InterruptionTests require NTFS access rules and hidden Windows PowerShell. They restrict a fresh temporary directory and terminate only their own synthetic owner. See the [release matrix](release-validation-matrix.md).
+
 ## Reproduce the advanced tests
 
 Stage the server first. Use PowerShell 7 on Windows, a fresh test output directory and a new artifacts junction name. Run the suites sequentially. These commands set test-process environment variables only. The fixture binds loopback and trusts one temporary certificate inside its own HTTP client. A port collision requires another unused port.

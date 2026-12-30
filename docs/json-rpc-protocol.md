@@ -191,6 +191,10 @@ The server remains stateless about selected packs. Reload clears cached installa
 
 ## Shared v1 contract cases
 
+13C.1 bounds serialized response bodies to 16 MiB. The server can reject excessive formatter reservations before serialization completes. A correlated -32603 replaces an oversized response. On a mutation discard that connection and reload explicitly because the mutation could already have committed. Both IDE readers bound headers to 4 KiB and response bytes to 16 MiB. The Node client retires the connection on deadline, write failure or an attempt to exceed 128 unanswered requests including locally canceled reads. These are local safeguards without new handshake fields.
+
+The shared fixture now compares normalized UTF-8 source using codeSha256 for Courier request 13 (CRLF converted to LF), checks a selected root includes CargoAddress.cs, and checks a DTO starter display name. VS Code also checks the coupled dto and enum modes. No VS Code menu addition is implied.
+
 The [fixture](../tests/ApiEmmet.UnitTests/Fixtures/protocol-v1.json) contains ordered exchanges for one fresh default process. Resolve paths from tests/ApiEmmet.UnitTests. Send only each request as compact UTF-8 JSON framed with its actual byte count. Match the response recursively on specified fields with exact array order and primitive types. Extra object members are allowed. An optional contains marker must occur in the serialized result. Preserve request ID type. The separate cancellation exchange requires an initialized remote-enabled **stub** with a pending download. Wait for handler entry, send the notification without an ID, then correlate the error with request 41. Never contact the placeholder host.
 
 [ServerProtocolTests](../tests/ApiEmmet.UnitTests/ServerProtocolTests.cs) checks raw envelopes and cancellation. [The TypeScript client](../extensions/vscode/test/backend.test.ts) manages lifecycle and IDs internally, exercises result projections and maps the application error. Future clients should run both envelope and adapter assertions. The fixture samples the wire contract, not complete generated source.
