@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ApiEmmet.VisualStudio.Backend;
@@ -47,6 +48,14 @@ internal sealed partial class Workspace : Window
         Width=Math.Min(920,SystemParameters.WorkArea.Width);
         Height=Math.Min(680,SystemParameters.WorkArea.Height);
         Content=panel;
+        AutomationProperties.SetLiveSetting(status,AutomationLiveSetting.Polite);
+        AutomationProperties.SetName(details,command switch
+        {
+            4 => "Local specification authorization and file path",
+            5 => "Loaded API details",
+            18 => "Template pack details",
+            _ => "API Emmet details"
+        });
         Add(panel,status,Dock.Bottom);
         Add(panel,actions,Dock.Bottom);
         Button("Close",Close,true);

@@ -1,5 +1,7 @@
 # Experimental Visual Studio 2026 checklist
 
+Start with the [13C.2 timed sign-off](release-manual-signoff-checklist.md). Repeat a pending Insert and reviewed folder approval across Debug → Release, even when both configurations use the same framework. Expect no mutation. Repeat without switching and compare exact bytes.
+
 ## Advanced customization · 0.5.0
 
 1. In an authorized disposable hive load Courier as dispatch. Review the built-ins, then create a starter in a new empty local folder. Verify every path and confirm it remains unloaded. Cancel validation and check that generation still uses built-ins.

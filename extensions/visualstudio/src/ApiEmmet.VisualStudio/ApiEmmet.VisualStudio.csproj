@@ -35,6 +35,7 @@
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
+    <Reference Include="UIAutomationTypes" />
     <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime" />
     <!-- Override the SDK's older transitive version without shipping host assemblies. -->
     <PackageReference Include="MessagePack" Version="2.5.307" PrivateAssets="all" ExcludeAssets="runtime" />

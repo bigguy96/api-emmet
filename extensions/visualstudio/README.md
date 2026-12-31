@@ -1,5 +1,7 @@
 # API Emmet for Visual Studio · advanced customization
 
+[13C.2 host validation](../../docs/release-host-validation-report.md) covers the configuration-switch fix and accessible field names. Rebuild before deploying to the authorized suffix. Repeat [manual checks](../../docs/release-manual-signoff-checklist.md) with physical keys.
+
 See the [release validation matrix](../../docs/release-validation-matrix.md). For 13C.2 use an isolated experimental host, synthetic local specifications and fresh output directories. Keep remote tests on approved isolated loopback. No distribution or primary-instance installation is authorized.
 
 Internal 0.5.0 introduces reviewed pack, HTTPS and output workflows. See [validation evidence](../../docs/visual-studio-advanced-customization-report.md) and [HTTPS and junction test setup](../../docs/visual-studio-testing-strategy.md). Only run consumer checks on disposable synthetic fixtures.

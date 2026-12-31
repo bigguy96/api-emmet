@@ -207,6 +207,7 @@ internal sealed partial class Workspace
     {
         ResetPanel();
         Title="API Emmet · Preview";
+        System.Windows.Automation.AutomationProperties.SetName(details,"Generated source");
         var files=new ComboBox { ItemsSource=result.Files.Select(x=>x.Name).ToArray() };
         Field("Source ("+result.Files.Count+")",files);
         var metadata=new TextBox { IsReadOnly=true,Height=155,Text=summary+"\r\n"+result.Metadata,

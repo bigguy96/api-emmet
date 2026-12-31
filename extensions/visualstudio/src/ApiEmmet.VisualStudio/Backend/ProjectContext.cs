@@ -13,7 +13,8 @@ internal sealed class ProjectContext
     internal readonly string Project, Framework;
     private readonly bool ambiguous;
 
-    internal ProjectContext(string document,string owner,string project,string framework,bool uncertain=false,object? view=null)
+    internal ProjectContext(string document,string owner,string project,string framework,bool uncertain=false,
+        object? view=null,string configuration="",string platform="")
     {
         Project=project;
         this.view=view;
@@ -21,7 +22,7 @@ internal sealed class ProjectContext
         Framework=framework;
         ambiguous=uncertain || string.IsNullOrWhiteSpace(document) || string.IsNullOrWhiteSpace(owner)
             || framework.Contains(";") || framework.Length==0;
-        stamp=string.Join("\0",document,owner,project,framework,ambiguous.ToString());
+        stamp=string.Join("\0",document,owner,project,framework,ambiguous.ToString(),configuration,platform);
     }
 
     internal bool Matches(ProjectContext other) => view==other.view && stamp==other.stamp;

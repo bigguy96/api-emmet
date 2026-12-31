@@ -1,6 +1,8 @@
 # API Emmet implementation plan
 
-Feature freeze applies during [13C.1](release-validation-report.md). Next validate host compatibility and accessibility within the stated restrictions, then clean installation and servicing in 13C.3. Require separate licensing, identity, signing and network decisions before distribution.
+[13C.2 host evidence](release-host-validation-report.md) now covers the experimental IDE and isolated VS Code hosts. Keep the freeze through 13C.3 and apply the documented restrictions.
+
+Retain the [13C.1 regression baseline](release-validation-report.md). Require separate licensing, identity, signing and network decisions before distribution.
 
 ## Prompt 13A · 2026-12-27
 

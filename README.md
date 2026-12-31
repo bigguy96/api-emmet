@@ -1,5 +1,7 @@
 # API Emmet
 
+See the [13C.2 IDE host assessment](docs/release-host-validation-report.md) and [maintainer sign-off](docs/release-manual-signoff-checklist.md) before packaging. Match the recorded hashes because version numbers were retained.
+
 The [13C.1 release assessment](docs/release-validation-report.md) covers the shared engine, CLI and both editors. The Windows builds are unsigned internal validation artifacts. Use reviewed synthetic inputs and private output folders.
 
 [Visual Studio 2026 internal extension](extensions/visualstudio/README.md) · [User guide](docs/visual-studio-user-guide.md) · [Validation](docs/visual-studio-advanced-customization-report.md). Complete segments in native C# IntelliSense, then run **Expand Abbreviation**. Version 0.5.0 adds authorized packs, HTTPS specifications, batch DTOs and [reviewed create-new files](docs/visual-studio-filesystem-safety.md).

@@ -56,7 +56,7 @@ public sealed partial class Probe
             var profile=((Array)Member(profiles,"Result")).GetValue(0);
             async Task<string> GenerateAsync()
             {
-                var request=(Task)Call(catalog,"GenerateAsync",key,profile,null!,false,version,DisposalToken,false);
+                var request=(Task)Call(catalog,"GenerateAsync",key,profile,null!,false,version,DisposalToken,false,null!);
                 await request;
                 var files=(System.Collections.IList)Member(Member(request,"Result"),"Files");
                 Require(files.Count==1,"single result");
@@ -103,6 +103,15 @@ public sealed partial class Probe
             }
             await RejectAsync("caret",()=> { v.Caret.MoveTo(new SnapshotPoint(v.TextSnapshot,0));return Task.CompletedTask; });
             await RejectAsync("selection",()=> { v.Selection.Select(new SnapshotSpan(v.TextSnapshot,start,7),false);return Task.CompletedTask; });
+            var selected=new SnapshotSpan(v.TextSnapshot,start,key.Length);
+            v.Selection.Select(selected,false);
+            using (var forward=(IDisposable)Call(editors,"Capture",true,catalog))
+            {
+                Require((bool)Call(forward,"Valid"),"forward selection");
+                var code=await GenerateAsync();
+                v.Selection.Select(selected,true);
+                Require(!(bool)Call(forward,"Insert",code) && b.CurrentSnapshot==selected.Snapshot,"selection reversal");
+            }
             await RejectAsync("buffer",()=> { b.Insert(b.CurrentSnapshot.Length," "); return Task.CompletedTask; });
             b.Delete(new Span(original.Length,1));
             using(var ro=b.CreateReadOnlyRegionEdit())
@@ -156,6 +165,15 @@ public sealed partial class Probe
                 Require(view.TextSnapshot.GetText()==original,label+" exact undo");
             }
             await RoundTripAsync(v,"project");
+            await RejectAsync("catalog reload",()=>(Task)Call(catalog,"ReloadAsync","dispatch",DisposalToken));
+            version=(long)Member(catalog,"Revision");
+            await RejectAsync("profile change",()=>
+            {
+                Call(catalog,"Configure",version,"csharp-net472",null!);
+                return Task.CompletedTask;
+            });
+            Call(catalog,"Configure",Member(catalog,"Revision"),null!,null!);
+            version=(long)Member(catalog,"Revision");
             Require(b.CurrentSnapshot.GetText()==original,"unchanged before close");
             await RejectAsync("closed",async ()=>
             {
@@ -178,6 +196,20 @@ public sealed partial class Probe
             Require(blank!=null && blank.TextSnapshot.Length==0,"untitled C#");
             blank!.TextBuffer.Insert(0,original);
             await RoundTripAsync(blank,"untitled");
+            var lf=original.Replace("\r\n","\n").Replace("    "+key,"\t"+key+"  ");
+            blank.TextBuffer.Replace(new Span(0,original.Length),lf);
+            start=lf.IndexOf(key,StringComparison.Ordinal);
+            using (var target=Capture(blank))
+            {
+                var code=await GenerateAsync();
+                Require((bool)Call(target,"Insert",code),"LF insert");
+                var text=blank.TextSnapshot.GetText();
+                Require(!text.Contains("\r") && text.StartsWith(lf.Substring(0,start),StringComparison.Ordinal)
+                    && text.EndsWith(lf.Substring(start+key.Length),StringComparison.Ordinal),"LF tabs and spaces");
+                services.GetService<ITextUndoHistoryRegistry>().GetHistory(blank.TextBuffer).Undo(1);
+                Require(blank.TextSnapshot.GetText()==lf,"LF exact undo");
+            }
+            start=original.IndexOf(key,StringComparison.Ordinal);
             Require(!dte.ActiveDocument.Saved && dte.ActiveWindow==untitled,"unsaved");
             untitled.Close(EnvDTE.vsSaveChanges.vsSaveChangesNo);
             v=await OpenAsync(entry);

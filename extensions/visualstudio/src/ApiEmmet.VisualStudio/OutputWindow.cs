@@ -76,6 +76,7 @@ internal sealed partial class Workspace
             ResetPanel();
             var list=new ComboBox { ItemsSource=entries.Select(e=>e.Name).ToArray() };
             Field("Starter files ("+entries.Length+")",list);
+            System.Windows.Automation.AutomationProperties.SetName(details,"Starter file contents");
             list.SelectionChanged+=(_,_)=> { if (list.SelectedIndex>=0) details.Text=entries[list.SelectedIndex].Code; };
             list.SelectedIndex=0;
             var info=new TextBox { IsReadOnly=true,Height=160,Text=Display.Details(request),

@@ -1,4 +1,6 @@
 
+
+After a backend interruption, retry completion and check which local APIs are available. Workspace Trust is required. Review a DTO destination again if its identity changes. Declining a conflict prompt leaves the existing files intact.
 # API Emmet for VS Code
 
 The client caps backend responses at 16 MiB and retires broken connections, including unanswered request overload. Reconnect and review loaded sources after a timeout. Select a private, stable DTO directory. Replacing the directory invalidates approval. Existing files still require explicit overwrite confirmation. Use a fresh directory for validation.

@@ -1,5 +1,9 @@
 # Technical debt register
 
+## 13C.2 host follow-up
+
+Track [manual sign-off](release-manual-signoff-checklist.md), screen-reader announcements, scaling, genuine shared and unloaded projects, policy-restricted jobs, larger catalogs and isolated HTTPS. Monitor native timing tails and handles over longer sessions. See [host findings](release-host-defect-register.md).
+
 ## Release validation • 13C.1
 
 See the [findings](release-defect-register.md). TD1 now includes a cross-client source digest, selected schemas and scaffold metadata. TD2 has bounded serialization and receiving in both adapters. Measure whole-catalog memory and sustained single-process use separately. Preserve the ten-second startup limit. Track routing approval, quota-limited mid-write failures, symbolic links, physical host interruption, xUnit migration and the packaging preset deprecation. Historical entries below describe earlier versions.

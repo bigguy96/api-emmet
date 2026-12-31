@@ -45,6 +45,10 @@ public class OutputTests
             Assert.Equal("keep",File.ReadAllText(Path.Combine(dir,"C.cs")));
             var stale=await Plan("B.cs");
             Assert.Contains("Project changed",await stale.ExecuteAsync(true,_=>Task.FromResult(
+                new ProjectContext("code","owner","project","net10.0",configuration:"Release")),default));
+            Assert.False(File.Exists(Path.Combine(dir,"B.cs")));
+            stale=await Plan("B.cs");
+            Assert.Contains("Project changed",await stale.ExecuteAsync(true,_=>Task.FromResult(
                 new ProjectContext("other","owner","project","net10.0")),default));
             stale=await Plan("B.cs");
             c.Configure(c.Revision,null,null);

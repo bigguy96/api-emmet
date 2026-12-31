@@ -26,6 +26,18 @@ public class ProjectTests
     }
 
     [Fact]
+    public void ConfigurationAndPlatformArePartOfTheReviewedContext()
+    {
+        var view=new object();
+        ProjectContext Read(string config,string platform) =>
+            new("file","id","App","net10.0",false,view,config,platform);
+        var reviewed=Read("Debug","Any CPU");
+        Assert.True(reviewed.Matches(Read("Debug","Any CPU")));
+        Assert.False(reviewed.Matches(Read("Release","Any CPU")));
+        Assert.False(reviewed.Matches(Read("Debug","x64")));
+    }
+
+    [Fact]
     public void MixedSolutionOwnershipAndSwitches()
     {
         var a=new ProjectContext("file","a","App","net10.0");

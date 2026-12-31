@@ -47,7 +47,12 @@ internal sealed class ProjectReader
         var names=new List<string>();
         var frameworks=new List<string>();
         var view=editors.Active();
-        ProjectContext Unknown() => new(path,string.Join("|",owners),"Unresolved or unsaved","",true,view);
+        // A configuration switch can leave both the hierarchy and target framework unchanged.
+        var active=shell?.Solution.SolutionBuild.ActiveConfiguration as EnvDTE80.SolutionConfiguration2;
+        var configuration=active?.Name ?? "";
+        var platform=active?.PlatformName ?? "";
+        ProjectContext Unknown() => new(path,string.Join("|",owners),"Unresolved or unsaved","",true,view,
+            configuration,platform);
         try
         {
             if (view==null || !editors.Services.GetService<ITextDocumentFactoryService>()
@@ -64,7 +69,8 @@ internal sealed class ProjectReader
                 ErrorHandler.ThrowOnFailure(projects.Next(1,buffer,out var fetched));
                 if (fetched==0)
                     return owners.Count==0 ? Unknown() : new ProjectContext(path,string.Join("|",owners),
-                        string.Join(", ",names),string.Join("; ",frameworks),uncertain || owners.Count!=1,view);
+                        string.Join(", ",names),string.Join("; ",frameworks),uncertain || owners.Count!=1,view,
+                        configuration,platform);
                 var hierarchy=buffer[0];
                 if (hierarchy is not IVsProject project) continue;
                 ErrorHandler.ThrowOnFailure(project.IsDocumentInProject(path,out int found,new VSDOCUMENTPRIORITY[1],out uint item));

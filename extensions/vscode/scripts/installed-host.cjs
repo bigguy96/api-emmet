@@ -1,7 +1,7 @@
 
 const assert = require('node:assert/strict');
 const { execFile, spawnSync } = require('node:child_process');
-const { writeFile } = require('node:fs/promises');
+const { mkdir, mkdtemp, readFile, readdir, rename, writeFile } = require('node:fs/promises');
 const { join, relative, isAbsolute, sep } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { promisify } = require('node:util');
@@ -113,6 +113,15 @@ exports.run = async () => {
     assert.throws(() => process.kill(initialPid, 0), { code: 'ESRCH' });
     checks.push('restart replaced and cleaned up the prior process');
 
+    // The launcher creates a unique extensions directory and queries only this exact executable.
+    assert.deepEqual(await pids(backend), [replacementPid]);
+    process.kill(replacementPid);
+    await waitFor(() => pids(backend), value => value.length === 0);
+    const recovered = await openAt(prefix);
+    assert.ok((await complete(recovered))?.items.some(item => item.insertText === prefix));
+    await waitFor(() => pids(backend), value => value.length === 1 && value[0] !== replacementPid);
+    checks.push('completion reconnected after a bundled backend crash');
+
     const { ApiSession } = require(join(extension.extensionPath, 'out', 'src', 'session.js'));
     const { RequestCanceled } = require(join(extension.extensionPath, 'out', 'src', 'backend.js'));
     const { pickGenerationOptions } = require(join(extension.extensionPath, 'out', 'src', 'generation.js'));
@@ -136,6 +145,28 @@ exports.run = async () => {
       const inline = await session.request('schema/generateAll', { alias: 'inline' });
       assert.match(inline.files[0]?.code ?? '', /class GetInventoryResponse_/u);
       checks.push('bundled generate-all mode discovers anonymous endpoint DTOs');
+      const { saveGeneratedFiles } = require(join(extension.extensionPath, 'out', 'src', 'dto-files.js'));
+      const folder = await mkdtemp(join(vscode.workspace.workspaceFolders[0].uri.fsPath, 'review-'));
+      const trusted = () => vscode.workspace.isTrusted;
+      const files = inline.files;
+      const path = join(folder, files[0].fileName);
+      assert.equal(await saveGeneratedFiles(folder, files, async () => assert.fail('Unexpected conflict'), trusted), true);
+      assert.equal(await readFile(path, 'utf8'), files[0].code);
+      await writeFile(path, 'keep');
+      assert.equal(await saveGeneratedFiles(folder, files, async names => {
+        assert.ok(names.includes(files[0].fileName));
+        return false;
+      }, trusted), false);
+      assert.equal(await readFile(path, 'utf8'), 'keep');
+      assert.equal(await saveGeneratedFiles(folder, files, async () => true, trusted), true);
+      assert.equal(await readFile(path, 'utf8'), files[0].code);
+      await assert.rejects(saveGeneratedFiles(folder, files, async () => {
+        await rename(folder, folder + '-original');
+        await mkdir(folder);
+        return true;
+      }, trusted), /directory or workspace trust changed/u);
+      assert.deepEqual(await readdir(folder), []);
+      checks.push('bundled DTO writer, conflict decisions and directory substitution rejection');
       await session.load({ alias: 'registry', path: join(vscode.workspace.workspaceFolders[0].uri.fsPath,
         'authentication.yaml') }, async () => false);
       const auth = await session.request('endpoint/inspect', { alias: 'registry', method: 'POST', operationId: 'Publish' });

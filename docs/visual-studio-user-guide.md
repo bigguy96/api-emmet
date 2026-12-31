@@ -1,5 +1,7 @@
 # API Emmet for Visual Studio 2026
 
+In the 13C.2 build, changing the solution configuration or platform invalidates a pending preview or output plan. Close and start again after a switch. Check the detected target, dependencies and active pack in Configure. Screen readers can identify the read-only preview as Generated source. Review [manual checks](release-manual-signoff-checklist.md).
+
 Internal x64 development build, version 0.5.0. This package uses the classic Visual Studio SDK. Use a disposable development solution and the experimental instance only.
 
 ## Build and deploy

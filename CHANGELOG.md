@@ -3,6 +3,9 @@
 
 ## Unreleased
 
+- Visual Studio now rechecks the solution configuration and platform before insertion and reviewed file creation. Added accessible names for authorization details, generated source and starter contents, plus polite status updates.
+- Extended installed VS Code crash and DTO destination checks, native Visual Studio probes and single-process resource tests. See [13C.2 host validation](docs/release-host-validation-report.md).
+
 - Bounded server response serialization and VS Code framing, handled failed writes during cancellation, and rejected substituted DTO directories.
 - Updated the private VSSDK MessagePack reference. Expanded protocol, TLS, interruption and resource regression tests. Protocol remains v1.
 
