@@ -1,5 +1,7 @@
 # Visual Studio VSIX design
 
+[Paired Release builds](release-build-reproducibility-report.md) use the existing stage for both hosts. Check the embedded backend inventory, extension guide and exact package identifier. Follow the [experimental installer refresh](release-installation-certification-report.md) during servicing.
+
 The [0.3.0 completion build](visual-studio-completion-report.md) adds a production MEF asset and option-page registration to the package. The verifier checks both. Roslyn comes from the shell at runtime. The driver project stays outside the production package.
 
 > Internal 0.2.0 produces artifacts/visualstudio/ApiEmmet.VisualStudio-mvp-win-x64.vsix. The [MVP report](visual-studio-mvp-report.md) records the verified instance, SHA-256 and limitations. Use the [build instructions](../extensions/visualstudio/README.md) for current commands.

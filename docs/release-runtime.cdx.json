@@ -1,0 +1,228 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "components": [
+    {
+      "type": "library",
+      "name": "Microsoft.NETCore.App.Runtime.win-x64",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/Microsoft.NETCore.App.Runtime.win-x64@10.0.16"
+    },
+    {
+      "type": "library",
+      "name": "MessagePack",
+      "version": "2.5.307",
+      "purl": "pkg:nuget/MessagePack@2.5.307",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "MessagePack.Annotations",
+      "version": "2.5.307",
+      "purl": "pkg:nuget/MessagePack.Annotations@2.5.307",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.NET.StringTools",
+      "version": "17.6.3",
+      "purl": "pkg:nuget/Microsoft.NET.StringTools@17.6.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.OpenApi",
+      "version": "3.11.1",
+      "purl": "pkg:nuget/Microsoft.OpenApi@3.11.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.OpenApi.YamlReader",
+      "version": "3.11.1",
+      "purl": "pkg:nuget/Microsoft.OpenApi.YamlReader@3.11.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.VisualStudio.Threading.Only",
+      "version": "18.7.23",
+      "purl": "pkg:nuget/Microsoft.VisualStudio.Threading.Only@18.7.23",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Microsoft.VisualStudio.Validation",
+      "version": "17.13.22",
+      "purl": "pkg:nuget/Microsoft.VisualStudio.Validation@17.13.22",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Nerdbank.MessagePack",
+      "version": "1.3.88",
+      "purl": "pkg:nuget/Nerdbank.MessagePack@1.3.88",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Nerdbank.Streams",
+      "version": "2.13.16",
+      "purl": "pkg:nuget/Nerdbank.Streams@2.13.16",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Newtonsoft.Json",
+      "version": "13.0.4",
+      "purl": "pkg:nuget/Newtonsoft.Json@13.0.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "PolyType",
+      "version": "1.4.1",
+      "purl": "pkg:nuget/PolyType@1.4.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Scriban",
+      "version": "7.6.1",
+      "purl": "pkg:nuget/Scriban@7.6.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SharpYaml",
+      "version": "2.1.5",
+      "purl": "pkg:nuget/SharpYaml@2.1.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "StreamJsonRpc",
+      "version": "2.26.150",
+      "purl": "pkg:nuget/StreamJsonRpc@2.26.150",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "vscode-jsonrpc",
+      "version": "8.2.1",
+      "purl": "pkg:npm/vscode-jsonrpc@8.2.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ApiEmmet.Core",
+      "version": "1.0.0"
+    },
+    {
+      "type": "application",
+      "name": "ApiEmmet.Server",
+      "version": "1.0.0"
+    },
+    {
+      "type": "application",
+      "name": "ApiEmmet.VisualStudio",
+      "version": "0.5.0"
+    },
+    {
+      "type": "application",
+      "name": "api-emmet.api-emmet",
+      "version": "0.1.0"
+    }
+  ]
+}

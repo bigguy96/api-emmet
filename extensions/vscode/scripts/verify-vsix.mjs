@@ -16,16 +16,19 @@ export async function verifyVsix(path, name, target) {
   const archive = await new Promise((done, fail) =>
     yauzl.open(path, { lazyEntries: true, autoClose: false }, (error, zip) => error ? fail(error) : done(zip)));
   const entries = new Map();
+  const paths = new Set();
   try {
     await new Promise((done, fail) => {
       archive.on('error', fail);
       archive.on('end', done);
       archive.on('entry', entry => {
         if (!entry.fileName.endsWith('/')) {
-          if (entries.has(entry.fileName)) {
+          const key = entry.fileName.toLowerCase();
+          if (paths.has(key)) {
             fail(new Error('Duplicate ZIP entry ' + entry.fileName));
             return;
           }
+          paths.add(key);
           entries.set(entry.fileName, entry);
         }
         archive.readEntry();
@@ -70,6 +73,14 @@ export async function verifyVsix(path, name, target) {
     const manifest = JSON.parse(await read(root + 'package.json'));
     assert.equal(manifest.name, 'api-emmet');
     assert.equal(manifest.publisher, 'api-emmet');
+    const source = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+    for (const key of ['version', 'activationEvents', 'capabilities', 'contributes']) {
+      assert.deepEqual(manifest[key], source[key]);
+    }
+    assert.equal(manifest.engines.vscode, source.engines.vscode);
+    for (const field of ['Id="' + manifest.name + '"', 'Publisher="' + manifest.publisher + '"', 'Version="' + manifest.version + '"']) {
+      assert.ok(vsix.match(/<Identity\b[^>]*>/u)?.[0].includes(field), 'Incorrect VSIX identity');
+    }
     assert.equal(manifest.main, './out/src/extension.js');
     const runtime = JSON.parse(await read(root + 'backend/ApiEmmet.Server.runtimeconfig.json')).runtimeOptions;
     assert.ok(runtime.includedFrameworks.some(item => item.name === 'Microsoft.NETCore.App' && /^10\./u.test(item.version)),

@@ -3,6 +3,8 @@
 After a backend interruption, retry completion and check which local APIs are available. Workspace Trust is required. Review a DTO destination again if its identity changes. Declining a conflict prompt leaves the existing files intact.
 # API Emmet for VS Code
 
+Internal Windows x64 candidate 0.1.0 for desktop Code ^1.96.0. Verify the downloaded SHA-256 against a trusted record. In an isolated profile choose Extensions → … → Install from VSIX, then verify api-emmet.api-emmet in Installed. Use local files while remote policy is pending. The included backend runs locally. Review generated code and project dependencies before compiling. Use the same profile for upgrades or Uninstall, then reload and verify the installed version after reinstall. Workspace Trust and configured sources may persist in Code.
+
 The client caps backend responses at 16 MiB and retires broken connections, including unanswered request overload. Reconnect and review loaded sources after a timeout. Select a private, stable DTO directory. Replacing the directory invalidates approval. Existing files still require explicit overwrite confirmation. Use a fresh directory for validation.
 
 Browse OpenAPI operations, inspect their contracts, and generate C# with API Emmet abbreviations. The VSIX includes a self-contained .NET 10 backend and its templates.

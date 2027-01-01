@@ -1,5 +1,7 @@
 # Reviewed filesystem output · Visual Studio 0.5.0
 
+See [13C.3 storage checks](release-storage-validation-report.md) for real denial, junctions, concurrent creation, interruption and remaining disk-exhaustion cases. Keep recovery manual and preserve partial files for review.
+
 13C.2 adds configuration and platform to the project snapshot. A changed configuration can invalidate a review even when the framework and active editor are identical. Inspect the individual results for Unattempted files, close the dialog and review again. See [host evidence](release-host-validation-matrix.md).
 
 The extension creates new files only. Generation returns text. The server has no destination parameter. A template root, loaded API or solution grant never authorizes writing. Use a dedicated folder on a local fixed drive and inspect generated code before adding it to a build.

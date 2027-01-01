@@ -1,5 +1,7 @@
 # API Emmet implementation plan
 
+13C.3 allows restricted Prompt 14 preparation. Keep the feature freeze through [distribution closeout](release-distribution-report.md), clean-machine and manual validation, policy review, redistribution approval and signing.
+
 [13C.2 host evidence](release-host-validation-report.md) now covers the experimental IDE and isolated VS Code hosts. Keep the freeze through 13C.3 and apply the documented restrictions.
 
 Retain the [13C.1 regression baseline](release-validation-report.md). Require separate licensing, identity, signing and network decisions before distribution.

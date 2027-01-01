@@ -20,7 +20,7 @@ try {
         if ($name -match 'EmmetProbe|HttpsFixture|AdvancedEvidence|/Fixtures/|/testhost|/launchSettings|/appsettings|/Microsoft\.VisualStudio\.Shell\.' -or
             ($name -match '\.exe$' -and $name -notin @('backend/ApiEmmet.Server.exe','backend/createdump.exe'))) {throw "Development file $name"}
         if ($files.ContainsKey($name) -or $name -match '(^|/)\.\.?/|\\|%|:|(^|/)\.|\.pdb$|\.cs$|\.config$|\.pem$|\.pfx$|\.cer$|\.crt$|\.p12$|\.key$') {throw "Unsafe entry $name"}
-        if ($name -notmatch '^(extension\.vsixmanifest|ApiEmmet\.VisualStudio\.(dll|pkgdef)|\[Content_Types\]\.xml|manifest\.json|catalog\.json|backend/.+|ThirdPartyNotices/.+)$') {throw "Unexpected entry $name"}
+        if ($name -notmatch '^(visual-studio-installation-guide\.md|extension\.vsixmanifest|ApiEmmet\.VisualStudio\.(dll|pkgdef)|\[Content_Types\]\.xml|manifest\.json|catalog\.json|backend/.+|ThirdPartyNotices/.+)$') {throw "Unexpected entry $name"}
         if ($name -match '^(backend|ThirdPartyNotices)/') {
             $source=Join-Path $stage $name
             $stream=$entry.Open()
@@ -55,11 +55,12 @@ try {
     foreach ($library in $notices.PSObject.Properties) {
         foreach ($license in $library.Value) {if (!$files["ThirdPartyNotices/$license"]) {throw 'Missing notice'}}
     }
+    if (!$files['visual-studio-installation-guide.md']) {throw 'Missing installation guide'}
     $manifest=[xml](Read-ArchiveText 'extension.vsixmanifest')
     if ($manifest.PackageManifest.Metadata.Identity.Version -ne '0.5.0' -or
         $manifest.PackageManifest.Installation.InstallationTarget.Version -ne '[18.0,)' -or
         $manifest.PackageManifest.Installation.InstallationTarget.ProductArchitecture -ne 'amd64' -or
-        $manifest.PackageManifest.Metadata.Identity.Id -notlike 'ApiEmmet.VisualStudio.*') {throw 'Incorrect extension identity'}
+        $manifest.PackageManifest.Metadata.Identity.Id -ne 'ApiEmmet.VisualStudio.2BBC0FAD-3852-45BA-A71F-866D20C17615') {throw 'Incorrect extension identity'}
     if (!($manifest.PackageManifest.Assets.Asset | Where-Object { $_.Type -eq 'Microsoft.VisualStudio.MefComponent' -and $_.Path -eq 'ApiEmmet.VisualStudio.dll' })) {throw 'Missing MEF registration'}
     $pkgdef=Read-ArchiveText 'ApiEmmet.VisualStudio.pkgdef'
     if (!$pkgdef.Contains('152112cc-85fd-4fbf-9643-c870e5109116') -and !$pkgdef.Contains('152112CC-85FD-4FBF-9643-C870E5109116')) {throw 'Missing settings registration'}

@@ -1,0 +1,2538 @@
+{
+  "projects": {
+    "src/ApiEmmet.Cli": {
+      "direct": {
+        "net10.0": [
+          "ApiEmmet.Core >= 1.0.0"
+        ]
+      },
+      "resolved": [
+        "Microsoft.OpenApi/3.11.1",
+        "Microsoft.OpenApi.YamlReader/3.11.1",
+        "Scriban/7.6.1",
+        "SharpYaml/2.1.5"
+      ]
+    },
+    "src/ApiEmmet.Core": {
+      "direct": {
+        "net10.0": [
+          "Microsoft.OpenApi >= 3.11.1",
+          "Microsoft.OpenApi.YamlReader >= 3.11.1",
+          "Scriban >= 7.6.1"
+        ]
+      },
+      "resolved": [
+        "Microsoft.OpenApi/3.11.1",
+        "Microsoft.OpenApi.YamlReader/3.11.1",
+        "Scriban/7.6.1",
+        "SharpYaml/2.1.5"
+      ]
+    },
+    "src/ApiEmmet.Server": {
+      "direct": {
+        "net10.0": [
+          "ApiEmmet.Core >= 1.0.0",
+          "StreamJsonRpc >= 2.26.150"
+        ]
+      },
+      "resolved": [
+        "MessagePack/2.5.307",
+        "MessagePack.Annotations/2.5.307",
+        "Microsoft.NET.StringTools/17.6.3",
+        "Microsoft.OpenApi/3.11.1",
+        "Microsoft.OpenApi.YamlReader/3.11.1",
+        "Microsoft.VisualStudio.Threading.Only/18.7.23",
+        "Microsoft.VisualStudio.Validation/17.13.22",
+        "Nerdbank.MessagePack/1.3.88",
+        "Nerdbank.Streams/2.13.16",
+        "Newtonsoft.Json/13.0.4",
+        "PolyType/1.4.1",
+        "Scriban/7.6.1",
+        "SharpYaml/2.1.5",
+        "StreamJsonRpc/2.26.150"
+      ]
+    },
+    "tests/ApiEmmet.UnitTests": {
+      "direct": {
+        "net10.0": [
+          "ApiEmmet.Cli >= 1.0.0",
+          "ApiEmmet.Core >= 1.0.0",
+          "ApiEmmet.Server >= 1.0.0",
+          "Microsoft.CodeAnalysis.CSharp >= 5.12.0",
+          "Microsoft.NET.Test.Sdk >= 17.14.1",
+          "Microsoft.NETFramework.ReferenceAssemblies.net472 >= 1.0.3",
+          "Newtonsoft.Json >= 13.0.4",
+          "coverlet.collector >= 6.0.4",
+          "xunit >= 2.9.3",
+          "xunit.runner.visualstudio >= 3.1.4"
+        ]
+      },
+      "resolved": [
+        "coverlet.collector/6.0.4",
+        "MessagePack/2.5.307",
+        "MessagePack.Annotations/2.5.307",
+        "Microsoft.CodeAnalysis.Analyzers/5.9.0",
+        "Microsoft.CodeAnalysis.Common/5.12.0",
+        "Microsoft.CodeAnalysis.CSharp/5.12.0",
+        "Microsoft.CodeCoverage/17.14.1",
+        "Microsoft.NET.StringTools/17.6.3",
+        "Microsoft.NET.Test.Sdk/17.14.1",
+        "Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3",
+        "Microsoft.OpenApi/3.11.1",
+        "Microsoft.OpenApi.YamlReader/3.11.1",
+        "Microsoft.TestPlatform.ObjectModel/17.14.1",
+        "Microsoft.TestPlatform.TestHost/17.14.1",
+        "Microsoft.VisualStudio.Threading.Only/18.7.23",
+        "Microsoft.VisualStudio.Validation/17.13.22",
+        "Nerdbank.MessagePack/1.3.88",
+        "Nerdbank.Streams/2.13.16",
+        "Newtonsoft.Json/13.0.4",
+        "PolyType/1.4.1",
+        "Scriban/7.6.1",
+        "SharpYaml/2.1.5",
+        "StreamJsonRpc/2.26.150",
+        "xunit/2.9.3",
+        "xunit.abstractions/2.0.3",
+        "xunit.analyzers/1.18.0",
+        "xunit.assert/2.9.3",
+        "xunit.core/2.9.3",
+        "xunit.extensibility.core/2.9.3",
+        "xunit.extensibility.execution/2.9.3",
+        "xunit.runner.visualstudio/3.1.4"
+      ]
+    },
+    "samples/LegacyConsumer": {
+      "direct": {
+        "net472": [
+          "Microsoft.NETFramework.ReferenceAssemblies >= 1.0.3",
+          "Newtonsoft.Json >= 13.0.4"
+        ]
+      },
+      "resolved": [
+        "Microsoft.NETFramework.ReferenceAssemblies/1.0.3",
+        "Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3",
+        "Newtonsoft.Json/13.0.4"
+      ]
+    },
+    "samples/SampleApi": {
+      "direct": {
+        "net10.0": [
+          "Microsoft.AspNetCore.OpenApi >= 10.0.15",
+          "Swashbuckle.AspNetCore.SwaggerUI >= 11.0.1"
+        ]
+      },
+      "resolved": [
+        "Microsoft.AspNetCore.OpenApi/10.0.15",
+        "Microsoft.OpenApi/2.13.0",
+        "Swashbuckle.AspNetCore.SwaggerUI/11.0.1"
+      ]
+    },
+    "samples/SampleConsumer": {
+      "direct": {
+        "net10.0": []
+      },
+      "resolved": []
+    },
+    "extensions/visualstudio/src/ApiEmmet.VisualStudio": {
+      "direct": {
+        ".NETFramework,Version=v4.7.2": [
+          "MessagePack >= 2.5.307",
+          "Microsoft.CodeAnalysis.CSharp >= 5.12.0",
+          "Microsoft.VSSDK.BuildTools >= 17.14.2094",
+          "Microsoft.VisualStudio.SDK >= 17.14.40265",
+          "Newtonsoft.Json >= 13.0.4"
+        ]
+      },
+      "resolved": [
+        "envdte/17.14.40260",
+        "envdte100/17.14.40260",
+        "envdte80/17.14.40260",
+        "envdte90/17.14.40260",
+        "envdte90a/17.14.40260",
+        "MessagePack/2.5.307",
+        "MessagePack.Annotations/2.5.307",
+        "Microsoft.Bcl.AsyncInterfaces/9.0.0",
+        "Microsoft.Build.Framework/17.14.7",
+        "Microsoft.CodeAnalysis.Analyzers/5.9.0",
+        "Microsoft.CodeAnalysis.Common/5.12.0",
+        "Microsoft.CodeAnalysis.CSharp/5.12.0",
+        "Microsoft.CSharp/4.7.0",
+        "Microsoft.IO.Redist/6.1.0",
+        "Microsoft.NET.StringTools/17.14.7",
+        "Microsoft.NETCore.Platforms/1.1.1",
+        "Microsoft.NETCore.Targets/1.1.3",
+        "Microsoft.ServiceHub.Analyzers/4.8.55",
+        "Microsoft.ServiceHub.Framework/4.8.55",
+        "Microsoft.ServiceHub.Resources/4.6.2052",
+        "Microsoft.VisualStudio.CommandBars/17.14.40260",
+        "Microsoft.VisualStudio.ComponentModelHost/17.14.106",
+        "Microsoft.VisualStudio.Composition/17.13.41",
+        "Microsoft.VisualStudio.Composition.Analyzers/17.13.41",
+        "Microsoft.VisualStudio.CoreUtility/17.14.249",
+        "Microsoft.VisualStudio.Debugger.Interop.10.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.Interop.12.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.Interop.14.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.Interop.15.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.Interop.16.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.InteropA/17.14.40260",
+        "Microsoft.VisualStudio.Designer.Interfaces/17.14.40260",
+        "Microsoft.VisualStudio.Editor/17.14.249",
+        "Microsoft.VisualStudio.Extensibility.Editor.Contracts/17.14.249",
+        "Microsoft.VisualStudio.GraphModel/17.14.40260",
+        "Microsoft.VisualStudio.ImageCatalog/17.14.40260",
+        "Microsoft.VisualStudio.Imaging/17.14.40264",
+        "Microsoft.VisualStudio.Imaging.Interop.14.0.DesignTime/17.14.40254",
+        "Microsoft.VisualStudio.Interop/17.14.40260",
+        "Microsoft.VisualStudio.Language/17.14.249",
+        "Microsoft.VisualStudio.Language.Intellisense/17.14.249",
+        "Microsoft.VisualStudio.Language.NavigateTo.Interfaces/17.14.249",
+        "Microsoft.VisualStudio.Language.StandardClassification/17.14.249",
+        "Microsoft.VisualStudio.LanguageServer.Client/17.14.60",
+        "Microsoft.VisualStudio.Linux.ConnectionManager.Store/17.14.40254",
+        "Microsoft.VisualStudio.OLE.Interop/17.14.40260",
+        "Microsoft.VisualStudio.Package.LanguageService.15.0/17.14.40264",
+        "Microsoft.VisualStudio.ProjectAggregator/17.14.40254",
+        "Microsoft.VisualStudio.RemoteControl/16.3.52",
+        "Microsoft.VisualStudio.RpcContracts/17.14.20",
+        "Microsoft.VisualStudio.SDK/17.14.40265",
+        "Microsoft.VisualStudio.SDK.Analyzers/17.7.79",
+        "Microsoft.VisualStudio.Setup.Configuration.Interop/3.14.2075",
+        "Microsoft.VisualStudio.Shell.15.0/17.14.40264",
+        "Microsoft.VisualStudio.Shell.Design/17.14.40264",
+        "Microsoft.VisualStudio.Shell.Framework/17.14.40264",
+        "Microsoft.VisualStudio.Shell.Interop/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.10.0/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.11.0/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.12.0/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.8.0/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.9.0/17.14.40260",
+        "Microsoft.VisualStudio.TaskRunnerExplorer.14.0/14.0.0",
+        "Microsoft.VisualStudio.Telemetry/17.14.18",
+        "Microsoft.VisualStudio.Text.Data/17.14.249",
+        "Microsoft.VisualStudio.Text.Logic/17.14.249",
+        "Microsoft.VisualStudio.Text.UI/17.14.249",
+        "Microsoft.VisualStudio.Text.UI.Wpf/17.14.249",
+        "Microsoft.VisualStudio.TextManager.Interop/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.10.0/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.11.0/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.12.0/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.8.0/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.9.0/17.14.40260",
+        "Microsoft.VisualStudio.TextTemplating.VSHost/17.14.40265",
+        "Microsoft.VisualStudio.Threading/17.14.15",
+        "Microsoft.VisualStudio.Threading.Analyzers/17.14.15",
+        "Microsoft.VisualStudio.Threading.Only/17.14.15",
+        "Microsoft.VisualStudio.Utilities/17.14.40264",
+        "Microsoft.VisualStudio.Utilities.Internal/16.3.90",
+        "Microsoft.VisualStudio.Validation/17.8.8",
+        "Microsoft.VisualStudio.VCProjectEngine/17.14.40264",
+        "Microsoft.VisualStudio.VSHelp/17.14.40260",
+        "Microsoft.VisualStudio.VSHelp80/17.14.40260",
+        "Microsoft.VisualStudio.WCFReference.Interop/17.14.40260",
+        "Microsoft.VisualStudio.Web.BrowserLink.12.0/12.0.0",
+        "Microsoft.VSSDK.BuildTools/17.14.2094",
+        "Microsoft.VsSDK.CompatibilityAnalyzer/17.14.2094",
+        "Microsoft.Win32.Registry/5.0.0",
+        "Nerdbank.Streams/2.12.87",
+        "Newtonsoft.Json/13.0.4",
+        "stdole/17.14.40260",
+        "StreamJsonRpc/2.22.11",
+        "System.Buffers/4.6.1",
+        "System.Collections.Immutable/10.0.10",
+        "System.ComponentModel.Composition/9.0.0",
+        "System.Composition/9.0.0",
+        "System.Composition.AttributedModel/9.0.0",
+        "System.Composition.Convention/9.0.0",
+        "System.Composition.Hosting/9.0.0",
+        "System.Composition.Runtime/9.0.0",
+        "System.Composition.TypedParts/9.0.0",
+        "System.Diagnostics.DiagnosticSource/9.0.0",
+        "System.IO.Pipelines/9.0.0",
+        "System.Memory/4.6.3",
+        "System.Numerics.Vectors/4.6.1",
+        "System.Private.Uri/4.3.2",
+        "System.Reflection.Metadata/10.0.10",
+        "System.Runtime.CompilerServices.Unsafe/6.1.2",
+        "System.Security.AccessControl/6.0.0",
+        "System.Security.Principal.Windows/5.0.0",
+        "System.Text.Encoding.CodePages/8.0.0",
+        "System.Text.Encodings.Web/9.0.0",
+        "System.Text.Json/9.0.0",
+        "System.Threading.AccessControl/9.0.0",
+        "System.Threading.Tasks.Dataflow/9.0.0",
+        "System.Threading.Tasks.Extensions/4.6.3",
+        "System.ValueTuple/4.5.0",
+        "VSLangProj/17.14.40260",
+        "VSLangProj100/17.14.40260",
+        "VSLangProj110/17.14.40260",
+        "VSLangProj140/17.14.40260",
+        "VSLangProj150/17.14.40260",
+        "VSLangProj157/17.14.40260",
+        "VSLangProj158/17.14.40260",
+        "VSLangProj165/17.14.40260",
+        "VSLangProj2/17.14.40260",
+        "VSLangProj80/17.14.40260",
+        "VSLangProj90/17.14.40260"
+      ]
+    },
+    "extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests": {
+      "direct": {
+        "net472": [
+          "Microsoft.CodeAnalysis.CSharp >= 5.12.0",
+          "Microsoft.NET.Test.Sdk >= 17.14.1",
+          "Microsoft.NETFramework.ReferenceAssemblies.net472 >= 1.0.3",
+          "Newtonsoft.Json >= 13.0.4",
+          "xunit >= 2.9.3",
+          "xunit.runner.visualstudio >= 3.1.4"
+        ]
+      },
+      "resolved": [
+        "Microsoft.CodeAnalysis.Analyzers/5.9.0",
+        "Microsoft.CodeAnalysis.Common/5.12.0",
+        "Microsoft.CodeAnalysis.CSharp/5.12.0",
+        "Microsoft.CodeCoverage/17.14.1",
+        "Microsoft.NET.Test.Sdk/17.14.1",
+        "Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3",
+        "Microsoft.TestPlatform.ObjectModel/17.13.0",
+        "Newtonsoft.Json/13.0.4",
+        "System.Buffers/4.6.1",
+        "System.Collections.Immutable/10.0.10",
+        "System.Memory/4.6.3",
+        "System.Numerics.Vectors/4.6.1",
+        "System.Reflection.Metadata/10.0.10",
+        "System.Runtime.CompilerServices.Unsafe/6.1.2",
+        "System.Text.Encoding.CodePages/8.0.0",
+        "System.Threading.Tasks.Extensions/4.6.3",
+        "xunit/2.9.3",
+        "xunit.abstractions/2.0.3",
+        "xunit.analyzers/1.18.0",
+        "xunit.assert/2.9.3",
+        "xunit.core/2.9.3",
+        "xunit.extensibility.core/2.9.3",
+        "xunit.extensibility.execution/2.9.3",
+        "xunit.runner.visualstudio/3.1.4"
+      ]
+    },
+    "extensions/visualstudio/tests/HttpsFixture": {
+      "direct": {
+        "net10.0": [
+          "ApiEmmet.Core >= 1.0.0",
+          "StreamJsonRpc >= 2.26.150"
+        ]
+      },
+      "resolved": [
+        "MessagePack/2.5.307",
+        "MessagePack.Annotations/2.5.307",
+        "Microsoft.NET.StringTools/17.6.3",
+        "Microsoft.OpenApi/3.11.1",
+        "Microsoft.OpenApi.YamlReader/3.11.1",
+        "Microsoft.VisualStudio.Threading.Only/18.7.23",
+        "Microsoft.VisualStudio.Validation/17.13.22",
+        "Nerdbank.MessagePack/1.3.88",
+        "Nerdbank.Streams/2.13.16",
+        "Newtonsoft.Json/13.0.4",
+        "PolyType/1.4.1",
+        "Scriban/7.6.1",
+        "SharpYaml/2.1.5",
+        "StreamJsonRpc/2.26.150"
+      ]
+    },
+    "extensions/visualstudio/experiments/EmmetProbe": {
+      "direct": {
+        ".NETFramework,Version=v4.7.2": [
+          "MessagePack >= 2.5.307",
+          "Microsoft.VSSDK.BuildTools >= 17.14.2094",
+          "Microsoft.VisualStudio.SDK >= 17.14.40265"
+        ]
+      },
+      "resolved": [
+        "envdte/17.14.40260",
+        "envdte100/17.14.40260",
+        "envdte80/17.14.40260",
+        "envdte90/17.14.40260",
+        "envdte90a/17.14.40260",
+        "MessagePack/2.5.307",
+        "MessagePack.Annotations/2.5.307",
+        "Microsoft.Bcl.AsyncInterfaces/9.0.0",
+        "Microsoft.Build.Framework/17.14.7",
+        "Microsoft.CSharp/4.7.0",
+        "Microsoft.IO.Redist/6.1.0",
+        "Microsoft.NET.StringTools/17.14.7",
+        "Microsoft.NETCore.Platforms/1.1.1",
+        "Microsoft.NETCore.Targets/1.1.3",
+        "Microsoft.ServiceHub.Analyzers/4.8.55",
+        "Microsoft.ServiceHub.Framework/4.8.55",
+        "Microsoft.ServiceHub.Resources/4.6.2052",
+        "Microsoft.VisualStudio.CommandBars/17.14.40260",
+        "Microsoft.VisualStudio.ComponentModelHost/17.14.106",
+        "Microsoft.VisualStudio.Composition/17.13.41",
+        "Microsoft.VisualStudio.Composition.Analyzers/17.13.41",
+        "Microsoft.VisualStudio.CoreUtility/17.14.249",
+        "Microsoft.VisualStudio.Debugger.Interop.10.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.Interop.12.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.Interop.14.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.Interop.15.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.Interop.16.0/17.14.40260",
+        "Microsoft.VisualStudio.Debugger.InteropA/17.14.40260",
+        "Microsoft.VisualStudio.Designer.Interfaces/17.14.40260",
+        "Microsoft.VisualStudio.Editor/17.14.249",
+        "Microsoft.VisualStudio.Extensibility.Editor.Contracts/17.14.249",
+        "Microsoft.VisualStudio.GraphModel/17.14.40260",
+        "Microsoft.VisualStudio.ImageCatalog/17.14.40260",
+        "Microsoft.VisualStudio.Imaging/17.14.40264",
+        "Microsoft.VisualStudio.Imaging.Interop.14.0.DesignTime/17.14.40254",
+        "Microsoft.VisualStudio.Interop/17.14.40260",
+        "Microsoft.VisualStudio.Language/17.14.249",
+        "Microsoft.VisualStudio.Language.Intellisense/17.14.249",
+        "Microsoft.VisualStudio.Language.NavigateTo.Interfaces/17.14.249",
+        "Microsoft.VisualStudio.Language.StandardClassification/17.14.249",
+        "Microsoft.VisualStudio.LanguageServer.Client/17.14.60",
+        "Microsoft.VisualStudio.Linux.ConnectionManager.Store/17.14.40254",
+        "Microsoft.VisualStudio.OLE.Interop/17.14.40260",
+        "Microsoft.VisualStudio.Package.LanguageService.15.0/17.14.40264",
+        "Microsoft.VisualStudio.ProjectAggregator/17.14.40254",
+        "Microsoft.VisualStudio.RemoteControl/16.3.52",
+        "Microsoft.VisualStudio.RpcContracts/17.14.20",
+        "Microsoft.VisualStudio.SDK/17.14.40265",
+        "Microsoft.VisualStudio.SDK.Analyzers/17.7.79",
+        "Microsoft.VisualStudio.Setup.Configuration.Interop/3.14.2075",
+        "Microsoft.VisualStudio.Shell.15.0/17.14.40264",
+        "Microsoft.VisualStudio.Shell.Design/17.14.40264",
+        "Microsoft.VisualStudio.Shell.Framework/17.14.40264",
+        "Microsoft.VisualStudio.Shell.Interop/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.10.0/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.11.0/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.12.0/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.8.0/17.14.40260",
+        "Microsoft.VisualStudio.Shell.Interop.9.0/17.14.40260",
+        "Microsoft.VisualStudio.TaskRunnerExplorer.14.0/14.0.0",
+        "Microsoft.VisualStudio.Telemetry/17.14.18",
+        "Microsoft.VisualStudio.Text.Data/17.14.249",
+        "Microsoft.VisualStudio.Text.Logic/17.14.249",
+        "Microsoft.VisualStudio.Text.UI/17.14.249",
+        "Microsoft.VisualStudio.Text.UI.Wpf/17.14.249",
+        "Microsoft.VisualStudio.TextManager.Interop/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.10.0/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.11.0/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.12.0/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.8.0/17.14.40260",
+        "Microsoft.VisualStudio.TextManager.Interop.9.0/17.14.40260",
+        "Microsoft.VisualStudio.TextTemplating.VSHost/17.14.40265",
+        "Microsoft.VisualStudio.Threading/17.14.15",
+        "Microsoft.VisualStudio.Threading.Analyzers/17.14.15",
+        "Microsoft.VisualStudio.Threading.Only/17.14.15",
+        "Microsoft.VisualStudio.Utilities/17.14.40264",
+        "Microsoft.VisualStudio.Utilities.Internal/16.3.90",
+        "Microsoft.VisualStudio.Validation/17.8.8",
+        "Microsoft.VisualStudio.VCProjectEngine/17.14.40264",
+        "Microsoft.VisualStudio.VSHelp/17.14.40260",
+        "Microsoft.VisualStudio.VSHelp80/17.14.40260",
+        "Microsoft.VisualStudio.WCFReference.Interop/17.14.40260",
+        "Microsoft.VisualStudio.Web.BrowserLink.12.0/12.0.0",
+        "Microsoft.VSSDK.BuildTools/17.14.2094",
+        "Microsoft.VsSDK.CompatibilityAnalyzer/17.14.2094",
+        "Microsoft.Win32.Registry/5.0.0",
+        "Nerdbank.Streams/2.12.87",
+        "Newtonsoft.Json/13.0.3",
+        "stdole/17.14.40260",
+        "StreamJsonRpc/2.22.11",
+        "System.Buffers/4.6.0",
+        "System.Collections.Immutable/9.0.0",
+        "System.ComponentModel.Composition/9.0.0",
+        "System.Composition/9.0.0",
+        "System.Composition.AttributedModel/9.0.0",
+        "System.Composition.Convention/9.0.0",
+        "System.Composition.Hosting/9.0.0",
+        "System.Composition.Runtime/9.0.0",
+        "System.Composition.TypedParts/9.0.0",
+        "System.Diagnostics.DiagnosticSource/9.0.0",
+        "System.IO.Pipelines/9.0.0",
+        "System.Memory/4.6.0",
+        "System.Numerics.Vectors/4.6.0",
+        "System.Private.Uri/4.3.2",
+        "System.Reflection.Metadata/9.0.0",
+        "System.Runtime.CompilerServices.Unsafe/6.1.0",
+        "System.Security.AccessControl/6.0.0",
+        "System.Security.Principal.Windows/5.0.0",
+        "System.Text.Encodings.Web/9.0.0",
+        "System.Text.Json/9.0.0",
+        "System.Threading.AccessControl/9.0.0",
+        "System.Threading.Tasks.Dataflow/9.0.0",
+        "System.Threading.Tasks.Extensions/4.6.0",
+        "System.ValueTuple/4.5.0",
+        "VSLangProj/17.14.40260",
+        "VSLangProj100/17.14.40260",
+        "VSLangProj110/17.14.40260",
+        "VSLangProj140/17.14.40260",
+        "VSLangProj150/17.14.40260",
+        "VSLangProj157/17.14.40260",
+        "VSLangProj158/17.14.40260",
+        "VSLangProj165/17.14.40260",
+        "VSLangProj2/17.14.40260",
+        "VSLangProj80/17.14.40260",
+        "VSLangProj90/17.14.40260"
+      ]
+    }
+  },
+  "packages": {
+    "Microsoft.OpenApi/3.11.1": {
+      "sha512": "WZL9g2+9NPICW4Es6zjIBj4mmKxAnI8RCru3gAZUliCMZPnuaxRynXq4cXoU+IYvI7kXY4ydSrrJ1R9EEHr+Lw==",
+      "license": "MIT"
+    },
+    "Microsoft.OpenApi.YamlReader/3.11.1": {
+      "sha512": "mYEWPSCxHsy0IiZcvQe6ml88lt/ueaKet/D6WYOge2vzOemW1UeDJNYoZSvJV0jDmCCK4PPFAjHoAkLiFhTAhg==",
+      "license": "MIT"
+    },
+    "Scriban/7.6.1": {
+      "sha512": "EHEiHXenLu4qbPE+pplWzPKX937juMGW5BPVCHF8pyllWvQP0H57BAtWxiyMTk4G+aKH8iHLKgcoYSHemP6DJg==",
+      "license": "BSD-2-Clause"
+    },
+    "SharpYaml/2.1.5": {
+      "sha512": "1pNSpfXxNAgCQ9sacKKpEWO2DxTefoLEjw0v1nWMvyJScUWacoHvjXr4LfcUkhm0qYgNYripFFiUeEzW4tdXIQ==",
+      "license": "MIT"
+    },
+    "MessagePack/2.5.307": {
+      "sha512": "P9LNJ2bz/wx8J5W0EQW4Bh7G5BiEikXiiDqGvw/WOMRyRI0QcxVvRM4XkqhidGJG6uzMT7iF89o0uYGLwmGifQ==",
+      "license": "MIT"
+    },
+    "MessagePack.Annotations/2.5.307": {
+      "sha512": "kIGiwydfCKWRim1ZoFbZ1qVHDHrQfXdJ+FEFVPEqse/XzvPT7lVUjIb1LOuocP3Tx1+PtFEdEandRhxB64Xd4A==",
+      "license": "MIT"
+    },
+    "Microsoft.NET.StringTools/17.6.3": {
+      "sha512": "N0ZIanl1QCgvUumEL1laasU0a7sOE5ZwLZVTn0pAePnfhq8P7SvTjF8Axq+CnavuQkmdQpGNXQ1efZtu5kDFbA==",
+      "license": "MIT"
+    },
+    "Microsoft.VisualStudio.Threading.Only/18.7.23": {
+      "sha512": "iOaVAQLPt1KxFyYqZqKxqNu8BgQUiPLNeT8XhX+549eWaGw49e1MxjlkjTIBwvlfrU4lPp+Nm99oRpmsgN7RJw==",
+      "license": "MIT"
+    },
+    "Microsoft.VisualStudio.Validation/17.13.22": {
+      "sha512": "fC20ITOxlUpGQ0ltAxITQbeFxwuB6OjLT3lByC4+/Gm46o/Mwv9hlIVrBhiUhnqdQzUUvr4EHkdiYe7WOSMLmw==",
+      "license": "MIT"
+    },
+    "Nerdbank.MessagePack/1.3.88": {
+      "sha512": "gUsiRGa3ENHt/AR78Z1EbUhRf3jpz+pHd8m9/T+0Fb3mN0eLApShos0I0bTwYofLAsBSKIUI7QU74eXgqSuUzQ==",
+      "license": "MIT"
+    },
+    "Nerdbank.Streams/2.13.16": {
+      "sha512": "GjifQ5M4IpQWjGNNbIrsj8M/M7ESb2328OeoGeqxk5rOJiuaAJ5zFc6CyqB+5UWKr1KEGK23hKoxA+z1gooAKA==",
+      "license": "MIT"
+    },
+    "Newtonsoft.Json/13.0.4": {
+      "sha512": "pdgNNMai3zv51W5aq268sujXUyx7SNdE2bj1wZcWjAQrKMFZV260lbqYop1d2GM67JI1huLRwxo9ZqnfF/lC6A==",
+      "license": "MIT"
+    },
+    "PolyType/1.4.1": {
+      "sha512": "pWxJ5tNPtwZx0GzKRqvGbSZ7EwBgM0DjUyOSg2/iQ9pn5XhvmeWZfIj3SBs36hpS89oGoRqmjjA+3+Qekbisyw==",
+      "license": "MIT"
+    },
+    "StreamJsonRpc/2.26.150": {
+      "sha512": "JDtGDKGWd6EK8Vqo/f6qxCmumqWJXTrvNa4nony1WrTGsORsmWtyC/qCgV5GFUYoXeNsGsYF9ALQCJvzHmqAqQ==",
+      "license": "MIT"
+    },
+    "coverlet.collector/6.0.4": {
+      "sha512": "lkhqpF8Pu2Y7IiN7OntbsTtdbpR1syMsm2F3IgX6ootA4ffRqWL5jF7XipHuZQTdVuWG/gVAAcf8mjk8Tz0xPg==",
+      "license": "MIT"
+    },
+    "Microsoft.CodeAnalysis.Analyzers/5.9.0": {
+      "sha512": "jMNOo+uoBGiWbZ6Wx0dqU93r5WD4P5WnIRZdoz67RP5N09OUetHgAbo4L7hihOH1NHdD2TgW5/l+SP4gQukwww==",
+      "license": "MIT"
+    },
+    "Microsoft.CodeAnalysis.Common/5.12.0": {
+      "sha512": "0C7o9ys497xp0kZ64sL7C6nY/5WPQlxia28VlezdonBmjxbC6mIovAYs8mBoh/QooxBBZQCo/wMuZnV1kNk9GA==",
+      "license": "MIT"
+    },
+    "Microsoft.CodeAnalysis.CSharp/5.12.0": {
+      "sha512": "6W6vBcpQFjlxog+KUGNM2fFy+XA2StC1PtnkEkechk68vFy3a28tGjEdnoA7NrxhMdr8a+zh/AmiUtBAmdkQPg==",
+      "license": "MIT"
+    },
+    "Microsoft.CodeCoverage/17.14.1": {
+      "sha512": "pmTrhfFIoplzFVbhVwUquT+77CbGH+h4/3mBpdmIlYtBi9nAB+kKI6dN3A/nV4DFi3wLLx/BlHIPK+MkbQ6Tpg==",
+      "license": "MIT"
+    },
+    "Microsoft.NET.Test.Sdk/17.14.1": {
+      "sha512": "HJKqKOE+vshXra2aEHpi2TlxYX7Z9VFYkr+E5rwEvHC8eIXiyO+K9kNm8vmNom3e2rA56WqxU+/N9NJlLGXsJQ==",
+      "license": "MIT"
+    },
+    "Microsoft.NETFramework.ReferenceAssemblies.net472/1.0.3": {
+      "sha512": "0E7evZXHXaDYYiLRfpyXvCh+yzM2rNTyuZDI+ZO7UUqSc6GfjePiXTdqJGtgIKUwdI81tzQKmaWprnUiPj9hAw==",
+      "license": "unknown"
+    },
+    "Microsoft.TestPlatform.ObjectModel/17.14.1": {
+      "sha512": "xTP1W6Mi6SWmuxd3a+jj9G9UoC850WGwZUps1Wah9r1ZxgXhdJfj1QqDLJkFjHDCvN42qDL2Ps5KjQYWUU0zcQ==",
+      "license": "MIT"
+    },
+    "Microsoft.TestPlatform.TestHost/17.14.1": {
+      "sha512": "d78LPzGKkJwsJXAQwsbJJ7LE7D1wB+rAyhHHAaODF+RDSQ0NgMjDFkSA1Djw18VrxO76GlKAjRUhl+H8NL8Z+Q==",
+      "license": "MIT"
+    },
+    "xunit/2.9.3": {
+      "sha512": "TlXQBinK35LpOPKHAqbLY4xlEen9TBafjs0V5KnA4wZsoQLQJiirCR4CbIXvOH8NzkW4YeJKP5P/Bnrodm0h9Q==",
+      "license": "Apache-2.0"
+    },
+    "xunit.abstractions/2.0.3": {
+      "sha512": "pot1I4YOxlWjIb5jmwvvQNbTrZ3lJQ+jUGkGjWE3hEFM0l5gOnBWS+H3qsex68s5cO52g+44vpGzhAt+42vwKg==",
+      "license": "unknown"
+    },
+    "xunit.analyzers/1.18.0": {
+      "sha512": "OtFMHN8yqIcYP9wcVIgJrq01AfTxijjAqVDy/WeQVSyrDC1RzBWeQPztL49DN2syXRah8TYnfvk035s7L95EZQ==",
+      "license": "Apache-2.0"
+    },
+    "xunit.assert/2.9.3": {
+      "sha512": "/Kq28fCE7MjOV42YLVRAJzRF0WmEqsmflm0cfpMjGtzQ2lR5mYVj1/i0Y8uDAOLczkL3/jArrwehfMD0YogMAA==",
+      "license": "Apache-2.0"
+    },
+    "xunit.core/2.9.3": {
+      "sha512": "BiAEvqGvyme19wE0wTKdADH+NloYqikiU0mcnmiNyXaF9HyHmE6sr/3DC5vnBkgsWaE6yPyWszKSPSApWdRVeQ==",
+      "license": "Apache-2.0"
+    },
+    "xunit.extensibility.core/2.9.3": {
+      "sha512": "kf3si0YTn2a8J8eZNb+zFpwfoyvIrQ7ivNk5ZYA5yuYk1bEtMe4DxJ2CF/qsRgmEnDr7MnW1mxylBaHTZ4qErA==",
+      "license": "Apache-2.0"
+    },
+    "xunit.extensibility.execution/2.9.3": {
+      "sha512": "yMb6vMESlSrE3Wfj7V6cjQ3S4TXdXpRqYeNEI3zsX31uTsGMJjEw6oD5F5u1cHnMptjhEECnmZSsPxB6ChZHDQ==",
+      "license": "Apache-2.0"
+    },
+    "xunit.runner.visualstudio/3.1.4": {
+      "sha512": "5mj99LvCqrq3CNi06xYdyIAXOEh+5b33F2nErCzI5zWiDdLHXiPXEWFSUAF8zlIv0ZWqjZNCwHTQeAPYbF3pCg==",
+      "license": "Apache-2.0"
+    },
+    "Microsoft.NETFramework.ReferenceAssemblies/1.0.3": {
+      "sha512": "vUc9Npcs14QsyOD01tnv/m8sQUnGTGOw1BCmKcv77LBJY7OxhJ+zJF7UD/sCL3lYNFuqmQEVlkfS4Quif6FyYg==",
+      "license": "unknown"
+    },
+    "Microsoft.AspNetCore.OpenApi/10.0.15": {
+      "sha512": "pptFDPMWyPDDtt68s/HsvLYeHJ0WQtntjyve6ztp/5MrLOEzdZvafYIyWSeErtexIGaB8XGYCnnUK8T/Vn4MwQ==",
+      "license": "MIT"
+    },
+    "Microsoft.OpenApi/2.13.0": {
+      "sha512": "wavlgBYnn7uU/ZGhFHNl0UlDOlwz+6KRduKkqdCCbfxxANaQ1rmBpETVGdwXanAM6twQOxsvI3CBEGF4OScbeQ==",
+      "license": "MIT"
+    },
+    "Swashbuckle.AspNetCore.SwaggerUI/11.0.1": {
+      "sha512": "Mu0j015xm7W/Axz6J6bXrh+/qEiyUGQUIGrWWvivv732yO1LtnmyV3zRwWB1dOFvlrU/CWUZqIYe1+hIcsCacg==",
+      "license": "MIT"
+    },
+    "envdte/17.14.40260": {
+      "sha512": "8QsDS8a5ke/1eRdkvQCNEdzGG6wKdyV3smYbFHRVbnUenfmxetk+fHTLWJpjulpX64fP7NA/UC+GFIx4V0ulPQ==",
+      "license": "LICENSE.txt"
+    },
+    "envdte100/17.14.40260": {
+      "sha512": "seCbhxJYLIfdzPtThVDrUUy+yIWHYyO7wdQ+Yk9zmVr+EGZYHmkVariJ4YDwwY7w/IfEy0ep5HTFYDhlZNMUIA==",
+      "license": "LICENSE.txt"
+    },
+    "envdte80/17.14.40260": {
+      "sha512": "2bn72B7BUGY8iBQPOHeM710CAPDegIm+TXpgO1EgHUJlw4TH7ncANDAuaVxIrLv4fyHADnEblHFQNp+pbdHE+w==",
+      "license": "LICENSE.txt"
+    },
+    "envdte90/17.14.40260": {
+      "sha512": "EkN67zhqAeLPsQC6RkHKD8tKJbBGmCj0jpxQo1YKBVV0yAb7caGy/ggBkY11t9KXSV5LbrsT5LXExCgYOfgS2w==",
+      "license": "LICENSE.txt"
+    },
+    "envdte90a/17.14.40260": {
+      "sha512": "uMigXtuKFI/j8j0snY42vlxLrAaN1utFfpDDCGal0crTAb+s9tWrVT9p5+madKx4tMjIvzwuUJpCWmR0kyI/bQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.Bcl.AsyncInterfaces/9.0.0": {
+      "sha512": "owmu2Cr3IQ8yQiBleBHlGk8dSQ12oaF2e7TpzwJKEl4m84kkZJjEY1n33L67Y3zM5jPOjmmbdHjbfiL0RqcMRQ==",
+      "license": "MIT"
+    },
+    "Microsoft.Build.Framework/17.14.7": {
+      "sha512": "mchcwg0iA40ov3mPZ9bSSe5pQyO2G3Fi8PIJiEJbCALiwEQb6giPOKPXuaJgL7im0bBBfHEkmxWfhoTIAbyYQQ==",
+      "license": "MIT"
+    },
+    "Microsoft.CSharp/4.7.0": {
+      "sha512": "pTj+D3uJWyN3My70i2Hqo+OXixq3Os2D1nJ2x92FFo6sk8fYS1m1WLNTs0Dc1uPaViH0YvEEwvzddQ7y4rhXmA==",
+      "license": "MIT"
+    },
+    "Microsoft.IO.Redist/6.1.0": {
+      "sha512": "pTYqyiu9nLeCXROGjKnnYTH9v3yQNgXj3t4v7fOWwh9dgSBIwZbiSi8V76hryG2CgTjUFU+xu8BXPQ122CwAJg==",
+      "license": "MIT"
+    },
+    "Microsoft.NET.StringTools/17.14.7": {
+      "sha512": "GZXR/Rtfb6vNZBBiE/AYPSdClHS4/IxFfc9EFaBZn8KyNak9dFSE+5lymX4FB459bQ7leysRvM6HsLi7UujQ6w==",
+      "license": "MIT"
+    },
+    "Microsoft.NETCore.Platforms/1.1.1": {
+      "sha512": "TMBuzAHpTenGbGgk0SMTwyEkyijY/Eae4ZGsFNYJvAr/LDn1ku3Etp3FPxChmDp5HHF3kzJuoaa08N0xjqAJfQ==",
+      "license": "unknown"
+    },
+    "Microsoft.NETCore.Targets/1.1.3": {
+      "sha512": "3Wrmi0kJDzClwAC+iBdUBpEKmEle8FQNsCs77fkiOIw/9oYA07bL1EZNX0kQ2OMN3xpwvl0vAtOCYY3ndDNlhQ==",
+      "license": "unknown"
+    },
+    "Microsoft.ServiceHub.Analyzers/4.8.55": {
+      "sha512": "BrJ18egJTVcSQ8AjvDiW3bBlLGr/tLQ0vW0OrTMdZ0Jm9ML8zJv9BGvRaUeHwaYZT1VYgmE5A4tIHAk1R5oYiQ==",
+      "license": "MIT"
+    },
+    "Microsoft.ServiceHub.Framework/4.8.55": {
+      "sha512": "AZCNlrMnQwaHVPrsm8jtAhbXl2xOJl9YAUZPVsb0g42j5a6+3z4Ur4DN7f6ceZbAtKXpYVcirBl+yfVsxzayXg==",
+      "license": "MIT"
+    },
+    "Microsoft.ServiceHub.Resources/4.6.2052": {
+      "sha512": "vIE0+m7FoCioF1b24hpv3EicdZlDGNdNexAK5Cr1Q81Ek/04YEi5mvJ03jXYFS0QbqHBbHNgCRsvmvPUtYDxKw==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.CommandBars/17.14.40260": {
+      "sha512": "T+rkCdH25IMEt9rv5T4iv0cwL20Jxw0wbLl+KeV/LXYCUiP9TiXMuA+rUJmKCcMuK/BNDnSWbV8pHdLmah8B4Q==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.ComponentModelHost/17.14.106": {
+      "sha512": "Eoj/0FX3SWBSq3Dkf1i3KMwctuEInlVUzjMajwqhuWsT+v5sdHAnAJ2IPl8GwXkbqF1AczjZyZeVT6nrGw0ULg==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Composition/17.13.41": {
+      "sha512": "ZgOA1MXLNNTcfBB2BkFCw8eSeLJIJQDWQMXmUJ9uBJwtA16O8tLSjbAJqq264sSUgY7mBronqVZ2CfZ7p3Dz5w==",
+      "license": "MIT"
+    },
+    "Microsoft.VisualStudio.Composition.Analyzers/17.13.41": {
+      "sha512": "VwmY1nUE8UPuQm2MlCM/nNVgYg+EtR2nw+pVtNL7cfv8IO32iye3ZLWPmbGG+OLYQFjoJDJNH4WEGDJZ7F1TaA==",
+      "license": "MIT"
+    },
+    "Microsoft.VisualStudio.CoreUtility/17.14.249": {
+      "sha512": "AiQMTr2U5RIyQ9RmNWHgerwWZNhPSWxE7j/jEnes96PiJtVecNS7eD1kWSmkeBihaaXqxHV3/PGZLwKnRUC9aA==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.Debugger.Interop.10.0/17.14.40260": {
+      "sha512": "2fsRdXk9Hf4wDS0RAKuE69j4V0uhYeYkDywTQQuGOMw6jj9dHmMpuJESJuTkX89xmM/CvwMcv+Kv6GcpE5E20w==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Debugger.Interop.12.0/17.14.40260": {
+      "sha512": "ObNYtY26SrJkkZ0oMssqpLYISUhEGjVBjSXD96eOpFxPjy8GXZLi8j2rvU9Xhc+hEAKYJzPBcRSerBcoLn6myQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Debugger.Interop.14.0/17.14.40260": {
+      "sha512": "2HS9p2eCPAnOll/kCNLEkKpK+2ULLZF6T+2YvztblPVcaJlTBlRhbIOKlRqrMjMmo/ctPxbSLUYQtpyh5GYbUg==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Debugger.Interop.15.0/17.14.40260": {
+      "sha512": "+SMZYHIANaiXLLxt6hRjvA4bVf5IRpdhKlKleXEpmmmowSV40IgIMKVm9rnFydxTWaNrFjG8DAjWSIzGLGNXwg==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Debugger.Interop.16.0/17.14.40260": {
+      "sha512": "EBJafr2wU5eYY7Z54FHFeQTv0MBwVaxtMOWwxcJt39wsQF7lyKAg8+s++yCGJ0oXsk0O7ZtJacGyTKYgrouRNg==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Debugger.InteropA/17.14.40260": {
+      "sha512": "O7nxGpTMG5WFTMWdIC3MVNiAFvtSe/2JBuGxPjQwratLBBdsOvonbhAWNo9GOf6KmCRS39n82qUCtCSQIBh4Zw==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Designer.Interfaces/17.14.40260": {
+      "sha512": "/VUDwCtJVHcXW533Nz8DfH5/2dgfL30pbJaEF7i7zY9h9wHKtzVhRmdRIYz73rjKHTcDN72cGFZwrdODvTlAHQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Editor/17.14.249": {
+      "sha512": "ZeHISQb8rkZOkmSp/xEdpC6Aj4JKMs624q7/AZlK5omc1uwhDVooLzNsTN1dx360Im8UR+EleWQJ3g1A16kLlQ==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.Extensibility.Editor.Contracts/17.14.249": {
+      "sha512": "johcWN+hngaImidgJkWYhQzklZ+a8b3w9wpH9X/HHaAC1wVyab7jLG9hA3DsPm8Z0055ctjVUGX1RVe/qMe7YA==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.GraphModel/17.14.40260": {
+      "sha512": "NdLiYjdOJO5sEPfApPaUBf9QlsLsijPuck+i2FgUIS6xY2HEopDV422AFBtL0/gXr4VBNdHo5XbB7olM1NqRtg==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.ImageCatalog/17.14.40260": {
+      "sha512": "xH0AC19wIHveDYuuKHAGGnfVIoRNtf/azzIJAgA1KKB6r22RuutW3etEArdOjgBvWlvojuGiYuBhQn7m8TZV5Q==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Imaging/17.14.40264": {
+      "sha512": "/ftN/MUZKLGj4k2K5/SIpin+WnLrcYNHrREVwxnqNp47sKAjKxpA1lNjaYAZZFarfT6gnD3fYXFWe+uSec9SNg==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Imaging.Interop.14.0.DesignTime/17.14.40254": {
+      "sha512": "ZwQ7yWYcDLjJbbtOjrbqbxRMCQGDzhm2hkqb+vpxidYjGlMS/5kBT1j5HE7hsZGTm66RtqsK5wz8/1/NYt+wnA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Interop/17.14.40260": {
+      "sha512": "3jG1PSm3mq6SgkT1sKXnukeQxzmm31VEZH+b7EIfyyKOx01fMsr5Iq/sXwW9+4TxDe1sKjbWIJbI5QAkAOCatA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Language/17.14.249": {
+      "sha512": "A/GVGDJwe36pVBmeCfeYkrpUbSZdPgd+qUlu8VzJyiMd6Pm7d8ZSZ18LJ6tmYGv2lh13YMwPQ7DjI5gqgxuLWA==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.Language.Intellisense/17.14.249": {
+      "sha512": "5m5wWNYwKKwFWffaeDGMRWhn/Eeku0x7GnqgmZeZsAgA8jkcVsyqfRBDHJJBzS4VHo0SI64ZSVDQ21HnwdvyFA==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.Language.NavigateTo.Interfaces/17.14.249": {
+      "sha512": "xAJdn56aSpV5pzGrqAd5L0k/JyikXdjG+4ieH8Fux4kfwov7bbT6iT4/sM2f55jsWzsA82UiGsQ/OporzLQVYg==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.Language.StandardClassification/17.14.249": {
+      "sha512": "cI+oDWavg5JJgAEjfPvP26k55hleQrlxgJkrDKz0+yCZw0tMz8NZ+H15CQ4BPkUE42dJILb78DtJuzlVMVvtBg==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.LanguageServer.Client/17.14.60": {
+      "sha512": "HJGAzUptFFmdfRnfJ9a8lWWmPiN/8NSoNykj1Ph0N3UklBXXqqvVSZFm3Fy7xpQVJUHvtiVy7qodWn/f1Kedew==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.Linux.ConnectionManager.Store/17.14.40254": {
+      "sha512": "yExOVKS0JCMrXk1OpuPFTT/WK9wo2d/dnslXt7YnFlc0tgCr71hhdJ+dO2t+PwDyOmd/fXh/T9JHIZtq3laUOA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.OLE.Interop/17.14.40260": {
+      "sha512": "wIs7WPgyr/c4Ek2QquATFz5VqE0z6VbCF8SDV2wK5zYgjOlXPDjgLlPuzJZXvFT/0mRK0QS+YjWLqVLXGokDXA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Package.LanguageService.15.0/17.14.40264": {
+      "sha512": "CHLKMXGc7RECClOSBukMX9C2kSdh7dfOkPJsf3Oxm1Xi279Gkv5ayvKXEUe8uWZJ1w7CE03mIF/FO6MR6mzf/A==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.ProjectAggregator/17.14.40254": {
+      "sha512": "KYMbZLH8wVV8qj4Hb5nY6eMxJHM+uL8yNkAa8hSraCe6s4uHuAn1lqvb/Mhr1Wu1FqxL2jqUZw5r2K0hdJyWSQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.RemoteControl/16.3.52": {
+      "sha512": "+MgP1+Rtt1uJZyqhf7+H6KAQ57wc7v00ixuLhEgFggIbmW2/29YXfPK7gLvXw+vU7vimuM47cqAHrnB7RWYqtg==",
+      "license": "unknown"
+    },
+    "Microsoft.VisualStudio.RpcContracts/17.14.20": {
+      "sha512": "sAU2KIlghJ3jKnr80V3hGB8zE/n0+K6H6Zm3nN+8tcoLZMKtdt79UtiSTEy7p9XNrN0MHI1g42lurXpiX3FkPQ==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.SDK/17.14.40265": {
+      "sha512": "JVZ2WYcubVkhuHuIPqzBk4cqQ1hTzvOxVACHndyDefnG83O4EcjgzFab1NqXqJTCJ/zRK1v2KVi3trZNiTXQoA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.SDK.Analyzers/17.7.79": {
+      "sha512": "oJ3C9D1KQCksM0D0MTYrjYkz1vGK7WMBJkdplqse8rpIoxOV4cFj2rntPq+TNEkwY95BkjNm53gIdYV9jm1U0w==",
+      "license": "MIT"
+    },
+    "Microsoft.VisualStudio.Setup.Configuration.Interop/3.14.2075": {
+      "sha512": "SH4pYl7XBUjL6sRAk+l2jsK7B9VbiKPEKkzJdmNxgexeHpAP7T+VlZk0w3NHgPG1UGQ3fxnhc427cM2o9GUYYA==",
+      "license": "unknown"
+    },
+    "Microsoft.VisualStudio.Shell.15.0/17.14.40264": {
+      "sha512": "ZrpFyFa2blXu0YU4VXnpaoZxfeICX0VUh7nlxpOL6ci0gpEfGSIwIIx7ZkeOt/JkkdPuxaw3ZsA29SGQoGkuCg==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Shell.Design/17.14.40264": {
+      "sha512": "xX+JaL6bSWJC/GZ1HYg4N2nkbYgPaeUc8JtCMb6p+kzoZXrHITXc17ojCMuVH97Dd/d5zSgF6FRXReYBxVDHWQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Shell.Framework/17.14.40264": {
+      "sha512": "fqE+/T00ijxkuqquDFSj93WivnaVwLLFMS3j5PEz8h8Vcau8Wd41HwNOIlBV7oH5aoYCMCKZpBStBJugaQ/OgA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Shell.Interop/17.14.40260": {
+      "sha512": "N4Vvp50tsvaU+msu3bhRDGBQgnh4yFn6ysfAZmQowX2rpfOl7df9X+HtyauSHlR6e16eDy+owigmKLZHA55RLw==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Shell.Interop.10.0/17.14.40260": {
+      "sha512": "Hzio801OJVQfnWvN5Fe4Wic64ShQZwajyC8Dp4tbjNBhMWKwJwW9Ip4AvKIS+LwogFByHOlrmCiIVCcBw4mi0w==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Shell.Interop.11.0/17.14.40260": {
+      "sha512": "G2mSbUO2V+swuQp1ybI4rrX82p/1CeXeWZbskXEyksjkGCnS9LUDUkkFVsW3L20lptrUQ/sgyuE1ZgOS7LGMzQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Shell.Interop.12.0/17.14.40260": {
+      "sha512": "kgYpTKoyVl0dB7hgYv+k+P90f0wOuVk/XuGNo14W0WKpAiFtnoPAEFsUBHHq06RSgDx8Jr7VRBp6ajJonZFWGw==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Shell.Interop.8.0/17.14.40260": {
+      "sha512": "fO+fiIE7KEGQpCyxOVMAmNx4jY6Tm9qwiJj+e5clh6/91zhCKIAB4KVr77k9B5TL9L2huYkHu1CznKtZvtdnFw==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Shell.Interop.9.0/17.14.40260": {
+      "sha512": "upkSYrN5WU21f6vsamRvlF1yu7XPdOCirYDP2fhhRlxXMdgyv8CgCrGo37qPyUaJRgL2CwxlDwUKwLai+smuEw==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.TaskRunnerExplorer.14.0/14.0.0": {
+      "sha512": "iZpAv8bEWjkyxFF1GIcSOfldqP/umopJKnJGKHa0vg8KR7ZY3u3dWtJmwO4w3abIx+176SIkQe78y5A+/Md7FA==",
+      "license": "unknown"
+    },
+    "Microsoft.VisualStudio.Telemetry/17.14.18": {
+      "sha512": "Sin23sZUAe2nvrpQd+AZpnZSo3M8ZFWbjCJgV2Va9q4Jf1PMz5yWkblASuuwX/JsFCd6YoVaspxol6ZJI2XLYg==",
+      "license": "unknown"
+    },
+    "Microsoft.VisualStudio.Text.Data/17.14.249": {
+      "sha512": "sRVA2LCjG3+nkIFqr/rA6ruNVIKf2VJCiujHiGn5KRyrLyQ2gdFkgXfvrkLmwcDkqSOrzGIgs2U75xScJH+g+A==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.Text.Logic/17.14.249": {
+      "sha512": "YB6uxueOy3zjrJPKJusUafkCYe6OQ+pNwCyFVfz/b3dyZcOFyDPm6tlHjkt7T9CeaVgoDP55FhXtWT+bL7R6Eg==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.Text.UI/17.14.249": {
+      "sha512": "pZu8eejKAIChxJJm7A0LtuGgXxm+WjE5/5G9VWjBihsVSTS5t3ayi8ZQVQaO44lIaFQE8nWwBzZQbgvOPaRWOw==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.Text.UI.Wpf/17.14.249": {
+      "sha512": "3ypbcW18hYmln1qH0UehrYLgwaIpAX/ib820VgPZz049Fj9v9LJmcnbzdV+P6XluSeyFJuemcCzKbJ+bg1cbmg==",
+      "license": "LICENSE"
+    },
+    "Microsoft.VisualStudio.TextManager.Interop/17.14.40260": {
+      "sha512": "QFjMtDNZGl+9VFTJZknc960ot3A5GdsHVZj6dyYdwPDplzhwH2TFHcQXt/GKWQUpsb0vEgUIxJE8g2DYxPlPtQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.TextManager.Interop.10.0/17.14.40260": {
+      "sha512": "tD+0KNzXJzGp4C5a4oYnieinx3HfEBAX3t1fedmClQZLHwFSh3HM8z1ubE4qRgtSHW/KOaX+5dnaJcvYItjqPA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.TextManager.Interop.11.0/17.14.40260": {
+      "sha512": "IR7Vw5bgZxab2OJ/eRrkbDVli2hA6C4VTVfC4UC3UZfm9Xe0ldxUUUSJhLLhexXH1kMmbXzvo+S4GaYGUH8cXQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.TextManager.Interop.12.0/17.14.40260": {
+      "sha512": "TPOVDoTyHe12GScRsGDV2PScYzA/LErzl/JjOncUX7uAAu1Q58ye02ySo/aryCE+8BHtk60u1Tn0CN49uUalbA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.TextManager.Interop.8.0/17.14.40260": {
+      "sha512": "RHa0ctEthoh+EnDrrVYGvhWtVheNI0G6teXRU/NKBT3OTdqGg/kTwLTV2G3XfT0+YJ9JPxLB0MhuTJynACoWQA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.TextManager.Interop.9.0/17.14.40260": {
+      "sha512": "3oeRMsNg1cMbJ0xKFUS7DY/BmNeT5HVUWFRBkJ0HrHYa+zpacXekwU8PEUghYD59cjins6YCKO5e55froHjxkg==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.TextTemplating.VSHost/17.14.40265": {
+      "sha512": "lf5b2EmxLnlHxrlPiVAhPzimLKG7bLEaDM6pmZiIQdlmfJUTdN15huy3BC7gwrjScn3aXdtH8ahbcgvXIFNRng==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Threading/17.14.15": {
+      "sha512": "1DrCusT3xNLSlaJg77BsUSAzrhjdZBAvvsS0PMzyPM+fGais6SnISOhqdZQop8VVMIBLsYm2gyF9W7THjgavwA==",
+      "license": "MIT"
+    },
+    "Microsoft.VisualStudio.Threading.Analyzers/17.14.15": {
+      "sha512": "mXQPJsbuUD2ydq4/ffd8h8tSOFCXec+2xJOVNCvXjuMOq/+5EKHq3D2m2MC2+nUaXeFMSt66VS/J4HdKBixgcw==",
+      "license": "MIT"
+    },
+    "Microsoft.VisualStudio.Threading.Only/17.14.15": {
+      "sha512": "NqONyw1RXyj9P3k5e1uU2k9kc1ptwuU5NJQzG+MPq7vQVHUzBY8HLuJf/N2Rw5H/myD96CVxziDxmjawPuzntw==",
+      "license": "MIT"
+    },
+    "Microsoft.VisualStudio.Utilities/17.14.40264": {
+      "sha512": "MBodyP7sCpl/7xWRcqFXnLU4DvvJ38l4KYhAub33FSOudPsCLq+jY/M9xk26sQ1cela7NyfDzzNKtdeQjCAe1Q==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Utilities.Internal/16.3.90": {
+      "sha512": "joWRXcBhOAzEaBfgV4OHa++VESjShwUGB0kqy7vdEiJg08wXpxYt9afQDEwiwy8XGKPKabByYXA+CGMLxYo/TQ==",
+      "license": "unknown"
+    },
+    "Microsoft.VisualStudio.Validation/17.8.8": {
+      "sha512": "rWXThIpyQd4YIXghNkiv2+VLvzS+MCMKVRDR0GAMlflsdo+YcAN2g2r5U1Ah98OFjQMRexTFtXQQ2LkajxZi3g==",
+      "license": "MIT"
+    },
+    "Microsoft.VisualStudio.VCProjectEngine/17.14.40264": {
+      "sha512": "FZYvjomVHTkCO0rZaQ/kyfAd5iDGW76EfXoKKPI5ZRLBpWaLbcfNco0LdQMvQgwOqINm8j2/hnsLHNq8FQBVUw==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.VSHelp/17.14.40260": {
+      "sha512": "QkToEBoMr8qV7BFvj3cmgxy1tLIJuwpKV1H2f6dl3ngl3BXUnBX4rPf7PWP8Oem+5T8l7nh/Ot/ewecwgGXCzQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.VSHelp80/17.14.40260": {
+      "sha512": "4bScGNgzg+E3QdVP+NADLO7FxUP6LGHJYQ+kBblpUTZl+nnkQDj+aKDjCzoOVYD/1SEPkp1J8iWfdNrrWO6TZA==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.WCFReference.Interop/17.14.40260": {
+      "sha512": "DbF7vcI6JVH9iGR32jr1hqpxuOmjoUPUTTd1hKAZ9YIUECJQde4VCqmeODAukloOkdw5VBBwF8O18htP5GV5cQ==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.VisualStudio.Web.BrowserLink.12.0/12.0.0": {
+      "sha512": "HeuaZh8+wNVdwx7VF8guFGH2Z2zH+FYxWBsRNp+FjjlmrhCfM7GUQV5azaTv/bN5TPaK8ALJoP9UX5o1FB5k1A==",
+      "license": "unknown"
+    },
+    "Microsoft.VSSDK.BuildTools/17.14.2094": {
+      "sha512": "JMcvWe7JaM8Nyvc+Wvdk2pPoy7+glu5JEQ6LiL0gAUbGhuqsBY/11O7fjvFP/SWjR1pEjEpmERWDJQFPuJlsHA==",
+      "license": "license.txt"
+    },
+    "Microsoft.VsSDK.CompatibilityAnalyzer/17.14.2094": {
+      "sha512": "byDRTeHmW06aweAqvuU5ZzS/ac7ijsoFAPVD/vrQMhFIh5lU6YZfMk0MSYQKjJmwjcJQPZ5YyOv4MU/GslR6+Q==",
+      "license": "license.txt"
+    },
+    "Microsoft.Win32.Registry/5.0.0": {
+      "sha512": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg==",
+      "license": "MIT"
+    },
+    "Nerdbank.Streams/2.12.87": {
+      "sha512": "oDKOeKZ865I5X8qmU3IXMyrAnssYEiYWTobPGdrqubN3RtTzEHIv+D6fwhdcfrdhPJzHjCkK/ORztR/IsnmA6g==",
+      "license": "MIT"
+    },
+    "stdole/17.14.40260": {
+      "sha512": "eTOHD0X52NXjwwFt8qWFVQSr5ioFEsgP9XOgM5QAmGtDHYs4aR3yYNk5mQHlRvH43txh1wEqRwuVPbi2x+jjqg==",
+      "license": "LICENSE.txt"
+    },
+    "StreamJsonRpc/2.22.11": {
+      "sha512": "TQcqBFswLNpdSJANjhxZmIIe0Yl0kGqzjZ+uHLdhrkxntofvNu6C53XPEEYQ3Wkj8AorKumkuv/VMvTH4BHOZw==",
+      "license": "MIT"
+    },
+    "System.Buffers/4.6.1": {
+      "sha512": "N8GXpmiLMtljq7gwvyS+1QvKT/W2J8sNAvx+HVg4NGmsG/H+2k/y9QI23auLJRterrzCiDH+IWAw4V/GPwsMlw==",
+      "license": "MIT"
+    },
+    "System.Collections.Immutable/10.0.10": {
+      "sha512": "Ih5zrydoDc1H5I0eNP6f4Lzw3cjsPMN4Nikd86kbyi66y0flkM9GfjVo62aUbcxeTbypzBCFAFQ+/6RF2jRORg==",
+      "license": "MIT"
+    },
+    "System.ComponentModel.Composition/9.0.0": {
+      "sha512": "HwA28KOsRUSN2Hiei4RvXKDeMlmQe/E6WemYDWY8Iv4AYFS04obS6rDVCE4UNDbc3bsa1Cg9tJ5Dko3T0eDjyA==",
+      "license": "MIT"
+    },
+    "System.Composition/9.0.0": {
+      "sha512": "3Djj70fFTraOarSKmRnmRy/zm4YurICm+kiCtI0dYRqGJnLX6nJ+G3WYuFJ173cAPax/gh96REcbNiVqcrypFQ==",
+      "license": "MIT"
+    },
+    "System.Composition.AttributedModel/9.0.0": {
+      "sha512": "iri00l/zIX9g4lHMY+Nz0qV1n40+jFYAmgsaiNn16xvt2RDwlqByNG4wgblagnDYxm3YSQQ0jLlC/7Xlk9CzyA==",
+      "license": "MIT"
+    },
+    "System.Composition.Convention/9.0.0": {
+      "sha512": "+vuqVP6xpi582XIjJi6OCsIxuoTZfR0M7WWufk3uGDeCl3wGW6KnpylUJ3iiXdPByPE0vR5TjJgR6hDLez4FQg==",
+      "license": "MIT"
+    },
+    "System.Composition.Hosting/9.0.0": {
+      "sha512": "OFqSeFeJYr7kHxDfaViGM1ymk7d4JxK//VSoNF9Ux0gpqkLsauDZpu89kTHHNdCWfSljbFcvAafGyBoY094btQ==",
+      "license": "MIT"
+    },
+    "System.Composition.Runtime/9.0.0": {
+      "sha512": "w1HOlQY1zsOWYussjFGZCEYF2UZXgvoYnS94NIu2CBnAGMbXFAX8PY8c92KwUItPmowal68jnVLBCzdrWLeEKA==",
+      "license": "MIT"
+    },
+    "System.Composition.TypedParts/9.0.0": {
+      "sha512": "aRZlojCCGEHDKqh43jaDgaVpYETsgd7Nx4g1zwLKMtv4iTo0627715ajEFNpEEBTgLmvZuv8K0EVxc3sM4NWJA==",
+      "license": "MIT"
+    },
+    "System.Diagnostics.DiagnosticSource/9.0.0": {
+      "sha512": "ddppcFpnbohLWdYKr/ZeLZHmmI+DXFgZ3Snq+/E7SwcdW4UnvxmaugkwGywvGVWkHPGCSZjCP+MLzu23AL5SDw==",
+      "license": "MIT"
+    },
+    "System.IO.Pipelines/9.0.0": {
+      "sha512": "eA3cinogwaNB4jdjQHOP3Z3EuyiDII7MT35jgtnsA4vkn0LUrrSHsU0nzHTzFzmaFYeKV7MYyMxOocFzsBHpTw==",
+      "license": "MIT"
+    },
+    "System.Memory/4.6.3": {
+      "sha512": "qdcDOgnFZY40+Q9876JUHnlHu7bosOHX8XISRoH94fwk6hgaeQGSgfZd8srWRZNt5bV9ZW2TljcegDNxsf+96A==",
+      "license": "MIT"
+    },
+    "System.Numerics.Vectors/4.6.1": {
+      "sha512": "sQxefTnhagrhoq2ReR0D/6K0zJcr9Hrd6kikeXsA1I8kOCboTavcUC4r7TSfpKFeE163uMuxZcyfO1mGO3EN8Q==",
+      "license": "MIT"
+    },
+    "System.Private.Uri/4.3.2": {
+      "sha512": "o1+7RJnu3Ik3PazR7Z7tJhjPdE000Eq2KGLLWhqJJKXj04wrS8lwb1OFtDF9jzXXADhUuZNJZlPc98uwwqmpFA==",
+      "license": "unknown"
+    },
+    "System.Reflection.Metadata/10.0.10": {
+      "sha512": "NZIS6/IUBh70nJfVvE577oDc81y5GfYRgjWssC8AGpSlVzSu5YfbHXEtHXyLeEY7gqqbAaASwJEP0Oy3Q54Jfw==",
+      "license": "MIT"
+    },
+    "System.Runtime.CompilerServices.Unsafe/6.1.2": {
+      "sha512": "2hBr6zdbIBTDE3EhK7NSVNdX58uTK6iHW/P/Axmm9sl1xoGSLqDvMtpecn226TNwHByFokYwJmt/aQQNlO5CRw==",
+      "license": "MIT"
+    },
+    "System.Security.AccessControl/6.0.0": {
+      "sha512": "AUADIc0LIEQe7MzC+I0cl0rAT8RrTAKFHl53yHjEUzNVIaUlhFY11vc2ebiVJzVBuOzun6F7FBA+8KAbGTTedQ==",
+      "license": "MIT"
+    },
+    "System.Security.Principal.Windows/5.0.0": {
+      "sha512": "t0MGLukB5WAVU9bO3MGzvlGnyJPgUlcwerXn1kzBRjwLKixT96XV0Uza41W49gVd8zEMFu9vQEFlv0IOrytICA==",
+      "license": "MIT"
+    },
+    "System.Text.Encoding.CodePages/8.0.0": {
+      "sha512": "OZIsVplFGaVY90G2SbpgU7EnCoOO5pw1t4ic21dBF3/1omrJFpAGoNAVpPyMVOC90/hvgkGG3VFqR13YgZMQfg==",
+      "license": "MIT"
+    },
+    "System.Text.Encodings.Web/9.0.0": {
+      "sha512": "e2hMgAErLbKyUUwt18qSBf9T5Y+SFAL3ZedM8fLupkVj8Rj2PZ9oxQ37XX2LF8fTO1wNIxvKpihD7Of7D/NxZw==",
+      "license": "MIT"
+    },
+    "System.Text.Json/9.0.0": {
+      "sha512": "js7+qAu/9mQvnhA4EfGMZNEzXtJCDxgkgj8ohuxq/Qxv+R56G+ljefhiJHOxTNiw54q8vmABCWUwkMulNdlZ4A==",
+      "license": "MIT"
+    },
+    "System.Threading.AccessControl/9.0.0": {
+      "sha512": "s4T+FkDeNa/r1wS8R2ejuq7KgZb4VLwnJUtcVqORvdqBc7cEYltcK2o08qECMQNHbnMyZMpOmHE9BhMe2qljdA==",
+      "license": "MIT"
+    },
+    "System.Threading.Tasks.Dataflow/9.0.0": {
+      "sha512": "S+y+QuBJNcqOvoFK+rFcZZuQDlD2E4lImKW9/g3E0l7YT2uo4oin9amAn398eGt/xFBYNNSt5O77Dbc38XGfBw==",
+      "license": "MIT"
+    },
+    "System.Threading.Tasks.Extensions/4.6.3": {
+      "sha512": "7sCiwilJLYbTZELaKnc7RecBBXWXA+xMLQWZKWawBxYjp6DBlSE3v9/UcvKBvr1vv2tTOhipiogM8rRmxlhrVA==",
+      "license": "MIT"
+    },
+    "System.ValueTuple/4.5.0": {
+      "sha512": "okurQJO6NRE/apDIP23ajJ0hpiNmJ+f0BwOlB/cSqTLQlw5upkf+5+96+iG2Jw40G1fCVCyPz/FhIABUjMR+RQ==",
+      "license": "unknown"
+    },
+    "VSLangProj/17.14.40260": {
+      "sha512": "zluJAtCqmpfBVV4PRxJKClj/BWniX3eUXezuGT1weqN4M2H8X/YAYYL6S7cmAQecu3mlXeDNy0/veFA4CpWdWQ==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj100/17.14.40260": {
+      "sha512": "MRt2kloDuo4oKiPV9FX6luqo/iABaHCz/OqRd2dkkAhZHUHIcYsDFmltnl8p7EAlCGvdm5EtW4LsESj/JSuo1g==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj110/17.14.40260": {
+      "sha512": "ES/ujnyeSXvMpKNEuO+DMuQX9h7eYTYYjuv2OK3plVLrRBK1XdNcWoKPk3fci3ciWqVnoOnYdnqXZDmrZw+blQ==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj140/17.14.40260": {
+      "sha512": "7gBlX73rlrR9th0BtwhDRRnHoeDQyCmMhviVp02U0gruiaNsVgOt22wKxRbL5HZ32QUJdGnMEGgWkREdlU4yPA==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj150/17.14.40260": {
+      "sha512": "oJ4gwHbQ0fzgHUgxSxR8NFnhUGeLXSNi92t5GuL2R/WVvgXYC6MhJC9KTLQ/kMJmxrzAddoJKO6LhB5wmIYj0w==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj157/17.14.40260": {
+      "sha512": "IorX1gFZJvIKW2pb74WHnTFan8phPdePhTcfyh5fsTpurPBPfkzd62iAP1B54cGa5ERBlnO7mzgkuRAP4AMWHQ==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj158/17.14.40260": {
+      "sha512": "G3YbWEMWDbEs1Id85Cfm6n4dz0284aEv9mzlpT58HoTl/pZcrnRVJ+gj1lkTyvsAOOP/MB/YKNDP1OdL2vz1cQ==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj165/17.14.40260": {
+      "sha512": "MeuN1NADWEgtRvSxM/SYkwrNwUXfYXKG4svsSW3KrGwRKfTd033vAcFXqM/3D/we/kU8hcJsJpQEu6kGC3vceA==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj2/17.14.40260": {
+      "sha512": "A/ClUAVhrKWKmJhbCKPsill/QwvvHEEu84ZaeDDN7B14sWalWKRNIwePA6unnxPFSKDf1etvcUjkaMQcTlXhOg==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj80/17.14.40260": {
+      "sha512": "Rv5jgV+BXQ3+57zK8j+EohDqraf9tdZJ1uCQ0RJGPPYnNs9KX/tYicMc37pkYbRUpxWCQdhgLjlfP0DAJuDchA==",
+      "license": "LICENSE.txt"
+    },
+    "VSLangProj90/17.14.40260": {
+      "sha512": "fWH0XxncakdgXrCw5R9sjDIsz87HMDf5GmgWxPHwhlLtljf8AUfjP4YP2iJAVNfYlFooKGtTGTjd3YBn7NLwdw==",
+      "license": "LICENSE.txt"
+    },
+    "Microsoft.TestPlatform.ObjectModel/17.13.0": {
+      "sha512": "bt0E0Dx+iqW97o4A59RCmUmz/5NarJ7LRL+jXbSHod72ibL5XdNm1Ke+UO5tFhBG4VwHLcSjqq9BUSblGNWamw==",
+      "license": "MIT"
+    },
+    "Newtonsoft.Json/13.0.3": {
+      "sha512": "HrC5BXdl00IP9zeV+0Z848QWPAoCr9P3bDEZguI+gkLcBKAOxix/tLEAAHC+UvDNPv4a2d18lOReHMOagPa+zQ==",
+      "license": "MIT"
+    },
+    "System.Buffers/4.6.0": {
+      "sha512": "lN6tZi7Q46zFzAbRYXTIvfXcyvQQgxnY7Xm6C6xQ9784dEL1amjM6S6Iw4ZpsvesAKnRVsM4scrDQaDqSClkjA==",
+      "license": "MIT"
+    },
+    "System.Collections.Immutable/9.0.0": {
+      "sha512": "QhkXUl2gNrQtvPmtBTQHb0YsUrDiDQ2QS09YbtTTiSjGcf7NBqtYbrG/BE06zcBPCKEwQGzIv13IVdXNOSub2w==",
+      "license": "MIT"
+    },
+    "System.Memory/4.6.0": {
+      "sha512": "OEkbBQoklHngJ8UD8ez2AERSk2g+/qpAaSWWCBFbpH727HxDq5ydVkuncBaKcKfwRqXGWx64dS6G1SUScMsitg==",
+      "license": "MIT"
+    },
+    "System.Numerics.Vectors/4.6.0": {
+      "sha512": "t+SoieZsRuEyiw/J+qXUbolyO219tKQQI0+2/YI+Qv7YdGValA6WiuokrNKqjrTNsy5ABWU11bdKOzUdheteXg==",
+      "license": "MIT"
+    },
+    "System.Reflection.Metadata/9.0.0": {
+      "sha512": "ANiqLu3DxW9kol/hMmTWbt3414t9ftdIuiIU7j80okq2YzAueo120M442xk1kDJWtmZTqWQn7wHDvMRipVOEOQ==",
+      "license": "MIT"
+    },
+    "System.Runtime.CompilerServices.Unsafe/6.1.0": {
+      "sha512": "5o/HZxx6RVqYlhKSq8/zronDkALJZUT2Vz0hx43f0gwe8mwlM0y2nYlqdBwLMzr262Bwvpikeb/yEwkAa5PADg==",
+      "license": "MIT"
+    },
+    "System.Threading.Tasks.Extensions/4.6.0": {
+      "sha512": "I5G6Y8jb0xRtGUC9Lahy7FUvlYlnGMMkbuKAQBy8Jb7Y6Yn8OlBEiUOY0PqZ0hy6Ua8poVA1ui1tAIiXNxGdsg==",
+      "license": "MIT"
+    }
+  },
+  "npmDirect": {
+    "name": "api-emmet",
+    "version": "0.1.0",
+    "dependencies": {
+      "vscode-jsonrpc": "^8.2.1"
+    },
+    "devDependencies": {
+      "@eslint/js": "^10.0.1",
+      "@types/node": "^22.15.3",
+      "@types/vscode": "1.96.0",
+      "@vscode/vsce": "4.1.1",
+      "eslint": "^10.0.0",
+      "typescript": "^5.9.3",
+      "typescript-eslint": "^8.74.0",
+      "yauzl": "3.4.0"
+    },
+    "engines": {
+      "node": ">=22.13.0",
+      "vscode": "^1.96.0"
+    }
+  },
+  "npmColumns": [
+    "version",
+    "license",
+    "scope",
+    "integrity"
+  ],
+  "npm": {
+    "node_modules/@azure/abort-controller": [
+      "2.2.0",
+      "MIT",
+      "development",
+      "sha512-fNAjWnA/nZ2jz31kxR/AqRaUT8ewHBw/WuBIosK0moMy1C9e5ValbDfFdIxJzVOOYaYkV/b2F1S4H/aHiqfVQg=="
+    ],
+    "node_modules/@azure/core-auth": [
+      "1.11.0",
+      "MIT",
+      "development",
+      "sha512-IUZydyTUkDnYdstOW9pFOOUQlBjAepK5teihDE3x6yxsPJs/hsAaaYpeGxdxrgtOiJbBKSjKW7MDk7AEhb4LRg=="
+    ],
+    "node_modules/@azure/core-client": [
+      "1.11.2",
+      "MIT",
+      "development",
+      "sha512-ajuIU1aMoTs/ERYrKnIqQrV5Vz3RL8mwDC5RdedIXUvR7pi6cWzeYmt0LfNz6+W91CuCO4WJG0zA6+PhU1X+hw=="
+    ],
+    "node_modules/@azure/core-process": [
+      "1.0.0",
+      "MIT",
+      "development",
+      "sha512-/shnJ+ooO8WPxDhPEeI/2oRQuubn16gZ6CvlbpWbEswZfzwI9tI/sMAHmF3x1LuQ9yZYXfLW3TjzGMLEC5blKg=="
+    ],
+    "node_modules/@azure/core-rest-pipeline": [
+      "1.25.1",
+      "MIT",
+      "development",
+      "sha512-fTIA3CAm/cdODqiXkO6jYOIkU2Ylld7vq65KGc70gTwl12sLQsC8v7I5t6tp2N2CfUONzZBXyeFw7KEu6Ks2zg=="
+    ],
+    "node_modules/@azure/core-tracing": [
+      "1.4.0",
+      "MIT",
+      "development",
+      "sha512-eGwxD0AtncrxeBM4tG8R55Pc3rdX1hNW2WibJAgYpCVA6E93mvvVH+LcssoVjOBrSKWS55yEIHsk0X8ctHmfOQ=="
+    ],
+    "node_modules/@azure/core-util": [
+      "1.14.0",
+      "MIT",
+      "development",
+      "sha512-9n2pWK61veAuN0V20t9lOuoV4CFMdyAZ1ygZzvBGk/pBBJRib/PjL9PLXa/aI2CcPpyHfqVsxxqLCYl6uZlfDw=="
+    ],
+    "node_modules/@azure/identity": [
+      "4.14.1",
+      "MIT",
+      "development",
+      "sha512-HHuuFrmN1uuF9D5A6aAo5eHzNFNX4Q+P4SksZqDKse5YaJFFy/zDLG3wXHEV2FVGgetZ3QM8jGURNBtnQYf1NQ=="
+    ],
+    "node_modules/@azure/logger": [
+      "1.4.0",
+      "MIT",
+      "development",
+      "sha512-rbAE25KUfjU/s3XHUdJgceoCP5dEOpMx85J04kF+QMdta73XkuG9JGHHinch+XIoKpBdqljin+KqURpJriSzLA=="
+    ],
+    "node_modules/@azure/msal-browser": [
+      "5.31.1",
+      "MIT",
+      "development",
+      "sha512-DUthLEckBls+DlmJ0gHGJCNx/DH6uPup81v6l9jH1DIz8KPiMuPXfA4Ri4hGel7bwqkvHQW1Ln0vJqfZOQdmbQ=="
+    ],
+    "node_modules/@azure/msal-common": [
+      "16.18.0",
+      "MIT",
+      "development",
+      "sha512-s8KSGftv9kpQDD4RpOPTdsyK3SjSIKdCNDfAjeWOQAKi/EkNZ0Bk9ePZS+rUdYXXSSuQH5n992+zOZFP60W+uw=="
+    ],
+    "node_modules/@azure/msal-node": [
+      "7.2.4",
+      "MIT",
+      "development",
+      "sha512-zJxXVdSuWgog5ZVKGfS/OqZqKGkNu/N55xHlyGYvwJzjgWJWqCg0zy9meOCa7CFG1npTGdX4bvtNS/zZ7tQdzg=="
+    ],
+    "node_modules/@cacheable/memory": [
+      "2.2.0",
+      "MIT",
+      "development",
+      "sha512-CTLKqLItRCEixEAewD3/j9DB3/o96gpTPD4eJ1v+DGOlxZRZncRQkGYqqnAGCscYd6RNeXfGeiuCphsPtqyIfQ=="
+    ],
+    "node_modules/@cacheable/utils": [
+      "2.5.0",
+      "MIT",
+      "development",
+      "sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA=="
+    ],
+    "node_modules/@eslint-community/eslint-utils": [
+      "4.10.1",
+      "MIT",
+      "development",
+      "sha512-cuadcxVFE8sDK6iWJbs8Sn0av2Nrh2QSGQhVlBW9AaAHqHwjWsZHT8LJ4hFGPh7ASBV2deFdM7H/DPjulmh8rg=="
+    ],
+    "node_modules/@eslint-community/eslint-utils/node_modules/eslint-visitor-keys": [
+      "3.4.3",
+      "Apache-2.0",
+      "development",
+      "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag=="
+    ],
+    "node_modules/@eslint-community/regexpp": [
+      "4.12.4",
+      "MIT",
+      "development",
+      "sha512-1qH3WeISXHFS8P3QI0lntHlMrlfTh1OarxlRbPNDEkSCqoyXC3apBE7MDyRKOL8HpuW48aQtff30wvEFww/4ww=="
+    ],
+    "node_modules/@eslint/config-array": [
+      "0.23.7",
+      "Apache-2.0",
+      "development",
+      "sha512-Ix1tmZjA7/OmE7ROAfORe83hVnqlDzLpZVHFjHQt5mvLm1U03qMexpaxKqFIL362QV32SoPaZqmKQr3tdqFY2w=="
+    ],
+    "node_modules/@eslint/config-helpers": [
+      "0.7.0",
+      "Apache-2.0",
+      "development",
+      "sha512-DObd/KKUsU+FaFv4PLxSRenpXfQWmPXXP3pPZ6/K1PCrMu2vQpMDMuQe/BqYeoLcz8ro0bVDF1RxOJgfVEdhUw=="
+    ],
+    "node_modules/@eslint/core": [
+      "1.2.1",
+      "Apache-2.0",
+      "development",
+      "sha512-MwcE1P+AZ4C6DWlpin/OmOA54mmIZ/+xZuJiQd4SyB29oAJjN30UW9wkKNptW2ctp4cEsvhlLY/CsQ1uoHDloQ=="
+    ],
+    "node_modules/@eslint/js": [
+      "10.0.1",
+      "MIT",
+      "development",
+      "sha512-zeR9k5pd4gxjZ0abRoIaxdc7I3nDktoXZk2qOv9gCNWx3mVwEn32VRhyLaRsDiJjTs0xq/T8mfPtyuXu7GWBcA=="
+    ],
+    "node_modules/@eslint/object-schema": [
+      "3.0.5",
+      "Apache-2.0",
+      "development",
+      "sha512-vqTaUEgxzm+YDSdElad6PiRoX4t8VGDjCtt05zn4nU810UIx/uNEV7/lZJ6KwFThKZOzOxzXy48da+No7HZaMw=="
+    ],
+    "node_modules/@eslint/plugin-kit": [
+      "0.7.3",
+      "Apache-2.0",
+      "development",
+      "sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q=="
+    ],
+    "node_modules/@humanfs/core": [
+      "0.19.2",
+      "Apache-2.0",
+      "development",
+      "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="
+    ],
+    "node_modules/@humanfs/node": [
+      "0.16.8",
+      "Apache-2.0",
+      "development",
+      "sha512-gE1eQNZ3R++kTzFUpdGlpmy8kDZD/MLyHqDwqjkVQI0JMdI1D51sy1H958PNXYkM2rAac7e5/CnIKZrHtPh3BQ=="
+    ],
+    "node_modules/@humanfs/types": [
+      "0.15.0",
+      "Apache-2.0",
+      "development",
+      "sha512-ZZ1w0aoQkwuUuC7Yf+7sdeaNfqQiiLcSRbfI08oAxqLtpXQr9AIVX7Ay7HLDuiLYAaFPu8oBYNq/QIi9URHJ3Q=="
+    ],
+    "node_modules/@humanwhocodes/module-importer": [
+      "1.0.1",
+      "Apache-2.0",
+      "development",
+      "sha512-bxveV4V8v5Yb4ncFTT3rPSgZBOpCkjfK0y4oVVVJwIuDVBRMDXrPyXRL988i5ap9m9bnyEEjWfm5WkBmtffLfA=="
+    ],
+    "node_modules/@humanwhocodes/retry": [
+      "0.4.3",
+      "Apache-2.0",
+      "development",
+      "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ=="
+    ],
+    "node_modules/@isaacs/nonrecursive-glob-match": [
+      "1.1.15",
+      "BlueOak-1.0.0",
+      "development",
+      "sha512-k5L4bTNYePBv0vodIwXOLYyhJRHKI+V0imNgqVNZSAPf7m7Lsrt+4LwmiPAUAkFeNl/d5/V9c59S/IPSreedNg=="
+    ],
+    "node_modules/@keyv/bigmap": [
+      "1.3.1",
+      "MIT",
+      "development",
+      "sha512-WbzE9sdmQtKy8vrNPa9BRnwZh5UF4s1KTmSK0KUVLo3eff5BlQNNWDnFOouNpKfPKDnms9xynJjsMYjMaT/aFQ=="
+    ],
+    "node_modules/@keyv/serialize": [
+      "1.1.1",
+      "MIT",
+      "development",
+      "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="
+    ],
+    "node_modules/@napi-rs/keyring": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-WrOw/bcXm0f9qHkumlT1QlArXSTWqaY9sunsDpOk+yCCorCKMxvWT/a3xko4EYHVdeZoh00yI2TydXn6eyICDA=="
+    ],
+    "node_modules/@napi-rs/keyring-darwin-arm64": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-pl76hJvdYUBn6I24bXiOBMA9nbDapo3I5B+f3OorjDU4dUMSypXeKbOVehJe8fhgTiH24flMyTS3aAIy43xegQ=="
+    ],
+    "node_modules/@napi-rs/keyring-darwin-x64": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-YcJtEV5LA3cvA4z3BurgxH5IhTsW1JfIvcAAcqcecwk06Si9F9NqkxbZVIfDwQ8oRHgaBmT3zZJnLAotCrVahw=="
+    ],
+    "node_modules/@napi-rs/keyring-freebsd-x64": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-vlLf31TGhfRAaxLDBhg8b89ss0HHD/lyNmL5F3UjSaz5CUXElsJmKYq9fqA/B+cZKUEUcLHHGhF0I/CqcFdaVw=="
+    ],
+    "node_modules/@napi-rs/keyring-linux-arm-gnueabihf": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-KiWdMMu/Inz/bHHIAGrnF7r54FZDYXuHO6UFF/rhIrshUsxbMG1Rl9lEymNtqqsVo927G0VYcb02FzWQ3iBQRQ=="
+    ],
+    "node_modules/@napi-rs/keyring-linux-arm64-gnu": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-eyKGpY40lm9Jvs1aD294XRH4y7+TlJM0YVAryZeXA6TX0mb4gMkxVXwSQv7MCwgah7raeUd0dKUb4BPAYIgcMg=="
+    ],
+    "node_modules/@napi-rs/keyring-linux-arm64-musl": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-iIK6JWHXAJqDrEyLY3TmswwloVyt2vj+04TZnew+uSJ9gnDO8EwRbp3/iw3LpWaXiDO7VomGO6y8I0Id8uBZSw=="
+    ],
+    "node_modules/@napi-rs/keyring-linux-riscv64-gnu": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-/PGqrwn6EwgtK6vccASSXJRfOSP4vN1F4ASsIQ+7MdrK6hNvAJ1FZPrIuD5gGGdxezo3F++To2Wq7DbuGIeuNQ=="
+    ],
+    "node_modules/@napi-rs/keyring-linux-x64-gnu": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-2PDK1WKWTu9lBGq9VvNEkSlQD3O7YwVpmnyN2M3cy4v7NJ/8gDMd9GXv3G+FVXN13uhp4gnnPBS+ScefmEeD2A=="
+    ],
+    "node_modules/@napi-rs/keyring-linux-x64-musl": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-oJ2HkX8YUo46QBkn0pG+HuIKQNqr523q6vBobCn+P95s4C4K6/kLBqHY/1bg5J4ap31DzsznhnFKcfBNBsjCnw=="
+    ],
+    "node_modules/@napi-rs/keyring-win32-arm64-msvc": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-tOd3c/uAaeoE4ycVlmAdSvygz0Zt3zdca6Y7gokBeIbaRDWpjDIUOpU3MvML59XAaqyuKGsVVu0F/DZb1lHPmw=="
+    ],
+    "node_modules/@napi-rs/keyring-win32-ia32-msvc": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-sPSqeAFZMGqP1R++M2JTza7GQJJ/TpCo6JU6Vcd4jnebvOaEDs9b7eipakU1PJdSvhpC2yXMCNRk9gXfrhuwHQ=="
+    ],
+    "node_modules/@napi-rs/keyring-win32-x64-msvc": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-4DnCWXwDc0HRKwyRlG5y0VhKZW2tNRQfKKfyj6IX/KWfDNyq9hn4n+GL1auyDcOO/v8PwnhmYo2+rOOqCkvvOg=="
+    ],
+    "node_modules/@secretlint/core": [
+      "10.2.2",
+      "MIT",
+      "development",
+      "sha512-6rdwBwLP9+TO3rRjMVW1tX+lQeo5gBbxl1I5F8nh8bgGtKwdlCMhMKsBWzWg1ostxx/tIG7OjZI0/BxsP8bUgw=="
+    ],
+    "node_modules/@secretlint/profiler": [
+      "10.2.2",
+      "MIT",
+      "development",
+      "sha512-qm9rWfkh/o8OvzMIfY8a5bCmgIniSpltbVlUVl983zDG1bUuQNd1/5lUEeWx5o/WJ99bXxS7yNI4/KIXfHexig=="
+    ],
+    "node_modules/@secretlint/secretlint-rule-no-dotenv": [
+      "10.2.2",
+      "MIT",
+      "development",
+      "sha512-KJRbIShA9DVc5Va3yArtJ6QDzGjg3PRa1uYp9As4RsyKtKSSZjI64jVca57FZ8gbuk4em0/0Jq+uy6485wxIdg=="
+    ],
+    "node_modules/@secretlint/secretlint-rule-preset-recommend": [
+      "10.2.2",
+      "MIT",
+      "development",
+      "sha512-K3jPqjva8bQndDKJqctnGfwuAxU2n9XNCPtbXVI5JvC7FnQiNg/yWlQPbMUlBXtBoBGFYp08A94m6fvtc9v+zA=="
+    ],
+    "node_modules/@secretlint/source-creator": [
+      "10.2.2",
+      "MIT",
+      "development",
+      "sha512-h6I87xJfwfUTgQ7irWq7UTdq/Bm1RuQ/fYhA3dtTIAop5BwSFmZyrchph4WcoEvbN460BWKmk4RYSvPElIIvxw=="
+    ],
+    "node_modules/@secretlint/types": [
+      "10.2.2",
+      "MIT",
+      "development",
+      "sha512-Nqc90v4lWCXyakD6xNyNACBJNJ0tNCwj2WNk/7ivyacYHxiITVgmLUFXTBOeCdy79iz6HtN9Y31uw/jbLrdOAg=="
+    ],
+    "node_modules/@types/esrecurse": [
+      "4.3.1",
+      "MIT",
+      "development",
+      "sha512-xJBAbDifo5hpffDBuHl0Y8ywswbiAp/Wi7Y/GtAgSlZyIABppyurxVueOPE8LUQOxdlgi6Zqce7uoEpqNTeiUw=="
+    ],
+    "node_modules/@types/estree": [
+      "1.0.11",
+      "MIT",
+      "development",
+      "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg=="
+    ],
+    "node_modules/@types/json-schema": [
+      "7.0.15",
+      "MIT",
+      "development",
+      "sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA=="
+    ],
+    "node_modules/@types/node": [
+      "22.20.7",
+      "MIT",
+      "development",
+      "sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw=="
+    ],
+    "node_modules/@types/vscode": [
+      "1.96.0",
+      "MIT",
+      "development",
+      "sha512-qvZbSZo+K4ZYmmDuaodMbAa67Pl6VDQzLKFka6rq+3WUTY4Kro7Bwoi0CuZLO/wema0ygcmpwow7zZfPJTs5jg=="
+    ],
+    "node_modules/@typescript-eslint/eslint-plugin": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-z3KXk1+Vm+d82ZRplOoC89ho4Rf1da5ju6sx8//92GnN532U62DGPjECXkkVqtYzIv0zoJlpO39SX2Z9tk6LVw=="
+    ],
+    "node_modules/@typescript-eslint/eslint-plugin/node_modules/ignore": [
+      "7.0.17",
+      "MIT",
+      "development",
+      "sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q=="
+    ],
+    "node_modules/@typescript-eslint/parser": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-ecr8AYdig7avVkxaHdQvxHnIJ/mOyliO4Gv/uWF8q69vBew/z3sexqBwHUZX5Vql+Ns0w4sH6gBLkICGbOvJkA=="
+    ],
+    "node_modules/@typescript-eslint/project-service": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-z/mymuE+JlEeSFIv3Mo70EvgG1Zz74Hl0IDfExfXutARAP834bt+MppTD7mVAwmZO0GdxdOAi0jbTam749eH6g=="
+    ],
+    "node_modules/@typescript-eslint/scope-manager": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-kpOdpu4CpWN5U38ox3f727DwWRBtUAVhyUJtqTBYe5gf2wYoxac7PgKP14txrxN7ICVtcjlLdzjqfRgpSnDKvQ=="
+    ],
+    "node_modules/@typescript-eslint/tsconfig-utils": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-p07wAuaS6BjCYgOSXKJi4YhvTnAf7fiG37e9THcpnYaQEt2QiTTYZWKwUFNgeRiywiMudazhzgddAirZ0GgHtQ=="
+    ],
+    "node_modules/@typescript-eslint/type-utils": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-CV3Y3la8l3F9ANfxcfpgSSiQgJTe4IeLEoZV4O/gcW86Ugp8X6SKiQ0vm+QegXaRIbbDMokZZSF3A1CgiU/kPw=="
+    ],
+    "node_modules/@typescript-eslint/types": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-MpnMrJCVNpP1iVL8NiHkQZgQqIMBH5ewDGUPBh1pqQXwFtMFjsl1M03QcYPXmv6stCKEiF0PN7CGbU1ZbXFzEA=="
+    ],
+    "node_modules/@typescript-eslint/typescript-estree": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-wL348k6l92DNG+kPP5rVpKwNBoz7a3xRZy3TPKc1uymQttd7u7gcMv3eENmcuh4CjC4mO3FTM0DYstFXMyDLuw=="
+    ],
+    "node_modules/@typescript-eslint/utils": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-IpWXPxXXomzxyTcvjhZJexgdvtTR1TooLAPpuxzaGqQ8BHll1lf4Ysp/BTE/l0U5TJ+x1j7B4bEM8pLRrvY+XA=="
+    ],
+    "node_modules/@typescript-eslint/visitor-keys": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-XSZmOtMUbWCBIM+2BK134FyMFxmll1mW2mPLk/PSwYQYzGIPMgJAqL929U4qXVizLv7Xq5b7r41/o7Ombuwk0g=="
+    ],
+    "node_modules/@typespec/ts-http-runtime": [
+      "0.3.11",
+      "MIT",
+      "development",
+      "sha512-KZlacW7zFdcIOAcpNiV5U9fy0Tfgw7xdEc4rVyuUtQS+UR1Sn32PXuAz+AJ70Y0yzTWh62/pEEpFmWUJl6YySw=="
+    ],
+    "node_modules/@vscode/vsce": [
+      "4.1.1",
+      "MIT",
+      "development",
+      "sha512-JYw4KtAmePIik4F+sGZo8GAfX6IApSQTBhXb28ivfmbzUoojfJHL9mupjV0E/cckzSdrxdu4jUCj8tKDddV5kQ=="
+    ],
+    "node_modules/@vscode/vsce-sign": [
+      "2.1.1",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-Fm9SrvxonXpmzN0eKHKS/AHb/3Gc19c7SkGfSnhYOGPiLy2o8hJlIzx314IVSH//uEiKaAbE40P47wwFtyDByg=="
+    ],
+    "node_modules/@vscode/vsce-sign-alpine-arm64": [
+      "2.0.8",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-3HSEDf4R2zhI3/eckZPWBoeFUiLpnG9O0/NBW8xCM3j+Ri0uhmOPvCDuCYsUmIsFVUJETaMu+JMY2DF8v8hNPg=="
+    ],
+    "node_modules/@vscode/vsce-sign-alpine-x64": [
+      "2.0.8",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-rHbdV7+esCVn/t8KnbSN9CyMGImAmGnxFb1K9d2uSrt0WNPYfL12FGFekhz2yI8sFhIhyxD+vIKTSp9+kLx+5A=="
+    ],
+    "node_modules/@vscode/vsce-sign-darwin-arm64": [
+      "2.0.8",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-/JSzSLCbXSlc+X7PfmHWnXczFHRmKURCwN1MGmJXjUJlWHgTDpaqjaJNMnBNqruyrbb6LRE/DMXTfRY9iwr4jA=="
+    ],
+    "node_modules/@vscode/vsce-sign-darwin-x64": [
+      "2.0.8",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-iowH17iKIaAiC6TNGIksLmwtcKOHh/HT/pwKHwPZnuTLvdKWZ/8VOT+MphEt71EcWttohqUXx41SjdiCfUPBiA=="
+    ],
+    "node_modules/@vscode/vsce-sign-linux-arm": [
+      "2.0.8",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-SVzcxe2fx+1meLyO745eUiywrRDQIXwK/oZcwTrzYEkoVh4Val4/8CtDHIc5Z3EhHnwVBnqGqsbNwkR44k7rXA=="
+    ],
+    "node_modules/@vscode/vsce-sign-linux-arm64": [
+      "2.0.8",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-94aBLOVdO6eAOylUsyJ40/BdHtRrHuKAa/29KNOci2QtwUBAH9jTWJLpn1Yv+xjlUOaSjQC8UlAUtjqz/g6FPA=="
+    ],
+    "node_modules/@vscode/vsce-sign-linux-x64": [
+      "2.0.8",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-i55pKFRMF1nR94CMcFHbr3VQz7rQ8DFURvUd2Jymcbtv8qzhPX2otIHWzkcmAVr4dQApbYYCvRPjbP+i12ImQQ=="
+    ],
+    "node_modules/@vscode/vsce-sign-win32-arm64": [
+      "2.0.8",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-2CoVlRNow2XkNboxlfx8hGdKLR2hvyBRg1O8gafx8I4F+scm1MLHdGcYV3+u3jXDsJaiSyDshTO5vPcLjQpVug=="
+    ],
+    "node_modules/@vscode/vsce-sign-win32-x64": [
+      "2.0.8",
+      "SEE LICENSE IN LICENSE.txt",
+      "development",
+      "sha512-93c+KXIvOsLlNLMEPtQBgJJgn2eaypv3G3+4O9RailUQTh9zL3ul/Fhnqf0O+NKOGKky9d/v+GYWhBwsAjZaww=="
+    ],
+    "node_modules/acorn": [
+      "8.19.0",
+      "MIT",
+      "development",
+      "sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw=="
+    ],
+    "node_modules/acorn-jsx": [
+      "5.3.2",
+      "MIT",
+      "development",
+      "sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ=="
+    ],
+    "node_modules/agent-base": [
+      "7.1.4",
+      "MIT",
+      "development",
+      "sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ=="
+    ],
+    "node_modules/ajv": [
+      "6.15.0",
+      "MIT",
+      "development",
+      "sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw=="
+    ],
+    "node_modules/azure-devops-node-api": [
+      "12.5.0",
+      "MIT",
+      "development",
+      "sha512-R5eFskGvOm3U/GzeAuxRkUsAl0hrAwGgWn6zAd2KrZmrEhWZVqLew4OOupbQlXUuojUzpGtq62SmdhJ06N88og=="
+    ],
+    "node_modules/balanced-match": [
+      "4.0.4",
+      "MIT",
+      "development",
+      "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="
+    ],
+    "node_modules/binaryextensions": [
+      "6.11.0",
+      "Artistic-2.0",
+      "development",
+      "sha512-sXnYK/Ij80TO3lcqZVV2YgfKN5QjUWIRk/XSm2J/4bd/lPko3lvk0O4ZppH6m+6hB2/GTu+ptNwVFe1xh+QLQw=="
+    ],
+    "node_modules/boundary": [
+      "2.0.0",
+      "BSD-2-Clause",
+      "development",
+      "sha512-rJKn5ooC9u8q13IMCrW0RSp31pxBCHE3y9V/tp3TdWSLf8Em3p6Di4NBpfzbJge9YjjFEsD0RtFEjtvHL5VyEA=="
+    ],
+    "node_modules/brace-expansion": [
+      "5.1.6",
+      "MIT",
+      "development",
+      "sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw=="
+    ],
+    "node_modules/buffer-crc32": [
+      "0.2.13",
+      "MIT",
+      "development",
+      "sha512-VO9Ht/+p3SN7SKWqcrgEzjGbRSJYTx+Q1pTQC0wrWqHx0vpJraQ6GtHx8tvcg1rlK1byhU5gccxgOgj7B0TDkQ=="
+    ],
+    "node_modules/buffer-equal-constant-time": [
+      "1.0.1",
+      "BSD-3-Clause",
+      "development",
+      "sha512-zRpUiDwd/xk6ADqPMATG8vc9VPrkck7T07OIx0gnjmJAnHnTVXNQG3vfvWNuiZIkwu9KrKdA1iJKfsfTVxE6NA=="
+    ],
+    "node_modules/bundle-name": [
+      "4.1.1",
+      "MIT",
+      "development",
+      "sha512-DdH81/zPLVS11EUgWq3tEu/xn+EzljlMYooDNdzWEnFha3R3NBMpMV1UqYIpjYHV/SgpFKMIX1Oh7o06SjM/oA=="
+    ],
+    "node_modules/cacheable": [
+      "2.5.0",
+      "MIT",
+      "development",
+      "sha512-60cyAOytib/OzBw1JNSoSV/boK1AtHryDIjvVBk7XbN4ugfkM3+Sry7fEjNgPMGgOjuaZPAp8ruZ0Cxafwyq9g=="
+    ],
+    "node_modules/call-bind-apply-helpers": [
+      "1.0.2",
+      "MIT",
+      "development",
+      "sha512-Sp1ablJ0ivDkSzjcaJdxEunN5/XvksFJ2sMBFfq6x0ryhQV/2b/KwFe21cMpmHtPOSij8K99/wSfoEuTObmuMQ=="
+    ],
+    "node_modules/call-bound": [
+      "1.0.4",
+      "MIT",
+      "development",
+      "sha512-+ys997U96po4Kx/ABpBCqhA9EuxJaQWDQg7295H4hBphv3IZg0boBKuwYpt4YXp6MZ5AmZQnU/tyMTlRpaSejg=="
+    ],
+    "node_modules/cockatiel": [
+      "3.2.1",
+      "MIT",
+      "development",
+      "sha512-gfrHV6ZPkquExvMh9IOkKsBzNDk6sDuZ6DdBGUBkvFnTCqCxzpuq48RySgP0AnaqQkw2zynOFj9yly6T1Q2G5Q=="
+    ],
+    "node_modules/commander": [
+      "12.1.0",
+      "MIT",
+      "development",
+      "sha512-Vw8qHK3bZM9y/P10u3Vib8o/DdkvA2OtPtZvD871QKjy74Wj1WSKFILMPRPSdUSx5RFK1arlJzEtA4PkFgnbuA=="
+    ],
+    "node_modules/cross-spawn": [
+      "7.1.2",
+      "MIT",
+      "development",
+      "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg=="
+    ],
+    "node_modules/debug": [
+      "4.4.3",
+      "MIT",
+      "development",
+      "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="
+    ],
+    "node_modules/deep-is": [
+      "0.1.4",
+      "MIT",
+      "development",
+      "sha512-oIPzksmTg4/MriiaYGO+okXDT7ztn/w3Eptv/+gSIdMdKsJo0u4CfYNFJPy+4SKMuCqGw2wxnA+URMg3t8a/bQ=="
+    ],
+    "node_modules/default-browser": [
+      "5.5.1",
+      "MIT",
+      "development",
+      "sha512-m1pAzaJgZ/gssEqlOhJkPJp8Xly7QyW6xcrkUa2KKcDeDSEMP7X8xipU3snUcfisTQx0w1AGae+9UtJSfVnXGw=="
+    ],
+    "node_modules/default-browser-id": [
+      "5.0.1",
+      "MIT",
+      "development",
+      "sha512-x1VCxdX4t+8wVfd1so/9w+vQ4vx7lKd2Qp5tDRutErwmR85OgmfX7RlLRMWafRMY7hbEiXIbudNrjOAPa/hL8Q=="
+    ],
+    "node_modules/define-lazy-prop": [
+      "3.0.0",
+      "MIT",
+      "development",
+      "sha512-N+MeXYoqr3pOgn8xfyRPREN7gHakLYjhsHhWGT3fWAiL4IkAt0iDw14QiiEm2bE30c5XX5q0FtAA3CK5f9/BUg=="
+    ],
+    "node_modules/dunder-proto": [
+      "1.0.1",
+      "MIT",
+      "development",
+      "sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A=="
+    ],
+    "node_modules/ecdsa-sig-formatter": [
+      "1.0.11",
+      "Apache-2.0",
+      "development",
+      "sha512-nagl3RYrbNv6kQkeJIpt6NJZy8twLB/2vtz6yN9Z4vRKHN4/QZJIEbqohALSgwKdnksuY3k5Addp5lg8sVoVcQ=="
+    ],
+    "node_modules/editions": [
+      "6.22.0",
+      "Artistic-2.0",
+      "development",
+      "sha512-UgGlf8IW75je7HZjNDpJdCv4cGJWIi6yumFdZ0R7A8/CIhQiWUjyGLCxdHpd8bmyD1gnkfUNK0oeOXqUS2cpfQ=="
+    ],
+    "node_modules/entities": [
+      "9.0.0",
+      "BSD-2-Clause",
+      "development",
+      "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="
+    ],
+    "node_modules/es-define-property": [
+      "1.0.1",
+      "MIT",
+      "development",
+      "sha512-e3nRfgfUZ4rNGL232gUgX06QNyyez04KdjFrF+LTRoOXmrOgFKDg4BCdsjW8EnT69eqdYGmRpJwiPVYNrCaW3g=="
+    ],
+    "node_modules/es-errors": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-Zf5H2Kxt2xjTvbJvP2ZWLEICxA6j+hAmMzIlypy4xcBg1vKVnx89Wy0GbS+kf5cwCVFFzdCFh2XSCFNULS6csw=="
+    ],
+    "node_modules/es-object-atoms": [
+      "1.1.2",
+      "MIT",
+      "development",
+      "sha512-HWcBoN6NileqtSydK2FqHbS/LoDd2pqrnQHLyJzBj4kOp/ky2MWMN694xOfkK8/SnUsW2DH7EfyVlydKCsm1Zw=="
+    ],
+    "node_modules/escape-string-regexp": [
+      "4.0.0",
+      "MIT",
+      "development",
+      "sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA=="
+    ],
+    "node_modules/eslint": [
+      "10.16.0",
+      "MIT",
+      "development",
+      "sha512-Xu3PRLG/wCaZWZ20gkExUcNqL2mWWsXTR+Lln3Sof4Y9WuA678fH9hrlQ8B6UNwbTnsKdDdBYOd2jxtycXVTGQ=="
+    ],
+    "node_modules/eslint-scope": [
+      "9.1.2",
+      "BSD-2-Clause",
+      "development",
+      "sha512-xS90H51cKw0jltxmvmHy2Iai1LIqrfbw57b79w/J7MfvDfkIkFZ+kj6zC3BjtUwh150HsSSdxXZcsuv72miDFQ=="
+    ],
+    "node_modules/eslint-visitor-keys": [
+      "5.0.1",
+      "Apache-2.0",
+      "development",
+      "sha512-tD40eHxA35h0PEIZNeIjkHoDR4YjjJp34biM0mDvplBe//mB+IHCqHDGV7pxF+7MklTvighcCPPZC7ynWyjdTA=="
+    ],
+    "node_modules/espree": [
+      "11.2.0",
+      "BSD-2-Clause",
+      "development",
+      "sha512-7p3DrVEIopW1B1avAGLuCSh1jubc01H2JHc8B4qqGblmg5gI9yumBgACjWo4JlIc04ufug4xJ3SQI8HkS/Rgzw=="
+    ],
+    "node_modules/esquery": [
+      "1.7.0",
+      "BSD-3-Clause",
+      "development",
+      "sha512-Ap6G0WQwcU/LHsvLwON1fAQX9Zp0A2Y6Y/cJBl9r/JbW90Zyg4/zbG6zzKa2OTALELarYHmKu0GhpM5EO+7T0g=="
+    ],
+    "node_modules/esrecurse": [
+      "4.3.0",
+      "BSD-2-Clause",
+      "development",
+      "sha512-KmfKL3b6G+RXvP8N1vr3Tq1kL/oCFgn2NYXEtqP8/L3pKapUA4G8cFVaoF3SU323CD4XypR/ffioHmkti6/Tag=="
+    ],
+    "node_modules/estraverse": [
+      "5.3.0",
+      "BSD-2-Clause",
+      "development",
+      "sha512-MMdARuVEQziNTeJD8DgMqmhwR11BRQ/cBP+pLtYdSTnf3MIO8fFeiINEbX36ZdNlfU/7A9f3gUw49B3oQsvwBA=="
+    ],
+    "node_modules/esutils": [
+      "2.0.3",
+      "BSD-2-Clause",
+      "development",
+      "sha512-kVscqXk4OCp68SZ0dkgEKVi6/8ij300KBWTJq32P/dYeWTSwK41WyTxalN1eRmA5Z9UU/LX9D7FWSmV9SAYx6g=="
+    ],
+    "node_modules/fast-deep-equal": [
+      "3.1.3",
+      "MIT",
+      "development",
+      "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q=="
+    ],
+    "node_modules/fast-json-stable-stringify": [
+      "2.1.0",
+      "MIT",
+      "development",
+      "sha512-lhd/wF+Lk98HZoTCtlVraHtfh5XYijIjalXck7saUtuanSDyLMxnHhSXEDJqHxD7msR8D0uCmqlkwjCV8xvwHw=="
+    ],
+    "node_modules/fast-levenshtein": [
+      "2.0.6",
+      "MIT",
+      "development",
+      "sha512-DCXu6Ifhqcks7TZKY3Hxp3y6qphY5SJZmrWMDrKcERSOXWQdMhU9Ig/PYrzyw/ul9jOIyh0N4M0tbC5hodg8dw=="
+    ],
+    "node_modules/fdir": [
+      "6.5.0",
+      "MIT",
+      "development",
+      "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg=="
+    ],
+    "node_modules/file-entry-cache": [
+      "11.1.5",
+      "MIT",
+      "development",
+      "sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q=="
+    ],
+    "node_modules/find-up": [
+      "5.0.0",
+      "MIT",
+      "development",
+      "sha512-78/PXT1wlLLDgTzDs7sjq9hzz0vXD+zn+7wypEe4fXQxCmdmqfGsEPQxmiCSQI3ajFV91bVSsvNtrJRiW6nGng=="
+    ],
+    "node_modules/flat-cache": [
+      "6.1.23",
+      "MIT",
+      "development",
+      "sha512-f++BY9pTk+983xK1FLzlLpmM0i0z+jHmx3QESGkURMXujQZz1k5wzwX6hjnQ8goaD0B+sYnDK1yZ6MTyZfUaqA=="
+    ],
+    "node_modules/flatted": [
+      "3.6.1",
+      "ISC",
+      "development",
+      "sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg=="
+    ],
+    "node_modules/function-bind": [
+      "1.1.2",
+      "MIT",
+      "development",
+      "sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA=="
+    ],
+    "node_modules/get-intrinsic": [
+      "1.3.0",
+      "MIT",
+      "development",
+      "sha512-9fSjSaos/fRIVIp+xSJlE6lfwhES7LNtKaCBIamHsjr2na1BiABJPo0mOjjz8GJDURarmCPGqaiVg5mfjb98CQ=="
+    ],
+    "node_modules/get-proto": [
+      "1.0.1",
+      "MIT",
+      "development",
+      "sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g=="
+    ],
+    "node_modules/glob-parent": [
+      "6.0.2",
+      "ISC",
+      "development",
+      "sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A=="
+    ],
+    "node_modules/gopd": [
+      "1.2.0",
+      "MIT",
+      "development",
+      "sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg=="
+    ],
+    "node_modules/graceful-fs": [
+      "4.2.12",
+      "BlueOak-1.0.0",
+      "development",
+      "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="
+    ],
+    "node_modules/has-symbols": [
+      "1.1.0",
+      "MIT",
+      "development",
+      "sha512-1cDNdwJ2Jaohmb3sg4OmKaMBwuC48sYni5HUw2DvsC8LjGTLK9h+eb1X6RyuOHe4hT0ULCW68iomhjUoKUqlPQ=="
+    ],
+    "node_modules/hashery": [
+      "1.5.1",
+      "MIT",
+      "development",
+      "sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ=="
+    ],
+    "node_modules/hasown": [
+      "2.0.4",
+      "MIT",
+      "development",
+      "sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A=="
+    ],
+    "node_modules/hookified": [
+      "1.15.1",
+      "MIT",
+      "development",
+      "sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg=="
+    ],
+    "node_modules/hosted-git-info": [
+      "4.1.0",
+      "ISC",
+      "development",
+      "sha512-kyCuEOWjJqZuDbRHzL8V93NzQhwIB71oFWSyzVo+KPZI+pnQPPxucdkrOZvkLRnrf5URsQM+IJ09Dw29cRALIA=="
+    ],
+    "node_modules/http-proxy-agent": [
+      "7.0.2",
+      "MIT",
+      "development",
+      "sha512-T1gkAiYYDWYx3V5Bmyu7HcfcvL7mUrTWiM6yOfa3PIphViJ/gFPbvidQ+veqSOHci/PxBcDabeUNCzpOODJZig=="
+    ],
+    "node_modules/https-proxy-agent": [
+      "7.0.6",
+      "MIT",
+      "development",
+      "sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw=="
+    ],
+    "node_modules/ignore": [
+      "5.3.2",
+      "MIT",
+      "development",
+      "sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g=="
+    ],
+    "node_modules/imurmurhash": [
+      "0.1.4",
+      "MIT",
+      "development",
+      "sha512-JmXMZ6wuvDmLiHEml9ykzqO6lwFbof0GG4IkcGaENdCRDDmMVnny7s5HsIgHCbaq0w2MyPhDqkhTUgS2LU2PHA=="
+    ],
+    "node_modules/is-docker": [
+      "3.0.0",
+      "MIT",
+      "development",
+      "sha512-eljcgEDlEns/7AXFosB5K/2nCM4P7FQPkGc/DWLy5rmFEWvZayGrik1d9/QIY5nJ4f9YsVvBkA6kJpHn9rISdQ=="
+    ],
+    "node_modules/is-extglob": [
+      "2.1.1",
+      "MIT",
+      "development",
+      "sha512-SbKbANkN603Vi4jEZv49LeVJMn4yGwsbzZworEoyEiutsN3nJYdbO36zfhGJ6QEDpOZIFkDtnq5JRxmvl3jsoQ=="
+    ],
+    "node_modules/is-glob": [
+      "4.0.3",
+      "MIT",
+      "development",
+      "sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg=="
+    ],
+    "node_modules/is-in-ssh": [
+      "1.0.0",
+      "MIT",
+      "development",
+      "sha512-jYa6Q9rH90kR1vKB6NM7qqd1mge3Fx4Dhw5TVlK1MUBqhEOuCagrEHMevNuCcbECmXZ0ThXkRm+Ymr51HwEPAw=="
+    ],
+    "node_modules/is-inside-container": [
+      "1.0.0",
+      "MIT",
+      "development",
+      "sha512-KIYLCCJghfHZxqjYBE7rEy0OBuTd5xCHS7tHVgvCLkx7StIoaxwNW3hCALgEUjFfeRk+MG/Qxmp/vtETEF3tRA=="
+    ],
+    "node_modules/is-wsl": [
+      "3.1.1",
+      "MIT",
+      "development",
+      "sha512-e6rvdUCiQCAuumZslxRJWR/Doq4VpPR82kqclvcS0efgt430SlGIk05vdCN58+VrzgtIcfNODjozVielycD4Sw=="
+    ],
+    "node_modules/isexe": [
+      "2.0.0",
+      "ISC",
+      "development",
+      "sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw=="
+    ],
+    "node_modules/istextorbinary": [
+      "9.5.0",
+      "Artistic-2.0",
+      "development",
+      "sha512-5mbUj3SiZXCuRf9fT3ibzbSSEWiy63gFfksmGfdOzujPjW3k+z8WvIBxcJHBoQNlaZaiyB25deviif2+osLmLw=="
+    ],
+    "node_modules/json-schema-traverse": [
+      "0.4.1",
+      "MIT",
+      "development",
+      "sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg=="
+    ],
+    "node_modules/json-stable-stringify-without-jsonify": [
+      "1.0.1",
+      "MIT",
+      "development",
+      "sha512-Bdboy+l7tA3OGW6FjyFHWkP5LuByj1Tk33Ljyq0axyzdk9//JSi2u3fP1QSmd1KNwq6VOKYGlAu87CisVir6Pw=="
+    ],
+    "node_modules/jsonc-parser": [
+      "3.3.1",
+      "MIT",
+      "development",
+      "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ=="
+    ],
+    "node_modules/jsonwebtoken": [
+      "9.0.3",
+      "MIT",
+      "development",
+      "sha512-MT/xP0CrubFRNLNKvxJ2BYfy53Zkm++5bX9dtuPbqAeQpTVe0MQTFhao8+Cp//EmJp244xt6Drw/GVEGCUj40g=="
+    ],
+    "node_modules/jwa": [
+      "2.0.1",
+      "MIT",
+      "development",
+      "sha512-hRF04fqJIP8Abbkq5NKGN0Bbr3JxlQ+qhZufXVr0DvujKy93ZCbXZMHDL4EOtodSbCWxOqR8MS1tXA5hwqCXDg=="
+    ],
+    "node_modules/jws": [
+      "4.0.1",
+      "MIT",
+      "development",
+      "sha512-EKI/M/yqPncGUUh44xz0PxSidXFr/+r0pA70+gIYhjv+et7yxM+s29Y+VGDkovRofQem0fs7Uvf4+YmAdyRduA=="
+    ],
+    "node_modules/keyv": [
+      "5.6.0",
+      "MIT",
+      "development",
+      "sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw=="
+    ],
+    "node_modules/levn": [
+      "0.4.1",
+      "MIT",
+      "development",
+      "sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ=="
+    ],
+    "node_modules/locate-path": [
+      "6.0.0",
+      "MIT",
+      "development",
+      "sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw=="
+    ],
+    "node_modules/lodash.includes": [
+      "4.3.0",
+      "MIT",
+      "development",
+      "sha512-W3Bx6mdkRTGtlJISOvVD/lbqjTlPPUDTMnlXZFnVwi9NKJ6tiAk6LVdlhZMm17VZisqhKcgzpO5Wz91PCt5b0w=="
+    ],
+    "node_modules/lodash.isboolean": [
+      "3.0.3",
+      "MIT",
+      "development",
+      "sha512-Bz5mupy2SVbPHURB98VAcw+aHh4vRV5IPNhILUCsOzRmsTmSQ17jIuqopAentWoehktxGd9e/hbIXq980/1QJg=="
+    ],
+    "node_modules/lodash.isinteger": [
+      "4.0.4",
+      "MIT",
+      "development",
+      "sha512-DBwtEWN2caHQ9/imiNeEA5ys1JoRtRfY3d7V9wkqtbycnAmTvRRmbHKDV4a0EYc678/dia0jrte4tjYwVBaZUA=="
+    ],
+    "node_modules/lodash.isnumber": [
+      "3.0.3",
+      "MIT",
+      "development",
+      "sha512-QYqzpfwO3/CWf3XP+Z+tkQsfaLL/EnUlXWVkIk5FUPc4sBdTehEqZONuyRt2P67PXAk+NXmTBcc97zw9t1FQrw=="
+    ],
+    "node_modules/lodash.isplainobject": [
+      "4.0.6",
+      "MIT",
+      "development",
+      "sha512-oSXzaWypCMHkPC3NvBEaPHf0KsA5mvPrOPgQWDsbg8n7orZ290M0BmC/jgRZ4vcJ6DTAhjrsSYgdsW/F+MFOBA=="
+    ],
+    "node_modules/lodash.isstring": [
+      "4.0.1",
+      "MIT",
+      "development",
+      "sha512-0wJxfxH1wgO3GrbuP+dTTk7op+6L41QCXbGINEmD+ny/G/eCqGzxyCsh7159S+mgDDcoarnBw6PC1PS5+wUGgw=="
+    ],
+    "node_modules/lodash.once": [
+      "4.1.1",
+      "MIT",
+      "development",
+      "sha512-Sb487aTOCr9drQVL8pIxOzVhafOjZN9UU54hiN8PU3uAiSV7lx1yYNpbNmex2PK6dSJoNTSJUUswT651yww3Mg=="
+    ],
+    "node_modules/lru-cache": [
+      "6.0.0",
+      "ISC",
+      "development",
+      "sha512-Jo6dJ04CmSjuznwJSS3pUeWmd/H0ffTlkXXgwZi+eq1UCmqQwCh+eLsYOYCwY991i2Fah4h1BEMCx4qThGbsiA=="
+    ],
+    "node_modules/marked": [
+      "18.4.0",
+      "MIT",
+      "development",
+      "sha512-evbvoaiBPFO2lk2kSkIbrwjPMuX/HjKyefPdZbtwccsJWY91xlLF/SzB5hRsAOwStztmKC09i+IGsUcTYMt//A=="
+    ],
+    "node_modules/math-intrinsics": [
+      "1.1.0",
+      "MIT",
+      "development",
+      "sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g=="
+    ],
+    "node_modules/mime": [
+      "1.6.0",
+      "MIT",
+      "development",
+      "sha512-x0Vn8spI+wuJ1O6S7gnbaQg8Pxh4NNHb7KSINmEWKiPE4RKOplvijn+NkmYmmRgP68mc70j2EbeTFRsrswaQeg=="
+    ],
+    "node_modules/minimatch": [
+      "11.0.33",
+      "BlueOak-1.0.0",
+      "development",
+      "sha512-c3tJtUdqWVMukGJK5Zuw5Ch4dWm3iUYV6+dnHEiAoXedMbXpXBJiP21ZOiUOlYQmsgvORlVZih5gVlDqGQ0ddw=="
+    ],
+    "node_modules/ms": [
+      "2.1.3",
+      "MIT",
+      "development",
+      "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="
+    ],
+    "node_modules/mute-stream": [
+      "0.0.8",
+      "ISC",
+      "development",
+      "sha512-nnbWWOkoWyUsTjKrhgD0dcz22mdkSnpYqbEjIm2nhwhuxlSkpywJmBo8h0ZqJdkp73mb90SssHkN4rsRaBAfAA=="
+    ],
+    "node_modules/natural-compare": [
+      "1.4.0",
+      "MIT",
+      "development",
+      "sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw=="
+    ],
+    "node_modules/object-inspect": [
+      "1.14.0",
+      "MIT",
+      "development",
+      "sha512-IVgHNlp/jwQX271+Xzoq9LZNTWXxZK+cEOrGBOBxXNbn7fapnZ+Ts6TVMgNOuAezwG2wdtnMX97tTPK6VEnuOQ=="
+    ],
+    "node_modules/open": [
+      "11.0.4",
+      "MIT",
+      "development",
+      "sha512-++Zlftm0kVLPmzC06t6epuWmcRMDbI4z5P3NNX979WA/k23+NtSOynEGzsVfZwguKw2mi5umVgnBlJQMwRz4Pg=="
+    ],
+    "node_modules/optionator": [
+      "0.9.4",
+      "MIT",
+      "development",
+      "sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g=="
+    ],
+    "node_modules/p-limit": [
+      "3.1.0",
+      "MIT",
+      "development",
+      "sha512-TYOanM3wGwNGsZN2cVTYPArw454xnXj5qmWF1bEoAc4+cU/ol7GVh7odevjp1FNHduHc3KZMcFduxU5Xc6uJRQ=="
+    ],
+    "node_modules/p-locate": [
+      "5.0.0",
+      "MIT",
+      "development",
+      "sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw=="
+    ],
+    "node_modules/parse5": [
+      "8.1.1",
+      "MIT",
+      "development",
+      "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w=="
+    ],
+    "node_modules/path-exists": [
+      "4.0.0",
+      "MIT",
+      "development",
+      "sha512-ak9Qy5Q7jYb2Wwcey5Fpvg2KoAc/ZIhLSLOSBmRmygPsGwkVVt0fZa0qrtMz+m6tJTAHfZQ8FnmB4MG4LWy7/w=="
+    ],
+    "node_modules/path-key": [
+      "3.1.1",
+      "MIT",
+      "development",
+      "sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q=="
+    ],
+    "node_modules/pend": [
+      "1.2.0",
+      "MIT",
+      "development",
+      "sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg=="
+    ],
+    "node_modules/picomatch": [
+      "4.0.7",
+      "MIT",
+      "development",
+      "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA=="
+    ],
+    "node_modules/powershell-utils": [
+      "0.2.1",
+      "MIT",
+      "development",
+      "sha512-C+y9x90UElAddDZmV4qOx9W53B61PO7cIqWz2dQsWlwswuq4mr8NEwytdGKboYbQlGZ3awrkTeNvcZiZNHnQ8A=="
+    ],
+    "node_modules/prelude-ls": [
+      "1.2.1",
+      "MIT",
+      "development",
+      "sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g=="
+    ],
+    "node_modules/proper-lockfile": [
+      "4.1.2",
+      "MIT",
+      "development",
+      "sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA=="
+    ],
+    "node_modules/punycode": [
+      "2.3.1",
+      "MIT",
+      "development",
+      "sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg=="
+    ],
+    "node_modules/qified": [
+      "0.10.1",
+      "MIT",
+      "development",
+      "sha512-+Owyggi9IxT1ePKGafcI87ubSmxol6smwJ+RAHDQlx9+9cPwFWDiKFFCPuWhr9ignlGpZ9vDQLw67N4dcTVFEA=="
+    ],
+    "node_modules/qified/node_modules/hookified": [
+      "2.2.0",
+      "MIT",
+      "development",
+      "sha512-p/LgFzRN5FeoD3DLS6bkUapeye6E4SI6yJs6KetENd18S+FBthqYq2amJUWpt5z0EQwwHemidjY5OqJGEKm5uA=="
+    ],
+    "node_modules/qs": [
+      "6.17.1",
+      "BSD-3-Clause",
+      "development",
+      "sha512-jd3COkaKVgGUW+ZHyEHCG9bH7RoaaiWuMgzsIBjUMVjLAaWGWpoUAVwljVvBHxRu/2qEHnadLGZrkutYUBPQJA=="
+    ],
+    "node_modules/read": [
+      "1.0.7",
+      "ISC",
+      "development",
+      "sha512-rSOKNYUmaxy0om1BNjMN4ezNT6VKK+2xF4GBhc81mkH7L60i6dp8qPYrkndNLT3QPphoII3maL9PVC9XmhHwVQ=="
+    ],
+    "node_modules/retry": [
+      "0.12.0",
+      "MIT",
+      "development",
+      "sha512-9LkiTwjUh6rT555DtE9rTX+BKByPfrMzEAtnlEtdEwr3Nkffwiihqe2bWADg+OQRjt9gl6ICdmB/ZFDCGAtSow=="
+    ],
+    "node_modules/run-applescript": [
+      "7.1.0",
+      "MIT",
+      "development",
+      "sha512-DPe5pVFaAsinSaV6QjQ6gdiedWDcRCbUuiQfQa2wmWV7+xC9bGulGI8+TdRmoFkAPaBXk8CrAbnlY2ISniJ47Q=="
+    ],
+    "node_modules/safe-buffer": [
+      "5.2.1",
+      "MIT",
+      "development",
+      "sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ=="
+    ],
+    "node_modules/sax": [
+      "1.6.1",
+      "BlueOak-1.0.0",
+      "development",
+      "sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q=="
+    ],
+    "node_modules/semver": [
+      "7.8.6",
+      "ISC",
+      "development",
+      "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw=="
+    ],
+    "node_modules/shebang-command": [
+      "2.0.0",
+      "MIT",
+      "development",
+      "sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA=="
+    ],
+    "node_modules/shebang-regex": [
+      "3.0.0",
+      "MIT",
+      "development",
+      "sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A=="
+    ],
+    "node_modules/side-channel": [
+      "1.1.1",
+      "MIT",
+      "development",
+      "sha512-6x6dK6zJdpTzF4sQeNYxwtvBzf6Eg4GtlesS94HOvTudUeyK2WXAaIfmDgsyslYrRBeFIlsi54AYsFGUuhmvrQ=="
+    ],
+    "node_modules/side-channel-list": [
+      "1.0.1",
+      "MIT",
+      "development",
+      "sha512-mjn/0bi/oUURjc5Xl7IaWi/OJJJumuoJFQJfDDyO46+hBWsfaVM65TBHq2eoZBhzl9EchxOijpkbRC8SVBQU0w=="
+    ],
+    "node_modules/side-channel-map": [
+      "1.0.1",
+      "MIT",
+      "development",
+      "sha512-VCjCNfgMsby3tTdo02nbjtM/ewra6jPHmpThenkTYh8pG9ucZ/1P8So4u4FGBek/BjpOVsDCMoLA/iuBKIFXRA=="
+    ],
+    "node_modules/side-channel-weakmap": [
+      "1.0.2",
+      "MIT",
+      "development",
+      "sha512-WPS/HvHQTYnHisLo9McqBHOJk2FkHO/tlpvldyrnem4aeQp4hai3gythswg6p01oSoTl58rcpiFAjF2br2Ak2A=="
+    ],
+    "node_modules/signal-exit": [
+      "3.0.7",
+      "ISC",
+      "development",
+      "sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ=="
+    ],
+    "node_modules/structured-source": [
+      "4.0.0",
+      "BSD-2-Clause",
+      "development",
+      "sha512-qGzRFNJDjFieQkl/sVOI2dUjHKRyL9dAJi2gCPGJLbJHBIkyOHxjuocpIEfbLioX+qSJpvbYdT49/YCdMznKxA=="
+    ],
+    "node_modules/textextensions": [
+      "6.11.0",
+      "Artistic-2.0",
+      "development",
+      "sha512-tXJwSr9355kFJI3lbCkPpUH5cP8/M0GGy2xLO34aZCjMXBaK3SoPnZwr/oWmo1FdCnELcs4npdCIOFtq9W3ruQ=="
+    ],
+    "node_modules/tinyglobby": [
+      "0.2.17",
+      "MIT",
+      "development",
+      "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g=="
+    ],
+    "node_modules/ts-api-utils": [
+      "2.5.0",
+      "MIT",
+      "development",
+      "sha512-OJ/ibxhPlqrMM0UiNHJ/0CKQkoKF243/AEmplt3qpRgkW8VG7IfOS41h7V8TjITqdByHzrjcS/2si+y4lIh8NA=="
+    ],
+    "node_modules/tslib": [
+      "2.9.1",
+      "0BSD",
+      "development",
+      "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="
+    ],
+    "node_modules/tunnel": [
+      "0.0.6",
+      "MIT",
+      "development",
+      "sha512-1h/Lnq9yajKY2PEbBadPXj3VxsDDu844OnaAo52UVmIzIvwwtBPIuNvkjuzBlTWpfJyUbG3ez0KSBibQkj4ojg=="
+    ],
+    "node_modules/type-check": [
+      "0.4.0",
+      "MIT",
+      "development",
+      "sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew=="
+    ],
+    "node_modules/typed-rest-client": [
+      "1.8.11",
+      "MIT",
+      "development",
+      "sha512-5UvfMpd1oelmUPRbbaVnq+rHP7ng2cE4qoQkQeAqxRL6PklkxsM0g32/HL0yfvruK6ojQ5x8EE+HF4YV6DtuCA=="
+    ],
+    "node_modules/typescript": [
+      "5.9.3",
+      "Apache-2.0",
+      "development",
+      "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="
+    ],
+    "node_modules/typescript-eslint": [
+      "8.74.0",
+      "MIT",
+      "development",
+      "sha512-OsWQlsedt1ZpZXfZZMNK3m4SoQONFFcy4h/uRznsCeRfVuEic3gh4KGUs2pJJ5o0Jj0Jr7keUHQGN1Ns9aDw7Q=="
+    ],
+    "node_modules/underscore": [
+      "1.13.8",
+      "MIT",
+      "development",
+      "sha512-DXtD3ZtEQzc7M8m4cXotyHR+FAS18C64asBYY5vqZexfYryNNnDc02W4hKg3rdQuqOYas1jkseX0+nZXjTXnvQ=="
+    ],
+    "node_modules/undici-types": [
+      "6.21.0",
+      "MIT",
+      "development",
+      "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="
+    ],
+    "node_modules/uri-js": [
+      "4.4.1",
+      "BSD-2-Clause",
+      "development",
+      "sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg=="
+    ],
+    "node_modules/url-join": [
+      "4.0.1",
+      "MIT",
+      "development",
+      "sha512-jk1+QP6ZJqyOiuEI9AEWQfju/nB2Pw466kbA0LEZljHwKeMgd9WrAEgEGxjPDD2+TNbbb37rTyhEfrCXfuKXnA=="
+    ],
+    "node_modules/version-range": [
+      "4.15.0",
+      "Artistic-2.0",
+      "development",
+      "sha512-Ck0EJbAGxHwprkzFO966t4/5QkRuzh+/I1RxhLgUKKwEn+Cd8NwM60mE3AqBZg5gYODoXW0EFsQvbZjRlvdqbg=="
+    ],
+    "node_modules/vscode-jsonrpc": [
+      "8.2.1",
+      "MIT",
+      "runtime",
+      "sha512-kdjOSJ2lLIn7r1rtrMbbNCHjyMPfRnowdKjBQ+mGq6NAW5QY2bEZC/khaC5OR8svbbjvLEaIXkOq45e2X9BIbQ=="
+    ],
+    "node_modules/which": [
+      "2.0.2",
+      "ISC",
+      "development",
+      "sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA=="
+    ],
+    "node_modules/word-wrap": [
+      "1.2.5",
+      "MIT",
+      "development",
+      "sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA=="
+    ],
+    "node_modules/wsl-utils": [
+      "1.0.1",
+      "MIT",
+      "development",
+      "sha512-c16PKLIRxBYpR3jSWsdS7SFp0COm5SOQdiFjY818dYFHJbMGuLBszpF07LBWmOS1uzrHa9VGdynsEgoeKy0oOQ=="
+    ],
+    "node_modules/xml2js": [
+      "0.5.0",
+      "MIT",
+      "development",
+      "sha512-drPFnkQJik/O+uPKpqSgr22mpuFHqKdbS835iAQrUC73L2F5WkboIRd63ai/2Yg6I1jzifPFKH2NTK+cfglkIA=="
+    ],
+    "node_modules/xmlbuilder": [
+      "11.0.1",
+      "MIT",
+      "development",
+      "sha512-fDlsI/kFEx7gLvbecc0/ohLG50fugQp8ryHzMTuW9vSa1GJ0XYWKnhsUx7oie3G98+r56aTQIUB4kht42R3JvA=="
+    ],
+    "node_modules/yallist": [
+      "4.0.0",
+      "ISC",
+      "development",
+      "sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A=="
+    ],
+    "node_modules/yauzl": [
+      "3.4.0",
+      "MIT",
+      "development",
+      "sha512-jIH9yLR9wqr0wOS0TpBvo/g/2UgZH5qePVbjgRliiF0BYvOZyaBknKsF+x9Iht0O6sqgnB93rCICdOZFecJuDw=="
+    ],
+    "node_modules/yazl": [
+      "2.5.1",
+      "MIT",
+      "development",
+      "sha512-phENi2PLiHnHb6QBVot+dJnaAZ0xosj7p3fWl+znIjBDlnMI2PsZCJZ306BPTFOaHf5qdDEI8x5qFrSOBN5vrw=="
+    ],
+    "node_modules/yocto-queue": [
+      "0.1.0",
+      "MIT",
+      "development",
+      "sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q=="
+    ]
+  }
+}

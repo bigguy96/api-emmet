@@ -1,5 +1,7 @@
 
 import assert from 'node:assert/strict';
+import { digestList } from './publication.mjs';
+import { archiveFiles } from './archive-files.mjs';
 import { execFile } from 'node:child_process';
 import { access, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -10,7 +12,7 @@ import { parseArgs, promisify } from 'node:util';
 const execute = promisify(execFile);
 const extension = resolve(import.meta.dirname, '..');
 const repository = resolve(extension, '../..');
-const { values } = parseArgs({ options: { vsix: { type: 'string' } } });
+const { values } = parseArgs({ options: { vsix: { type: 'string' }, previous: { type: 'string' } } });
 const executable = process.env.VS_CODE_EXECUTABLE;
 assert.ok(process.platform === 'win32' && process.arch === 'x64' && executable && values.vsix,
   'Set VS_CODE_EXECUTABLE and pass --vsix <Windows x64 package>.');
@@ -22,7 +24,7 @@ const candidates = [codeRoot, ...(await readdir(codeRoot, { withFileTypes: true 
 const cli = process.env.VS_CODE_CLI_JS ?? candidates.map(dir => join(dir, 'resources', 'app', 'out', 'cli.js')).find(existsSync);
 assert.ok(cli, 'Set VS_CODE_CLI_JS to the CLI JavaScript for this VS Code installation.');
 const { startSample } = await import('../out/test/live-sample.js');
-const isolated = await mkdtemp(join(tmpdir(), 'API Emmet installed checks '));
+const isolated = await mkdtemp(join(tmpdir(), 'API Emmet Ω local distribution portability checks '));
 const workspace = join(isolated, 'workspace');
 const extensions = join(isolated, 'extensions');
 const driver = join(isolated, 'driver');
@@ -62,11 +64,49 @@ try {
   }));
   await copyFile(join(import.meta.dirname, 'installed-host.cjs'), join(driver, 'host.cjs'));
   const trustedProfile = await profile('trusted');
-  await codeCli(trustedProfile, '--install-extension', vsix);
+  const settings = join(trustedProfile, 'User', 'settings.json');
+  const pack = join(workspace, 'user pack');
+  await mkdir(pack);
+  await writeFile(join(pack, 'user.sbn'), 'keep');
+  const before = await readFile(settings, 'utf8');
+  if (values.previous) {
+    await codeCli(trustedProfile, '--install-extension', resolve(process.env.INIT_CWD ?? process.cwd(), values.previous));
+    installed = true;
+    assert.match(await codeCli(trustedProfile, '--list-extensions'), /^api-emmet\.api-emmet$/mu);
+    const broken = join(isolated, 'truncated.vsix');
+    await writeFile(broken, (await readFile(vsix)).subarray(0, 1024));
+    await assert.rejects(codeCli(trustedProfile, '--install-extension', broken, '--force'));
+    assert.match(await codeCli(trustedProfile, '--list-extensions'), /^api-emmet\.api-emmet$/mu);
+  }
+  await codeCli(trustedProfile, '--install-extension', vsix, '--force');
   installed = true;
+  const files = await archiveFiles(vsix);
+  const expected = Object.entries(files).filter(([name]) => name.startsWith('extension/backend/'))
+    .map(([name, hash]) => hash + ' ' + name.slice('extension/backend/'.length)).sort().join('\n');
+  async function checkInstalled() {
+    const registry = JSON.parse(await readFile(join(extensions, 'extensions.json'), 'utf8'));
+    const entries = registry.filter(item => item.identifier.id === identity);
+    assert.equal(entries.length, 1);
+    const folder = join(extensions, entries[0].relativeLocation);
+    assert.equal(await digestList(join(folder, 'backend')), expected);
+    assert.match(await readFile(join(folder, 'readme.md'), 'utf8'), /Internal Windows x64 candidate/u);
+  }
+  await checkInstalled();
   const registry = await codeCli(trustedProfile, '--list-extensions', '--show-versions');
   assert.match(registry, /^api-emmet\.api-emmet@0\.1\.0$/mu);
   for (const mode of ['trusted', 'restricted']) {
+    if (mode === 'restricted') {
+      const owned = await digestList(workspace);
+      await codeCli(trustedProfile, '--uninstall-extension', identity);
+      installed = false;
+      assert.doesNotMatch(await codeCli(trustedProfile, '--list-extensions'), /^api-emmet\.api-emmet$/mu);
+      assert.equal(await digestList(workspace), owned);
+      assert.equal(await readFile(settings, 'utf8'), before);
+      await codeCli(trustedProfile, '--install-extension', vsix);
+      installed = true;
+      await checkInstalled();
+      console.log('Workspace files and user settings preserved across removal. Reinstalled payload verified.');
+    }
     const userData = mode === 'trusted' ? trustedProfile : await profile(mode);
     const result = join(isolated, mode + '.json');
     const environment = {
@@ -93,6 +133,7 @@ try {
     }
     const observed = JSON.parse(await readFile(result, 'utf8'));
     assert.equal(observed.mode, mode);
+    await checkInstalled();
     const { stdout } = await execute(powershell, ['-NoProfile', '-Command', cleanupCommand],
       { env: { ...process.env, API_EMMET_INSTALLED_BACKEND: observed.backend }, windowsHide: true });
     assert.equal(stdout.trim(), '', 'Installed backend process remained after editor exit');

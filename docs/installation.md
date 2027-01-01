@@ -1,6 +1,8 @@
 
 # Install API Emmet for VS Code
 
+See the [Windows x64 candidate guide](vscode-installation-guide.md) and [support matrix](release-support-matrix.md) for 13C.3. Use the distribution directory and a separate test profile.
+
 Use desktop VS Code 1.96 or later. The 0.1.0 installation validated here is **Windows x64**. Choose `api-emmet-0.1.0-win32-x64.vsix` from the local build or workflow artifacts. The VSIX supplies its .NET 10 backend. Local OpenAPI processing needs neither a separate .NET installation nor an internet connection.
 
 ## Install a VSIX

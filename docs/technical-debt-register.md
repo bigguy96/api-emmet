@@ -1,5 +1,7 @@
 # Technical debt register
 
+13C.3 closed shared backend drift and added inventory gates. Follow [distribution findings](release-distribution-defect-register.md) for experimental registration, clean installation, storage limits, NuGet locks and hosted CI. Keep destination policy and manual sign-off open.
+
 ## 13C.2 host follow-up
 
 Track [manual sign-off](release-manual-signoff-checklist.md), screen-reader announcements, scaling, genuine shared and unloaded projects, policy-restricted jobs, larger catalogs and isolated HTTPS. Monitor native timing tails and handles over longer sessions. See [host findings](release-host-defect-register.md).

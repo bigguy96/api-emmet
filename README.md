@@ -1,5 +1,7 @@
 # API Emmet
 
+Internal Windows x64 candidates are available for isolated validation. Read the [distribution decision](docs/release-distribution-report.md), [VS servicing step](docs/release-installation-certification-report.md) and [Code guide](docs/vscode-installation-guide.md) before use. Public distribution remains blocked.
+
 See the [13C.2 IDE host assessment](docs/release-host-validation-report.md) and [maintainer sign-off](docs/release-manual-signoff-checklist.md) before packaging. Match the recorded hashes because version numbers were retained.
 
 The [13C.1 release assessment](docs/release-validation-report.md) covers the shared engine, CLI and both editors. The Windows builds are unsigned internal validation artifacts. Use reviewed synthetic inputs and private output folders.

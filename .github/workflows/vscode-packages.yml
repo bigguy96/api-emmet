@@ -28,6 +28,8 @@ jobs:
       - run: dotnet test ApiEmmet.sln --no-build --no-restore
       - run: npm ci --ignore-scripts
         working-directory: extensions/vscode
+      - run: npm audit --audit-level=high
+        working-directory: extensions/vscode
       - run: npm run build
         working-directory: extensions/vscode
       - run: npm run lint
@@ -67,4 +69,64 @@ jobs:
           name: api-emmet-${{ matrix.target }}
           path: artifacts/vsix/*-${{ matrix.target }}.vsix
           if-no-files-found: error
+          compression-level: 0
+
+  distribution:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.22.0'
+      - name: Build and verify paired Windows candidates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VSSDK -property installationPath
+          if (!$vs) { throw 'Desktop MSBuild and Visual Studio extension development tools required' }
+          $ms = "$vs\MSBuild\Current\Bin\MSBuild.exe"
+          $env:MSBUILD_VERSION = (Get-Item $ms).VersionInfo.FileVersion
+          $env:NPM_VERSION = npm.cmd --version
+          $env:VSToolsPath = "$vs\MSBuild\Microsoft\VisualStudio\v$((Get-Item $ms).VersionInfo.FileMajorPart).0"
+          $project = 'extensions/visualstudio/src/ApiEmmet.VisualStudio/ApiEmmet.VisualStudio.csproj'
+          node extensions/visualstudio/packaging/stage.mjs
+          & $ms $project /restore /t:Rebuild /p:Configuration=Release /p:DeployExtension=false
+          & extensions/visualstudio/packaging/verify.ps1 -Configuration Release
+          npm.cmd --prefix extensions/vscode run package -- --target win32-x64 --skip-tests --canonical
+          dotnet test extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests
+          $probe = 'extensions/visualstudio/experiments/EmmetProbe/EmmetProbe.csproj'
+          $tests = 'extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests/ApiEmmet.VisualStudio.Tests.csproj'
+          $fixture = 'extensions/visualstudio/tests/HttpsFixture/HttpsFixture.csproj'
+          foreach ($item in @('ApiEmmet.sln', $project, $tests, $fixture, $probe)) {
+            if ($item -in $project, $probe) {
+              & $ms $item /t:Restore /p:DeployExtension=false
+            } else {
+              dotnet restore $item
+            }
+            $audit = dotnet package list --project $item --no-restore --include-transitive --vulnerable --format json
+            $audit | Write-Output
+            $null = $audit | ConvertFrom-Json
+            if ($audit -match '"severity"\s*:\s*"(High|Critical)"|NU1900') { throw "Review advisories for $item" }
+          }
+          node extensions/vscode/scripts/distribution.mjs
+          node extensions/vscode/scripts/dependency-inventory.mjs
+          Copy-Item docs/release-installation-certification-report.md,docs/vscode-installation-guide.md,docs/visual-studio-installation-guide.md artifacts/distribution/
+          foreach ($file in Get-ChildItem artifacts/distribution/*.vsix) {
+            node extensions/vscode/scripts/verify-distribution.mjs artifacts/distribution/release-artifact-manifest.json $file.FullName
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paired-windows-x64-${{ github.sha }}
+          path: artifacts/distribution/
+          if-no-files-found: error
+          retention-days: 14
           compression-level: 0

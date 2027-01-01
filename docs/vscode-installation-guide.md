@@ -1,0 +1,11 @@
+# Installing API Emmet for VS Code
+
+Use the internal 0.1.0 win32-x64 VSIX in desktop VS Code ^1.96.0 on Windows x64. The extension includes the local backend, runtime and templates. C# editor tooling is optional. Compiling generated code separately requires your target's SDK or Framework references and project dependencies.
+
+1. Check the source of the download. Compare Get-FileHash -Algorithm SHA256 with a separately trusted record. A matching hash alone cannot identify the publisher.
+2. In your isolated test instance choose Extensions → … → Install from VSIX. Select the downloaded file, reload if prompted and verify api-emmet.api-emmet 0.1.0 is installed. For isolation use separate --user-data-dir and --extensions-dir for every invocation, including CLI installation and removal.
+3. Open a local folder you trust. Restricted Mode prevents backend startup. Review workspace settings, especially configured sources. Leave the backend override empty. Use local specifications while remote policy is pending.
+4. Run **API Emmet: Load Specification** with a local OpenAPI JSON or YAML file. Use weather as the alias. For a GET operation named GetForecast try `api:weather:GET:GetForecast:csharp-inline` in a C# editor. Use completion or **Expand Abbreviation**. **Browse Endpoints** lets you inspect a contract and preview code.
+5. Use **Generate DTO** or **Generate Method with DTOs**. Review the generated source, dependencies and destination before saving. Decline conflicts unless replacement is intended. Inspect partial output after an error. Generated code does not run automatically.
+6. Use **Show Output** for backend failures and **Restart Backend** to reconnect. Verify trust, target architecture, permissions and package integrity. Reload local sources if necessary. API Emmet does not restore session authorization grants. Code can remember Workspace Trust and configured local files can load again.
+7. Close active work before upgrading from another verified VSIX. Check version and activation after reload. If servicing fails, remove via Extensions → Uninstall, reload, verify removal, then reinstall a known-good file in the same isolated instance. Keep specifications, packs, settings and generated code under your own control. Never clear an entire profile to repair this extension.

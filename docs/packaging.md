@@ -1,6 +1,8 @@
 
 # Packaging API Emmet for VS Code
 
+For paired Windows x64 builds use [canonical staging and archive verification](release-build-reproducibility-report.md). The additional --canonical flag requires a fresh VS stage. Independent packaging remains available. See [installed checks](release-installation-certification-report.md).
+
 API Emmet 0.1.0 ships a platform-specific VSIX. The package includes the compiled extension, its JSON-RPC client, and a self-contained .NET 10 backend with the bundled Scriban templates. VS Code resolves the executable in the installed extension’s `backend/` directory. A machine-level `apiEmmet.backendPath` setting can override it for development or troubleshooting. [VS Code platform-specific extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#platformspecific-extensions) · [.NET publishing overview](https://learn.microsoft.com/en-us/dotnet/core/deploying/)
 
 ## Build a package

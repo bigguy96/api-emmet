@@ -11,7 +11,7 @@ const root = resolve(extension, '../..');
 const output = join(root, 'artifacts', 'vsix');
 const targetMap = JSON.parse(await readFile(join(import.meta.dirname, 'targets.json'), 'utf8'));
 const { values } = parseArgs({
-  options: { target: { type: 'string' }, 'skip-tests': { type: 'boolean' } }
+  options: { target: { type: 'string' }, 'skip-tests': { type: 'boolean' }, canonical: { type: 'boolean' } }
 });
 const name = values.target;
 const target = Object.hasOwn(targetMap, name) ? targetMap[name] : undefined;
@@ -61,16 +61,22 @@ try {
   }
   await cp(join(extension, 'out', 'src'), join(stage, 'out', 'src'), { recursive: true });
   run(process.execPath, [npm, 'ci', '--omit=dev', '--ignore-scripts', '--no-fund'], stage);
-  run('dotnet', [
-    'publish', 'src/ApiEmmet.Server/ApiEmmet.Server.csproj', '-c', 'Release', '-r', target.rid,
-    '--artifacts-path', build, '-p:PathMap=' + build + '=/_/build',
-    '--self-contained', 'true', '-p:PublishSingleFile=false', '-p:PublishTrimmed=false',
-    '-p:DebugType=None', '-p:DebugSymbols=false', '--disable-build-servers', '--tl:off', '-m:1', '-o', backend
-  ], root);
-  if (target.platform !== 'win32') {
-    await chmod(join(backend, target.executable), 0o755);
+  if (values.canonical) {
+    if (name !== 'win32-x64') throw Error('Canonical stage requires win32-x64');
+    const { copyPublication } = await import('./publication.mjs');
+    await copyPublication(join(root, 'artifacts', 'visualstudio'), stage);
+  } else {
+    run('dotnet', [
+      'publish', 'src/ApiEmmet.Server/ApiEmmet.Server.csproj', '-c', 'Release', '-r', target.rid,
+      '--artifacts-path', build, '-p:PathMap=' + build + '=/_/build',
+      '--self-contained', 'true', '-p:PublishSingleFile=false', '-p:PublishTrimmed=false',
+      '-p:DebugType=None', '-p:DebugSymbols=false', '--disable-build-servers', '--tl:off', '-m:1', '-o', backend
+    ], root);
+    if (target.platform !== 'win32') {
+      await chmod(join(backend, target.executable), 0o755);
+    }
+    await collectNotices(build, stage, target);
   }
-  await collectNotices(build, stage, target);
   const manifest = JSON.parse(await readFile(join(stage, 'package.json'), 'utf8'));
   delete manifest.devDependencies;
   delete manifest.scripts;

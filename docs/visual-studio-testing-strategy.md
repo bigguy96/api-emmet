@@ -1,5 +1,7 @@
 # Test strategy and Prompt 13C validation plan
 
+The [distribution matrix](release-distribution-validation-matrix.md) separates installation checks from the previous host suite. For negative ZIP checks run extensions/visualstudio/packaging/test-distribution.ps1 in PowerShell 7 after paired verification. Use a fresh isolated root and inspect rejection logs.
+
 ## 13C.2 single-process reuse
 
 Set API_EMMET_SESSION_SECONDS to 5 and then 1800. Run `dotnet test extensions/visualstudio/tests/ApiEmmet.VisualStudio.Tests --filter FullyQualifiedName~SustainedSession` after staging. Clear the variable for regression. Each run keeps one child and one authorized starter pack. Compare loaded and post-unload rows in bin/Debug/net472/session-SECONDS.csv. The final host rows follow child exit. Use [host performance](release-host-performance-report.md) for measurement boundaries and the [manual checklist](release-manual-signoff-checklist.md) for physical interaction.

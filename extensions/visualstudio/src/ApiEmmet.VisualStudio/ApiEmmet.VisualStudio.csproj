@@ -10,6 +10,7 @@
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <UseCodebase>true</UseCodebase>
     <GeneratePkgDefFile>true</GeneratePkgDefFile>
@@ -48,6 +49,7 @@
   <Import Project="..\..\..\..\artifacts\visualstudio\Stage.props" Condition="Exists('..\..\..\..\artifacts\visualstudio\Stage.props')" />
   <ItemGroup Condition="'$(Stage)'!=''">
     <EmbeddedResource Include="$(Stage)backend.sha256"><LogicalName>BackendInventory</LogicalName></EmbeddedResource>
+    <VSIXSourceItem Include="..\..\..\..\docs\visual-studio-installation-guide.md" />
     <VSIXSourceItem Include="$(Stage)backend\**\*">
       <VSIXSubPath>backend\%(RecursiveDir)</VSIXSubPath>
     </VSIXSourceItem>

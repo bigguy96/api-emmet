@@ -1,5 +1,7 @@
 # Configuration, target selection and trust
 
+[Distribution integrity](release-distribution-validation-matrix.md) compares a trusted external record and both archives. VS also reads BackendInventory inside its adapter before startup. A writable adapter and matching payload can be replaced together. Signing and trusted delivery remain open.
+
 13C.2 includes the solution configuration name and platform in project revalidation. Authorization still expires with the solution. The local development certificate failed the trust check. Keep live remote retrieval restricted pending approved destination and proxy policy. See [host findings](release-host-defect-register.md).
 
 The [0.5.0 trust boundaries](visual-studio-advanced-customization-architecture.md) distinguish solution, local file, HTTPS URL, template root and output plan. No approval grants project modifications. Untrusted URLs can resolve to private networks. Review each destination. Templates remain untrusted code producers. See [filesystem recovery](visual-studio-filesystem-safety.md) before creating files.

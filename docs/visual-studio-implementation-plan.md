@@ -1,5 +1,7 @@
 # Prompt 13B · Incremental Visual Studio implementation
 
+13C.3 follow-up covers actual VSIX installation and suffix registration. Track [DIST-03](release-distribution-defect-register.md) before extending host or edition claims.
+
 The [13C.2 host matrix](release-host-validation-matrix.md) supersedes the planned host checks below. Carry remaining physical and assistive checks into sign-off. Keep clean installation, upgrade and removal separate.
 
 13C.1 follow-up is tracked in [release validation](release-validation-progress.md). Carry the stale-document gate into 13C.2 alongside physical input, host coexistence and accessibility. Keep installation and servicing certification in 13C.3.

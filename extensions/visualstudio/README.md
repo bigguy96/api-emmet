@@ -1,5 +1,7 @@
 # API Emmet for Visual Studio · advanced customization
 
+For 13C.3 use the [installer guide](../../docs/visual-studio-installation-guide.md) with the [required suffix configuration refresh](../../docs/release-installation-certification-report.md) after installation, upgrade and removal. Keep historical deployment and installer evidence separate.
+
 [13C.2 host validation](../../docs/release-host-validation-report.md) covers the configuration-switch fix and accessible field names. Rebuild before deploying to the authorized suffix. Repeat [manual checks](../../docs/release-manual-signoff-checklist.md) with physical keys.
 
 See the [release validation matrix](../../docs/release-validation-matrix.md). For 13C.2 use an isolated experimental host, synthetic local specifications and fresh output directories. Keep remote tests on approved isolated loopback. No distribution or primary-instance installation is authorized.
