@@ -1,5 +1,13 @@
 ﻿# 13C.2 host validation progress
 
+## G complete · 2027-01-01
+
+Resumed clean on feature/visual-studio-integration at d17be7b. Retained the completed 305-test regression, lifecycle, native and 30-minute results. Reconciled hvFinal logs, consumer lists, Gate logs and session CSV. The existing Code package log showed successful completion. The standalone verifier confirmed 11AE7F2B with 336 entries. The exact archive passed the isolated installed launcher in trusted and restricted modes with no remote URL. Cleanup passed. VS archive B224CB54 matched the recorded desktop verification and build output.
+
+Compared both 271-file inventories and all notices. Three first-party binaries differ only in build identifiers as detailed in the [consolidated report](release-host-validation-report.md). Verified both template packs and checked archives for local paths and test payloads. Removed a redundant development-only VSCE lock entry after comparing offline npm ci dry runs in disposable copies. The shipped runtime excludes these build tools. Retain a fresh audit and clean installation check for 13C.3.
+
+Closeout files are the consolidated report, this tracker, the matrix, the findings register and extensions/vscode/package-lock.json. No runtime source changed. No validation jobs remain. Keep [manual sign-off](release-manual-signoff-checklist.md) as Not Tested. Independent certification is restricted to isolated validation. No public distribution. Earlier entries record intermediate states.
+
 ## A in progress
 
 Clean feature/visual-studio-integration at 4c1d628. Reviewed instructions, 13C.1 reports, earlier matrices, debt, design, manual checks, probe and adapter code. Historical logs and both archive hashes agree with the baseline. Closed-hive desktop build deployed to ApiEmmet13B. 297 archive entries match including the adapter, manifest, backend and notices. Container metadata differs, investigating. No primary installation. B–G pending. Physical input and assistive technology require maintainer observation. Resume with the isolated setup in the user guide and testing strategy.

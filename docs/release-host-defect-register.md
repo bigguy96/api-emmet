@@ -16,3 +16,7 @@ Both findings affect Visual Studio Community 2026 18.13.2 x64, API Emmet 0.5.0. 
 - ProjectReader now reads the active configuration and platform through Visual Studio automation. ProjectContext includes both in comparisons used by preview, insertion and output. No project evaluation added. ProjectTests covers same and changed values. OutputTests checks rejection before file B.cs is created.
 - Targeted tests passed 11/11. Live repeat on ADC54F33 reported Project changed and two Unattempted entries, zero files. Switching after a single-source preview produced an editor-context warning. Both.cs remained saved with its original abbreviation selected. Unchanged two-file output matched both reviewed byte sequences.
 - Limits include switches away and back between observations, project-specific remapping within an unchanged solution configuration and unavailable automation metadata. This is point-in-time revalidation. No claim against arbitrary same-user races.
+
+## Packaging follow-up · development tools
+
+The saved npm audit isolated a moderate advisory to a nested minimatch 11.0.10 entry under VSCE after the override update. An offline clean-install dry run still selected the older copy. Removed the redundant development-only entry and repeated the dry run. Only 11.0.33 was selected. The package excludes VSCE and minimatch. No runtime defect was demonstrated. Retain a fresh audit and clean build-tool installation for 13C.3. See [artifact evidence](release-host-validation-report.md).
