@@ -1,0 +1,12 @@
+# Remote access decision · pending approval
+
+A developer can export a local OpenAPI document without losing either generation profile. Some enterprise workflows rely on authenticated networks even for unauthenticated specification downloads. A public release must explain any change to URLs in both settings and CLI scripts.
+
+| Option | Security and user impact | Enterprise and compatibility | Implementation / tests / upkeep | Initial public suitability |
+|---|---|---|---|---|
+| A · Local-only preview | No product HTTP specification transport. Manual export required. Existing local JSON/YAML remains. | Predictable offline use. Breaks direct URL commands, flags and configured remote refresh. Shared storage still needs separate consideration. | Low to moderate / moderate / low. Guard every entry, surface clear migration errors. | **Recommended** for a first preview after approval and validation. |
+| B · Explicit public HTTPS | Full target review per load and reload, enforce actual globally reachable unicast peer, no redirects. Residual public host content risk. | Easier public docs, excludes internal addresses and unverifiable proxy paths. | High / high / high. Address registries, DNS, sockets, proxies and pooling need sustained testing. | Later opt-in after destination enforcement is proven. |
+| C · Public plus managed enterprise | Default local. B plus centrally authorized internal routes, explicit user approval and isolated test exception. Policy mistakes have broader impact. | Best managed-network fit. Requires authenticated administration and defined network boundaries. | Very high / very high / high. Policy distribution, expiry, revocation and audit. | Longer-term target if demand supports administration. |
+| D · Current per-URL workflow | Fewest changes, unresolved connection risks. Even IDE consent differs. Code shows origin only. Raw server relies on parent and CLI permits HTTP without additional confirmation. | Broadest compatibility including existing internal workflows. Least predictable security across proxies. | Low change cost / high assurance burden / ongoing residual-risk review. | Do not use for unrestricted preview. A uniform exact-URL prompt would itself be a change. |
+
+Prefer A now and reconsider B before C. Keep private and loopback exceptions off unless explicitly approved and governed. No policy adopted. [Current evidence](release-remote-security-threat-model.md) · [14B design](release-remote-security-implementation-plan.md).

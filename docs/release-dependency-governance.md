@@ -1,0 +1,24 @@
+# Dependency maintenance · proposed controls
+
+## Fresh review on 2027-01-01
+
+Repeated npm audit --json and --omit=dev against registry.npmjs.org and dotnet package list --include-transitive --vulnerable --no-restore --format json against configured NuGet.org and Microsoft offline sources. Used D1 restored graphs with matching lock and content records. Both npm commands and five NuGet queries exited zero. All eleven projects appeared. Normal caches remained, so this records results returned on the review date without guaranteeing advisory feed freshness. Private raw logs stay under artifacts/Gov14.
+
+| Source and version scope | Result, exposure and action |
+|---|---|
+| npm runtime vscode-jsonrpc 8.2.1 and full Code lock | Zero reported at all severities. Separate development and packaging tools from shipped RPC. Prior secretlint deprecation is maintenance debt. |
+| NuGet direct and transitive graph | No reported affected versions, severity or remediation. Includes CLI, engine, server, samples, adapter, tests and probe. Advisory queries do not certify native components. |
+| [Official .NET release feed](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) | 10.0.16 matches latest 10.0 runtime returned. December 8, 2026 security release lists 23 release-wide CVE references, not 23 outstanding vulnerabilities in this product. Active LTS through November 14, 2028 per [support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). Patch both VSIX files on servicing. |
+| [Community 18.13 release notes](https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-notes) | 18.13.1 lists IIS Express fix CVE-2026-105519. IIS Express is not shipped. The 13C.3 build identifier alone does not establish installed workload patch status. Verify supported serviced IDE and component inventory before retesting. |
+| [Code 1.151](https://code.visualstudio.com/updates/v1_151) | Vendor identifies security fixes in tested 1.151.1. Host issues are outside npm coverage. Check current supported patches again, including extensions, before rollout. |
+
+No relevant High or Critical advisory surfaced in these queries. Per-CVE severity, applicability to optional host workloads and later advisories remain unverified. Do not treat manifest minima as security recommendations. Service development agents as well as clients.
+
+## Proposed operating rules
+
+1. Require a demonstrated need, maintained upstream, verified source and integrity, platform support, minimal permissions, reviewable license and alternative assessment. Record direct constraints, resulting graph changes, native payload, install scripts and release notices. Remove unused roots after checking transitives and tests.
+2. Retain package-lock.json, npm ci --ignore-scripts and isolated production staging. Keep the scoped minimatch 11.0.33 override until vsce resolves it independently. Test removal with a clean graph and fresh audits. Review tool and runtime updates separately.
+3. Pilot [NuGet lockfiles](https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files) for all eleven roots. D1 generated and replayed locks successfully after packaging. That covered neither every publish RID nor future SDK changes. Select a supported tested SDK feature band and explicit patch roll-forward in global.json after comparing local 11.0.101 with CI 10.0.x. Keep runtime patch selection independently visible.
+4. In a branch, restore classic SDK projects with desktop MSBuild and VSToolsPath, other projects with dotnet. Generate deterministic graphs for agreed TFMs, Windows self-contained publication and existing cross-platform CI matrix. Check isolated artifacts paths and RID differences. Resolve incompatible graphs with deliberate per-context locks. Never regenerate on locked CI failure. Validate fresh caches, changes to direct pins, restore in locked mode, builds, tests and publish before committing a strategy.
+5. Recommend weekly grouped review PRs from Dependabot or equivalent, with security alerts reviewed on receipt. No automatic merge. Check NuGet, npm, GitHub advisories and vendor servicing at release and monthly even when no project file changes. Assign the maintainer as proposed triage owner with a backup. Record scope, versions, severity, reachability, remediation, tests and disposition. Unavailable advisory services block a clean claim. Hold relevant High/Critical issues pending remediation or documented authorized disposition.
+6. For every update review the lock diff, changed terms and upstream control. Test tools in isolation. Run relevant compile, contract and packaging checks. Any shipped change requires fresh hashes, SBOM, notices, affected consumer/host validation and distribution recertification. Plan replacement before support ends. Avoid unrelated major upgrades during the freeze.
